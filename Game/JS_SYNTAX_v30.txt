@@ -1,0 +1,7 @@
+ВИНТОВЫЕ v30 — JavaScript syntax check
+Checked with node --check:
+- app.js
+- core.js
+- renderer3d.js
+- all modules/*.js
+Result: PASS

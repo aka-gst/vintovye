@@ -1,0 +1,14 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const C=require('../core.js');
+const AI=require('../modules/ai-controller.js');
+const MAX=C.sanitizeGenome({turn:.078,fire:.58,speed:2.72,bonus:.46,team:.78});
+function make3v3(seed='v27'){const W=1950,H=1065,sp=[];for(let i=0;i<3;i++)sp.push({x:200+i*70,y:220+i*250,a:.02*(i-1),team:0});for(let i=0;i<3;i++)sp.push({x:W-200-i*70,y:H-220-i*250,a:Math.PI+.02*(i-1),team:1});const s=C.makeState(Array(6).fill(MAX),seed,sp,{worldW:W,worldH:H});s.mode='watch';return s}
+test('v27 sticky target survives ordinary pursuit',()=>{const s=make3v3('target-lock');for(let i=0;i<240;i++)C.stepState(s);assert.ok(s.planes.filter(p=>p.alive).every(p=>p.targetId!==null));});
+test('v27 MAX profile produces active combat with real hits',()=>{let fire=0,hit=0;for(let r=0;r<4;r++){const s=make3v3('active-'+r);for(let i=0;i<2400&&C.teamsAlive(s)>1;i++)C.stepState(s);for(const e of s.events){if(e.type==='fire')fire++;if(e.type==='hit')hit++;}}assert.ok(fire>=100,`expected active firing, got ${fire}`);assert.ok(hit>=12,`expected meaningful hits, got ${hit}`);assert.ok(hit/fire>=.09,`accuracy too low ${hit}/${fire}`);});
+test('v27 max attack window keeps aim on target instead of decorative maneuver',()=>{const p={id:0,team:0,x:100,y:100,a:0,z:.5,g:MAX,airSpeed:2.7,hp:12,maxHp:12,tactic:3,tacticTicks:100,weapon:'normal'},q={id:1,team:1,x:420,y:110,a:0,z:.5,g:MAX,airSpeed:2.7,alive:true,hp:12,maxHp:12};const state={rng:()=>.5,mode:'watch',groundY:780,ticks:20,planes:[p,q]};const d=AI.choose({state,p,target:{q,dx:320,dy:10,d:102500,dz:0},bonus:null,weapons:C.WEAPONS,width:1440,height:900});assert.ok(Math.abs(Math.atan2(Math.sin(d.aim-p.a),Math.cos(d.aim-p.a)))<.25);});
+test('v29 smoke distinguishes damage smoke from subtle healthy exhaust',()=>{const v=fs.readFileSync(path.join(__dirname,'../modules/vfx2d.js'),'utf8');assert.match(v,/ratio<\.72/);assert.match(v,/alpha:\.10/);assert.doesNotMatch(v,/fast&&state\.ticks/);});
+test('v28 3D removes floating prop circles and keeps rotors attached to aircraft',()=>{const r=fs.readFileSync(path.join(__dirname,'../renderer3d.js'),'utf8');assert.doesNotMatch(r,/makePropDisc|propDisc/);assert.match(r,/role==='helicopter'/);assert.match(r,/VintovyeLowPoly/);assert.match(r,/lowPlane\.propeller/);assert.match(r,/px=x\+fx\*1\.02/);assert.match(r,/spin=performance\.now\(\)\*\.018/);});
+test('v27 UI defaults both teams to MAX and uses segmented HP',()=>{const a=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8'),h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');assert.match(a,/ourDifficulty='legend',enemyDifficulty='legend'/);assert.match(h,/id="leftHpSegments"/);assert.match(h,/id="rightHpSegments"/);assert.match(a,/function renderHpSegments/);});

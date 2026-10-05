@@ -1,0 +1,6 @@
+(function(root){'use strict';
+function frameIndex(age,fps,count,loop=false,baseFps=60){const i=Math.max(0,Math.floor(age*fps/baseFps));return loop?i%count:Math.min(count-1,i)}
+function drawSequence(ctx,images,age,opt={}){if(!images?.length)return false;const fps=opt.fps||24,idx=frameIndex(age,fps,images.length,!!opt.loop,opt.baseFps||60),im=images[idx];if(!im?.complete||!im.naturalWidth)return false;const w=opt.w||im.naturalWidth,h=opt.h||im.naturalHeight;ctx.save();ctx.globalAlpha=opt.alpha??1;ctx.translate(opt.x||0,opt.y||0);ctx.rotate(opt.rotation||0);ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore();return true}
+function drawSheet(ctx,image,meta,age,opt={}){if(!image?.complete||!image.naturalWidth)return false;const idx=frameIndex(age,meta.fps||24,meta.frames||meta.cols*meta.rows,!!opt.loop,opt.baseFps||60),sx=(idx%meta.cols)*meta.frameW,sy=Math.floor(idx/meta.cols)*meta.frameH,size=opt.size||meta.frameW,w=opt.w||size,h=opt.h||size;ctx.save();ctx.globalAlpha=opt.alpha??1;ctx.translate(opt.x||0,opt.y||0);ctx.rotate(opt.rotation||0);ctx.drawImage(image,sx,sy,meta.frameW,meta.frameH,-w/2,-h/2,w,h);ctx.restore();return true}
+root.BiplanesAnimation={frameIndex,drawSequence,drawSheet};
+})(globalThis);

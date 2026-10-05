@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Винтовые — воздушная арена</title>
+<link rel="stylesheet" href="style.css?v=32">
+</head>
+<body>
+<main class="shell">
+  <section class="workspace">
+    <section class="arena-card" id="arenaCard">
+      <div class="arena-stage">
+        <canvas id="arena" width="960" height="600" aria-label="Воздушная арена"></canvas>
+        <canvas id="arena3d" width="960" height="600" aria-label="3D воздушная арена" hidden></canvas>
+        <div id="flightHud" class="flight-hud" hidden>
+          <div class="hud-reticle"><b>+</b></div>
+          <div class="hud-left"><span>СКОРОСТЬ <b id="hudSpeed">0</b></span><span>ВЫСОТА <b id="hudAltitude">0</b></span></div>
+          <div class="hud-right"><span>ОРУЖИЕ <b id="hudWeapon">ПУЛЕМЁТ</b></span><span>ЦЕЛЬ <b id="hudTarget">—</b></span></div>
+          <canvas id="radar3d" class="radar3d" width="150" height="150"></canvas>
+          <div class="hud-squad"><span id="hudOurSquad">НАШИ 0/0</span><span id="hudEnemySquad">ВРАГ 0/0</span></div>
+        </div>
+        <div class="brand">ВИНТОВЫЕ</div><div id="controlBanner" class="control-banner">НАБЛЮДЕНИЕ · ИИ vs ИИ</div>
+        <div class="battle-top">
+          <div><b id="arenaTitle">ВИД СВЕРХУ</b><span id="arenaSubtitle">ИИ против ИИ · мозги выбираются перед стартом</span></div>
+          <button id="thinkingHelp" class="thinking-help">? КАК РАБОТАЕТ МОЗГ</button>
+        </div>
+        <div class="timer"><span>БОЙ</span><b id="battleTimer">65.0</b><small>сек.</small></div><div id="killScore" class="kill-score">СБИТО · 0 : 0</div>
+        <button id="soundToggle" class="sound-toggle">🔊 ЗВУК</button>
+        <div id="thinkingCard" class="thinking-card" hidden>
+          <b>КАК РАБОТАЕТ МОЗГ:</b>
+          <p><strong>НАЧАЛЬНЫЙ</strong> медленнее реагирует, хуже распределяет цели и реже идёт за бонусом.</p>
+          <p><strong>СРЕДНИЙ</strong> — уверенно атакует, но реагирует медленнее МАКС.</p>
+          <p><strong>МАКС</strong> — сильный профиль с гарантированным минимумом реакции, атаки, скорости и командности. Обучение может сделать его ещё сильнее.</p>
+          <p><strong>СИЛА 0–100</strong> — условная оценка настроек ИИ. Это не HP и не процент побед.</p>
+        </div>
+        <div class="play-hint" id="playHint" hidden><b>НАШ — ЗЕЛЁНЫЙ</b><span>A / D или ← / → — поворот</span><span id="throttleHint">W / ↑ — газ</span><span>ПРОБЕЛ — огонь</span><span id="climbHint" hidden>W/S — высота · SHIFT — ускорение · ПРОБЕЛ — огонь</span></div>
+        <div class="weapon-toast" id="weaponToast"></div>
+        <div id="startupSetup" class="startup-setup">
+          <div class="startup-card">
+            <small>ВИНТОВЫЕ · НАСТРОЙКА ПЕРЕД ПЕРВЫМ БОЕМ</small>
+            <h2 id="setupTitle">Какие мозги дать командам?</h2>
+            <p>ЗЕЛЁНЫЕ — наши, КРАСНЫЕ — враг. Выберите уровень обеим командам. С включённой учёбой выбранный мозг реально усиливается после каждого боя.</p>
+            <div class="setup-teams">
+              <div class="setup-team ours"><b>НАШИ · ЗЕЛЁНАЯ КОМАНДА</b><div class="setup-levels"><button class="setup-our" data-difficulty="rookie">НАЧАЛЬНЫЙ</button><button class="setup-our" data-difficulty="trained">СРЕДНИЙ</button><button class="setup-our active" data-difficulty="legend">МАКС</button></div></div>
+              <div class="setup-team enemy"><b>ВРАГ · КРАСНАЯ КОМАНДА</b><div class="setup-levels"><button class="setup-enemy" data-difficulty="rookie">НАЧАЛЬНЫЙ</button><button class="setup-enemy" data-difficulty="trained">СРЕДНИЙ</button><button class="setup-enemy active" data-difficulty="legend">МАКС</button></div></div>
+            </div>
+            <label class="setup-auto"><input id="setupAutoLearn" type="checkbox" checked><span><b>УЧИТЬСЯ ПОСЛЕ КАЖДОГО БОЯ</b><small>после боя обе команды получают опыт; победитель — чуть больше</small></span></label>
+            <button id="setupStart" class="primary setup-start">▶ НАЧАТЬ БОЙ</button>
+          </div>
+        </div>
+        <div class="battle-result" id="battleResult" hidden>
+          <div class="battle-result-card">
+            <small>БОЙ ЗАКОНЧЕН</small>
+            <h2 id="resultTitle">НИЧЬЯ</h2>
+            <p id="resultText">Оба пилота закончили бой.</p>
+            <div class="result-stats"><span id="resultLeft">НАШ: 12 HP</span><span id="resultRight">ВРАГ: 12 HP</span></div>
+            <button id="continueBattle" class="primary">▶ ЕЩЁ БОЙ</button>
+            <button id="learnAndContinue" class="learn-next">+ 1 ШАГ ОБУЧЕНИЯ · И ЕЩЁ БОЙ</button>
+          </div>
+        </div>
+      </div>
+      <div class="hp-dock" id="hpDock">
+        <div class="hp-side trained">
+          <img id="leftPlanePortrait" class="team-plane-portrait" src="assets/plane-1.png" alt="Наш самолёт">
+          <div class="hp-side-body"><div class="hp-name"><span id="leftName">НАШ · ОБУЧЕННЫЙ ИИ</span><b id="leftHpText">12 / 12</b></div>
+          <div class="hp-track hp-track-segmented" id="leftHp"><div id="leftHpSegments" class="hp-segments"></div></div>
+          <div class="hp-meta"><small id="leftWeapon">ПУЛЕМЁТ</small><strong id="leftSkill">МОЗГ 90/100</strong></div><div id="leftCombatStats" class="combat-mini">СБИТО 0 · ПОПАДАНИЯ 0 · УРОН 0</div></div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="hp-side base">
+          <img id="rightPlanePortrait" class="team-plane-portrait" src="assets/plane-2.png" alt="Вражеский самолёт">
+          <div class="hp-side-body"><div class="hp-name"><span id="rightName">ВРАГ · БАЗОВЫЙ</span><b id="rightHpText">12 / 12</b></div>
+          <div class="hp-track hp-track-segmented" id="rightHp"><div id="rightHpSegments" class="hp-segments"></div></div>
+          <div class="hp-meta"><small id="rightWeapon">ПУЛЕМЁТ</small><strong id="rightSkill">МОЗГ 90/100</strong></div><div id="rightCombatStats" class="combat-mini">СБИТО 0 · ПОПАДАНИЯ 0 · УРОН 0</div></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel" aria-label="Панель управления">
+      <nav class="info-tabs utility-tabs" aria-label="Дополнительно">
+        <button class="tab" data-tab="train">УЧЁБА</button>
+        <button class="tab" data-tab="bonus">УСИЛЕНИЯ</button>
+        <button class="tab" data-tab="log">ЛОГ</button>
+      </nav>
+
+      <nav class="mode-switch" aria-label="Режимы">
+        <button class="mode active" data-mode="duel"><b>1</b><span>ВИД СВЕРХУ<small>ИИ vs ИИ · уровень выбирается</small></span></button>
+        <button class="mode" data-mode="classic"><b>2</b><span>BIPLANES CLASSIC<small>ИИ vs ИИ · можно вселиться</small></span></button>
+        <button class="mode" data-mode="arena3d"><b>3</b><span>3D АРКАДА<small>low-poly · город · можно вселиться</small></span></button>
+        <button class="mode" data-mode="bullethell"><b>4</b><span>BULLET HELL<small>shoot ’em up · сюжет 1–10</small></span></button>
+      </nav>
+      <div class="quick-brain-strip" aria-label="Текущая сила мозгов">
+        <span id="quickOurBrain" class="quick-brain our">НАШИ МАКС · 90/100</span>
+        <span id="quickEnemyBrain" class="quick-brain enemy">ВРАГ МАКС · 90/100</span>
+        <button id="quickBrainButton" type="button">НАСТРОИТЬ МОЗГИ</button>
+      </div>
+
+      <div class="tab-stack">
+        <section class="panel-block tab-panel active" data-panel="mode">
+          <div class="kicker" id="modeKicker">РЕЖИМ 1 · ВИД СВЕРХУ</div>
+          <h1 id="modeTitle">Смотреть бой ИИ</h1>
+          <p id="modeText">ИИ vs ИИ. Перед стартом выберите мозг обеих команд. Режиссёр ловит критический урон, взрывы, ремонт и добивания.</p>
+          <div class="battle-size-box">
+            <small>МАСШТАБ БОЯ · 1–10</small>
+            <div class="scale-control">
+              <button id="scaleMinus" class="scale-step" aria-label="Уменьшить масштаб">−</button>
+              <input id="battleScale" type="range" min="1" max="10" step="1" value="3">
+              <button id="scalePlus" class="scale-step" aria-label="Увеличить масштаб">+</button>
+            </div>
+            <div class="scale-readout"><b id="battleScaleLabel">УРОВЕНЬ 3 · 3 × 3</b><small id="worldSizeLabel">карта растёт вместе с боем</small></div>
+          </div>
+          <div id="control3dBox" class="control3d-box" hidden>
+            <small id="controlModeLabel">КТО УПРАВЛЯЕТ НАШИМ САМОЛЁТОМ</small>
+            <div class="control3d-row">
+              <button class="control3d" data-control="player">🎮 ВСЕЛИТЬСЯ / ИГРАТЬ</button>
+              <button class="control3d active" data-control="watch">👁 ИИ vs ИИ</button>
+            </div>
+          </div>
+          <div id="storyMission" class="story-mission" hidden>СЮЖЕТ · МИССИЯ 1/10</div>
+          <div id="spectatorBox" class="spectator-box">
+            <small>КАМЕРА НАБЛЮДЕНИЯ</small>
+            <div class="spectator-row">
+              <button class="spectator-mode active" data-spectator="director">🎬 РЕЖИССЁР</button>
+              <button class="spectator-mode" data-spectator="follow">👁 ЗА БОТОМ</button>
+            </div>
+            <div id="spectatorFollow" class="spectator-follow" hidden>
+              <button id="prevBot" aria-label="Предыдущий бот">←</button>
+              <strong id="spectatorBot">—</strong>
+              <button id="nextBot" aria-label="Следующий бот">→</button>
+            </div>
+          </div>
+          <button id="start" class="primary">▶ НОВЫЙ БОЙ</button>
+        </section>
+
+        <section class="panel-block tab-panel" data-panel="brain">
+          <div class="section-title">МОЗГИ КОМАНД</div>
+          <p>ЗЕЛЁНЫЙ блок — НАШИ. КРАСНЫЙ — ВРАГ. 0–100 показывает силу мозга. Это не HP и не шанс победы. С автообучением любой выбранный уровень растёт после боёв.</p>
+          <div id="difficultyBox" class="difficulty-box ai-level-grid">
+            <div class="ai-picker our-ai-picker">
+              <small>НАШИ · ЗЕЛЁНАЯ КОМАНДА</small>
+              <div class="difficulty-row">
+                <button class="our-difficulty" data-difficulty="rookie">НАЧАЛЬНЫЙ<em>учится с базы</em></button>
+                <button class="our-difficulty" data-difficulty="trained">СРЕДНИЙ<em>уверенный</em></button>
+                <button class="our-difficulty active" data-difficulty="legend">МАКС<em>лучший доступный</em></button>
+              </div>
+              <strong id="ourAiStrength" class="ai-strength">СИЛА ИИ 90/100</strong>
+              <div id="ourBrainEffect" class="brain-effect" aria-label="Параметры нашего ИИ"></div>
+            </div>
+            <div class="ai-picker enemy-ai-picker">
+              <small>ВРАГ · КРАСНАЯ КОМАНДА</small>
+              <div class="difficulty-row">
+                <button class="enemy-difficulty" data-difficulty="rookie">НАЧАЛЬНЫЙ<em>учится с базы</em></button>
+                <button class="enemy-difficulty" data-difficulty="trained">СРЕДНИЙ<em>уверенный</em></button>
+                <button class="enemy-difficulty active" data-difficulty="legend">МАКС<em>лучший доступный</em></button>
+              </div>
+              <strong id="enemyAiStrength" class="ai-strength">СИЛА ИИ 90/100</strong>
+              <div id="enemyBrainEffect" class="brain-effect" aria-label="Параметры вражеского ИИ"></div>
+            </div>
+            <small class="ai-apply-note">Полосы показывают эффект кнопки сразу. Выбранный мозг вступит в бой после «НОВЫЙ БОЙ».</small>
+          </div>
+        </section>
+
+        <section class="panel-block tab-panel" data-panel="train">
+          <div class="section-title">УЧЁБА ИИ</div>
+          <p class="training-simple-copy"><b>1.</b> Автоучёба — команды набирают силу после боя. <b>2.</b> «Тренировать отдельно» гоняет лабораторию без просмотра боя. <b>3.</b> «Взять мозг» ставит лучший лабораторный результат нашим.</p>
+          <label class="auto-learn"><input id="autoLearn" type="checkbox" checked> <b>УЧИТЬСЯ ПОСЛЕ КАЖДОГО БОЯ</b><small>рекомендуется · работает в ИИ vs ИИ</small></label>
+          <div class="training-lab-status"><strong id="labStatus">ПАУЗА · ПОКОЛЕНИЕ 0</strong><small id="labBest">лучший мозг: базовый</small></div>
+          <div class="training-main-actions">
+            <button id="trainInfinite" class="train strong">▶ ТРЕНИРОВАТЬ ОТДЕЛЬНО<small>лаборатория без просмотра боя</small></button>
+            <button id="pauseTraining" class="train" disabled>⏸ ПАУЗА</button>
+          </div>
+          <button id="adoptLabBest" class="adopt-simple" disabled>✓ ПОСТАВИТЬ ЛУЧШИЙ МОЗГ НАШИМ</button>
+          <canvas id="history" width="360" height="54"></canvas>
+          <div id="historyLabel" class="history-label">истории пока нет</div>
+          <details class="training-advanced">
+            <summary>Дополнительно</summary>
+            <p>Выберите, против кого тренироваться, или добавьте сразу 10/50 поколений.</p>
+            <div class="training-opponents" aria-label="Соперники обучения">
+              <label><input class="train-opponent" type="checkbox" value="rookie" checked><span>НАЧАЛЬНЫЙ</span></label>
+              <label><input class="train-opponent" type="checkbox" value="trained" checked><span>СРЕДНИЙ</span></label>
+              <label><input class="train-opponent" type="checkbox" value="legend" checked><span>МАКС</span></label>
+            </div>
+            <div class="training-evals"><div><small>ПРОТИВ НАЧАЛЬНОГО</small><b id="evalRookie">—</b></div><div><small>ПРОТИВ СРЕДНЕГО</small><b id="evalTrained">—</b></div><div><small>ПРОТИВ МАКС</small><b id="evalLegend">—</b></div></div>
+            <div class="training-secondary-actions"><button id="train10">+10 ПОКОЛЕНИЙ</button><button id="train50">+50 ПОКОЛЕНИЙ</button><button id="compare">ПРОВЕРИТЬ МОЗГ</button></div>
+            <div id="rankCard" class="training-summary" data-rank="pilot"><div class="metric-grid"><div><small>ПОКОЛЕНИЕ</small><b id="generation">0</b></div><div><small>ПОБЕДЫ</small><b id="winRate">0%</b></div><div><small>БОНУСЫ</small><b id="pickups">0</b></div></div><div class="pilot-head compact"><span id="rankMark">★</span><div><small>СОХРАНЁННЫЙ МОЗГ</small><b id="rankName">ПИЛОТ</b></div></div></div>
+            <div id="proof" class="proof">Здесь появится результат проверки.</div>
+          </details>
+        </section>
+
+        <section class="panel-block bonus-help tab-panel" data-panel="bonus">
+          <div class="section-title">УСИЛЕНИЯ В БОЮ</div>
+          <div class="bonus-row"><img src="assets/bonus-rapid.svg" alt=""><span><b>СКОРОСТРЕЛ</b><small>короче пауза между очередями</small></span></div>
+          <div class="bonus-row"><img src="assets/bonus-heavy.svg" alt=""><span><b>ТЯЖЁЛЫЙ</b><small>больше урона за попадание</small></span></div>
+          <div class="bonus-row"><img src="assets/bonus-spread.svg" alt=""><span><b>ВЕЕР</b><small>три пули под разными углами</small></span></div>
+          <div class="bonus-row"><img src="assets/bonus-bomb.svg" alt=""><span><b>БОМБА</b><small>в виде сверху летит вперёд и взрывается при попадании · в Classic/3D падает</small></span></div>
+          <div class="bonus-row"><img src="assets/bonus-repair.svg" alt=""><span><b>+HP РЕМОНТ</b><small>восстанавливает 6 HP; зелёный +HP всплывает над самолётом</small></span></div>
+          <div class="bonus-row"><img src="assets/bonus-shield.svg" alt=""><span><b>ЩИТ</b><small>поглощает следующие 5 единиц урона</small></span></div>
+          <div class="bonus-row"><img src="assets/bonus-boost.svg" alt=""><span><b>ФОРСАЖ</b><small>на время повышает скорость самолёта</small></span></div>
+          <p>ИИ видит бонусы и учится, когда стоит рискнуть ради усиления.</p>
+        </section>
+
+        <section class="panel-block tab-panel" data-panel="log">
+          <div class="section-title">АВТОЛОГ ДЛЯ ОТЛАДКИ</div>
+          <p>Пишется автоматически с запуска: бой, камера, попадания, бонусы, столкновения и ошибки браузера.</p>
+          <div class="log-actions">
+            <button id="downloadLog" class="primary">⬇ СКАЧАТЬ ЛОГ ДЛЯ CHATGPT</button>
+            <button id="snapshotState">СНИМОК СОСТОЯНИЯ</button>
+            <button id="copyLog">СКОПИРОВАТЬ ЛОГ</button>
+            <button id="clearLog">ОЧИСТИТЬ ЛОГ</button>
+          </div>
+          <div id="battleLog" class="battle-log"><div class="log-line muted">Лог запущен. Новый бой ещё не начат.</div></div>
+        </section>
+      </div>
+    </aside>
+  </section>
+</main>
+<script src="modules/asset-catalog.js?v=32"></script>
+<script src="modules/animation.js?v=32"></script>
+<script src="modules/camera2d.js?v=32"></script>
+<script src="modules/spectator-camera.js?v=32"></script>
+<script src="modules/diagnostics.js?v=32"></script>
+<script src="modules/combat-log.js?v=32"></script>
+<script src="modules/vfx2d.js?v=32"></script>
+<script src="modules/vfx3d.js?v=32"></script>
+<script src="modules/ai-controller.js?v=32"></script>
+<script src="modules/sprite-orientation.js?v=32"></script>
+<script src="modules/flight-model.js?v=32"></script>
+<script src="core.js?v=32"></script>
+<script src="modules/lowpoly-plane.js?v=32"></script>
+<script src="renderer3d.js?v=32"></script>
+<script src="modules/bullet-hell.js?v=32"></script>
+<script src="app.js?v=32"></script>
+</body>
+</html>

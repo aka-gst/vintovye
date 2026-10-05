@@ -1,0 +1,764 @@
+# Vintovye v29 release tests
+UTC 2026-10-05T02:02:08Z
+
+===== test/core.test.cjs =====
+TAP version 13
+# Subtest: seeded benchmark is deterministic
+ok 1 - seeded benchmark is deterministic
+  ---
+  duration_ms: 103.091828
+  type: 'test'
+  ...
+# Subtest: training is deterministic for identical seed and start state
+ok 2 - training is deterministic for identical seed and start state
+  ---
+  duration_ms: 4127.736555
+  type: 'test'
+  ...
+# Subtest: planes have gradual HP damage instead of one-shot kills
+ok 3 - planes have gradual HP damage instead of one-shot kills
+  ---
+  duration_ms: 0.370721
+  type: 'test'
+  ...
+# Subtest: manual fire has a visible cooldown instead of machine-gun spam
+ok 4 - manual fire has a visible cooldown instead of machine-gun spam
+  ---
+  duration_ms: 0.78527
+  type: 'test'
+  ...
+# Subtest: benchmark reports required honest metrics
+ok 5 - benchmark reports required honest metrics
+  ---
+  duration_ms: 49.609354
+  type: 'test'
+  ...
+# Subtest: saveable evolution payload does not regress fixed baseline benchmark
+ok 6 - saveable evolution payload does not regress fixed baseline benchmark
+  ---
+  duration_ms: 3439.531232
+  type: 'test'
+  ...
+# Subtest: rank depends on benchmark win rate rather than generation count
+ok 7 - rank depends on benchmark win rate rather than generation count
+  ---
+  duration_ms: 0.299373
+  type: 'test'
+  ...
+# Subtest: long training keeps or improves the fixed benchmark best-so-far
+ok 8 - long training keeps or improves the fixed benchmark best-so-far
+  ---
+  duration_ms: 6110.143256
+  type: 'test'
+  ...
+# Subtest: multi-agent state supports two teams of three independent aircraft
+ok 9 - multi-agent state supports two teams of three independent aircraft
+  ---
+  duration_ms: 0.526568
+  type: 'test'
+  ...
+# Subtest: friendly fire is disabled but enemy fire still causes damage
+ok 10 - friendly fire is disabled but enemy fire still causes damage
+  ---
+  duration_ms: 0.493298
+  type: 'test'
+  ...
+# Subtest: aircraft collisions are lethal and logged
+ok 11 - aircraft collisions are lethal and logged
+  ---
+  duration_ms: 0.27073
+  type: 'test'
+  ...
+# Subtest: team outcome aggregates HP, alive aircraft and kills
+ok 12 - team outcome aggregates HP, alive aircraft and kills
+  ---
+  duration_ms: 0.177298
+  type: 'test'
+  ...
+# Subtest: bombs fall and deal splash damage in Classic instead of behaving like straight bullets
+ok 13 - bombs fall and deal splash damage in Classic instead of behaving like straight bullets
+  ---
+  duration_ms: 0.306054
+  type: 'test'
+  ...
+# Subtest: AI planes carry deterministic maneuver state for varied combat behavior
+ok 14 - AI planes carry deterministic maneuver state for varied combat behavior
+  ---
+  duration_ms: 0.096596
+  type: 'test'
+  ...
+# Subtest: training has an explicit deterministic team-play benchmark
+ok 15 - training has an explicit deterministic team-play benchmark
+  ---
+  duration_ms: 4667.333112
+  type: 'test'
+  ...
+# Subtest: v20 manual flight model preserves inertia instead of snapping heading
+ok 16 - v20 manual flight model preserves inertia instead of snapping heading
+  ---
+  duration_ms: 0.471435
+  type: 'test'
+  ...
+# Subtest: v20 AI controller produces lead-fire decisions and collision avoidance input
+ok 17 - v20 AI controller produces lead-fire decisions and collision avoidance input
+  ---
+  duration_ms: 0.321317
+  type: 'test'
+  ...
+# Subtest: v21 supports a larger deterministic world for scaled battles
+ok 18 - v21 supports a larger deterministic world for scaled battles
+  ---
+  duration_ms: 16.428737
+  type: 'test'
+  ...
+# Subtest: v22 all-aircraft collision wipe resolves as a draw without invalid winner
+ok 19 - v22 all-aircraft collision wipe resolves as a draw without invalid winner
+  ---
+  duration_ms: 0.264591
+  type: 'test'
+  ...
+# Subtest: v22 predictive avoidance breaks a long head-on approach before collision
+ok 20 - v22 predictive avoidance breaks a long head-on approach before collision
+  ---
+  duration_ms: 1.545551
+  type: 'test'
+  ...
+# Subtest: v23 benchmarkAgainst compares the same pilot against arbitrary brain levels deterministically
+ok 21 - v23 benchmarkAgainst compares the same pilot against arbitrary brain levels deterministically
+  ---
+  duration_ms: 97.281533
+  type: 'test'
+  ...
+# Subtest: v23 evolution accepts several opponent brains in one training pool
+ok 22 - v23 evolution accepts several opponent brains in one training pool
+  ---
+  duration_ms: 4582.282701
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23212.446303
+
+===== test/ui.test.cjs =====
+TAP version 13
+# Subtest: three clear Russian modes exist
+ok 1 - three clear Russian modes exist
+  ---
+  duration_ms: 1.073236
+  type: 'test'
+  ...
+# Subtest: manual modes expose working controls including Space fire
+ok 2 - manual modes expose working controls including Space fire
+  ---
+  duration_ms: 0.319253
+  type: 'test'
+  ...
+# Subtest: v26 battle pacing targets about 60 seconds and keeps the original HP dock
+ok 3 - v26 battle pacing targets about 60 seconds and keeps the original HP dock
+  ---
+  duration_ms: 0.261436
+  type: 'test'
+  ...
+# Subtest: desktop page does not vertically scroll; only tab content scrolls
+ok 4 - desktop page does not vertically scroll; only tab content scrolls
+  ---
+  duration_ms: 0.186903
+  type: 'test'
+  ...
+# Subtest: classic has ground and true 3D mode uses WebGL renderer
+ok 5 - classic has ground and true 3D mode uses WebGL renderer
+  ---
+  duration_ms: 0.139962
+  type: 'test'
+  ...
+# Subtest: aircraft sprites are randomized and supplied art is present
+ok 6 - aircraft sprites are randomized and supplied art is present
+  ---
+  duration_ms: 0.320796
+  type: 'test'
+  ...
+# Subtest: classic side sprite orientation follows flight direction while helicopters stay upright
+ok 7 - classic side sprite orientation follows flight direction while helicopters stay upright
+  ---
+  duration_ms: 0.170368
+  type: 'test'
+  ...
+# Subtest: bonus weapons are explained, spawned and AI can target them
+ok 8 - bonus weapons are explained, spawned and AI can target them
+  ---
+  duration_ms: 0.29057
+  type: 'test'
+  ...
+# Subtest: trained versus baseline difference has plain-language help
+ok 9 - trained versus baseline difference has plain-language help
+  ---
+  duration_ms: 0.30427
+  type: 'test'
+  ...
+# Subtest: training lab supports infinite learning from zero plus explicit finite generations
+ok 10 - training lab supports infinite learning from zero plus explicit finite generations
+  ---
+  duration_ms: 0.356941
+  type: 'test'
+  ...
+# Subtest: right panel uses top human-facing tabs and has no separate ace tab
+ok 11 - right panel uses top human-facing tabs and has no separate ace tab
+  ---
+  duration_ms: 0.255687
+  type: 'test'
+  ...
+# Subtest: battle end has clear result and continue/learn actions
+ok 12 - battle end has clear result and continue/learn actions
+  ---
+  duration_ms: 0.171831
+  type: 'test'
+  ...
+# Subtest: honest benchmark and evolution remain wired
+ok 13 - honest benchmark and evolution remain wired
+  ---
+  duration_ms: 0.096907
+  type: 'test'
+  ...
+# Subtest: explosion assets and impact rendering remain wired
+ok 14 - explosion assets and impact rendering remain wired
+  ---
+  duration_ms: 0.078959
+  type: 'test'
+  ...
+# Subtest: 3D scene has actual depth cues beyond a flat arena
+ok 15 - 3D scene has actual depth cues beyond a flat arena
+  ---
+  duration_ms: 0.163167
+  type: 'test'
+  ...
+# Subtest: status stays pinned and information tabs are above their content
+ok 16 - status stays pinned and information tabs are above their content
+  ---
+  duration_ms: 0.096847
+  type: 'test'
+  ...
+# Subtest: classic starts as a clean horizontal duel and Space is handled by one control map
+ok 17 - classic starts as a clean horizontal duel and Space is handled by one control map
+  ---
+  duration_ms: 0.153913
+  type: 'test'
+  ...
+# Subtest: battle result explains whether learning happened and gives a continue action
+ok 18 - battle result explains whether learning happened and gives a continue action
+  ---
+  duration_ms: 0.073391
+  type: 'test'
+  ...
+# Subtest: bonus art is a real bundled icon set
+ok 19 - bonus art is a real bundled icon set
+  ---
+  duration_ms: 0.128054
+  type: 'test'
+  ...
+# Subtest: three player-facing AI difficulty levels clearly expose training strength
+ok 20 - three player-facing AI difficulty levels clearly expose training strength
+  ---
+  duration_ms: 1.06929
+  type: 'test'
+  ...
+# Subtest: friendly and enemy identity stays readable even when plane art changes
+ok 21 - friendly and enemy identity stays readable even when plane art changes
+  ---
+  duration_ms: 0.104849
+  type: 'test'
+  ...
+# Subtest: bundled local sound pack covers engine, gun, damage, pickup and result
+ok 22 - bundled local sound pack covers engine, gun, damage, pickup and result
+  ---
+  duration_ms: 0.144299
+  type: 'test'
+  ...
+# Subtest: expanded sprite park contains many top and side aircraft
+ok 23 - expanded sprite park contains many top and side aircraft
+  ---
+  duration_ms: 0.260144
+  type: 'test'
+  ...
+# Subtest: classic uses the supplied farm ground rather than a flat placeholder
+ok 24 - classic uses the supplied farm ground rather than a flat placeholder
+  ---
+  duration_ms: 0.081784
+  type: 'test'
+  ...
+# Subtest: bomb powerup is a real AI-visible weapon rather than decoration
+ok 25 - bomb powerup is a real AI-visible weapon rather than decoration
+  ---
+  duration_ms: 0.227444
+  type: 'test'
+  ...
+# Subtest: v21 scalable battle exposes levels 1-10 and grows the world
+ok 26 - v21 scalable battle exposes levels 1-10 and grows the world
+  ---
+  duration_ms: 0.124248
+  type: 'test'
+  ...
+# Subtest: team UI shows aggregate HP, callsigns and readable strength
+ok 27 - team UI shows aggregate HP, callsigns and readable strength
+  ---
+  duration_ms: 0.104558
+  type: 'test'
+  ...
+# Subtest: player receives reload feedback instead of silent Space presses
+ok 28 - player receives reload feedback instead of silent Space presses
+  ---
+  duration_ms: 0.087973
+  type: 'test'
+  ...
+# Subtest: 3D camera is smoothed instead of snapping behind the aircraft
+ok 29 - 3D camera is smoothed instead of snapping behind the aircraft
+  ---
+  duration_ms: 0.09879
+  type: 'test'
+  ...
+# Subtest: training UI reports duel and team-play proof and can train against multiple brain levels
+ok 30 - training UI reports duel and team-play proof and can train against multiple brain levels
+  ---
+  duration_ms: 0.226252
+  type: 'test'
+  ...
+# Subtest: 2D multi-agent fights show per-aircraft HP and team glow
+ok 31 - 2D multi-agent fights show per-aircraft HP and team glow
+  ---
+  duration_ms: 0.11869
+  type: 'test'
+  ...
+# Subtest: v18 exposes independent friendly and enemy AI selectors
+ok 32 - v18 exposes independent friendly and enemy AI selectors
+  ---
+  duration_ms: 0.092911
+  type: 'test'
+  ...
+# Subtest: v18 uses a larger world with a following 2D camera
+ok 33 - v18 uses a larger world with a following 2D camera
+  ---
+  duration_ms: 0.551155
+  type: 'test'
+  ...
+# Subtest: v18 3D supports player or bot-watch mode with cockpit-style HUD
+ok 34 - v18 3D supports player or bot-watch mode with cockpit-style HUD
+  ---
+  duration_ms: 0.143428
+  type: 'test'
+  ...
+# Subtest: v20 manual 3D flight is isolated in flight-model with bank, inertia and boost
+ok 35 - v20 manual 3D flight is isolated in flight-model with bank, inertia and boost
+  ---
+  duration_ms: 0.147173
+  type: 'test'
+  ...
+# Subtest: v19 right panel cannot horizontally scroll and AI buttons are explicitly styled
+ok 36 - v19 right panel cannot horizontally scroll and AI buttons are explicitly styled
+  ---
+  duration_ms: 0.073872
+  type: 'test'
+  ...
+# Subtest: v19 shows brain parameters and an automatic battle log
+ok 37 - v19 shows brain parameters and an automatic battle log
+  ---
+  duration_ms: 0.098539
+  type: 'test'
+  ...
+# Subtest: v20 camera follows player/enemy action in Classic with damping and look-ahead
+ok 38 - v20 camera follows player/enemy action in Classic with damping and look-ahead
+  ---
+  duration_ms: 0.09259
+  type: 'test'
+  ...
+# Subtest: v26 3D mesh yaw is aligned, chase camera is damped, and propeller uses a blur disc instead of a flying stick
+ok 39 - v26 3D mesh yaw is aligned, chase camera is damped, and propeller uses a blur disc instead of a flying stick
+  ---
+  duration_ms: 0.08629
+  type: 'test'
+  ...
+# Subtest: v20 loads animation, camera, AI, log and VFX as independent modules before the core
+ok 40 - v20 loads animation, camera, AI, log and VFX as independent modules before the core
+  ---
+  duration_ms: 0.150808
+  type: 'test'
+  ...
+# Subtest: v20 uses supplied animation assets for smoke, flashes, explosions and animated classic planes
+ok 41 - v20 uses supplied animation assets for smoke, flashes, explosions and animated classic planes
+  ---
+  duration_ms: 0.180143
+  type: 'test'
+  ...
+# Subtest: v20 separates AI decision making from flight execution
+ok 42 - v20 separates AI decision making from flight execution
+  ---
+  duration_ms: 0.281436
+  type: 'test'
+  ...
+# Subtest: v20 AI selector changes are previewed without abruptly restarting the current battle
+ok 43 - v20 AI selector changes are previewed without abruptly restarting the current battle
+  ---
+  duration_ms: 0.137779
+  type: 'test'
+  ...
+# Subtest: v21 diagnostics export is visible and captures errors and state
+ok 44 - v21 diagnostics export is visible and captures errors and state
+  ---
+  duration_ms: 0.341898
+  type: 'test'
+  ...
+# Subtest: v21 spectator can lock to a bot and director holds shots instead of rapid switching
+ok 45 - v21 spectator can lock to a bot and director holds shots instead of rapid switching
+  ---
+  duration_ms: 0.249829
+  type: 'test'
+  ...
+# Subtest: v21 right panel has no vertical or horizontal scrolling
+ok 46 - v21 right panel has no vertical or horizontal scrolling
+  ---
+  duration_ms: 0.182367
+  type: 'test'
+  ...
+# Subtest: v21 dynamic world dimensions flow into the deterministic core
+ok 47 - v21 dynamic world dimensions flow into the deterministic core
+  ---
+  duration_ms: 0.217019
+  type: 'test'
+  ...
+# Subtest: v28 camera survives a battle ending with no live spectator subject and records director shots
+ok 48 - v28 camera survives a battle ending with no live spectator subject and records director shots
+  ---
+  duration_ms: 0.135946
+  type: 'test'
+  ...
+# Subtest: v22 top view uses a bundled illustrated map instead of flat debug rectangles
+ok 49 - v22 top view uses a bundled illustrated map instead of flat debug rectangles
+  ---
+  duration_ms: 0.185201
+  type: 'test'
+  ...
+# Subtest: v22 AI includes predictive closest-approach collision avoidance
+ok 50 - v22 AI includes predictive closest-approach collision avoidance
+  ---
+  duration_ms: 0.13188
+  type: 'test'
+  ...
+# Subtest: v23 typography is intentionally larger while panel stays non-scrolling
+ok 51 - v23 typography is intentionally larger while panel stays non-scrolling
+  ---
+  duration_ms: 0.143798
+  type: 'test'
+  ...
+# Subtest: v23 training lab has pause, adopt-best and three parallel evaluation readouts
+ok 52 - v23 training lab has pause, adopt-best and three parallel evaluation readouts
+  ---
+  duration_ms: 0.186213
+  type: 'test'
+  ...
+# Subtest: v26 restores real project sprites in the team scoreboard
+ok 53 - v26 restores real project sprites in the team scoreboard
+  ---
+  duration_ms: 0.262438
+  type: 'test'
+  ...
+# Subtest: v26 defaults 3D to AI-vs-AI watch mode without removing player mode
+ok 54 - v26 defaults 3D to AI-vs-AI watch mode without removing player mode
+  ---
+  duration_ms: 0.112961
+  type: 'test'
+  ...
+# Subtest: v26 has repair pickup, contextual maneuver logging and comic kill effects
+ok 55 - v26 has repair pickup, contextual maneuver logging and comic kill effects
+  ---
+  duration_ms: 0.21776
+  type: 'test'
+  ...
+# Subtest: v26 continuous plane collision is swept between previous and current positions
+ok 56 - v26 continuous plane collision is swept between previous and current positions
+  ---
+  duration_ms: 0.156177
+  type: 'test'
+  ...
+1..56
+# tests 56
+# suites 0
+# pass 56
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35.09246
+
+===== test/v26.test.cjs =====
+TAP version 13
+# Subtest: v26 swept collision catches aircraft that cross between frames
+ok 1 - v26 swept collision catches aircraft that cross between frames
+  ---
+  duration_ms: 3.018773
+  type: 'test'
+  ...
+# Subtest: v26 collision is still lethal at contact
+ok 2 - v26 collision is still lethal at contact
+  ---
+  duration_ms: 0.361388
+  type: 'test'
+  ...
+# Subtest: v26 obvious head-on AI approach is avoided before contact
+ok 3 - v26 obvious head-on AI approach is avoided before contact
+  ---
+  duration_ms: 6.254014
+  type: 'test'
+  ...
+# Subtest: v26 repair pickup restores HP without replacing current weapon
+ok 4 - v26 repair pickup restores HP without replacing current weapon
+  ---
+  duration_ms: 0.303409
+  type: 'test'
+  ...
+# Subtest: v26 low-HP AI explicitly chooses repair when reachable
+ok 5 - v26 low-HP AI explicitly chooses repair when reachable
+  ---
+  duration_ms: 0.443562
+  type: 'test'
+  ...
+# Subtest: v26 maneuver decision is contextual and named
+ok 6 - v26 maneuver decision is contextual and named
+  ---
+  duration_ms: 0.160934
+  type: 'test'
+  ...
+# Subtest: v26 friendly fire remains disabled
+ok 7 - v26 friendly fire remains disabled
+  ---
+  duration_ms: 0.357571
+  type: 'test'
+  ...
+# Subtest: v26 full wipe stays null-safe
+ok 8 - v26 full wipe stays null-safe
+  ---
+  duration_ms: 0.420578
+  type: 'test'
+  ...
+# Subtest: v26 scale 10 core world supports 10v10 without collapsing dimensions
+ok 9 - v26 scale 10 core world supports 10v10 without collapsing dimensions
+  ---
+  duration_ms: 44.333029
+  type: 'test'
+  ...
+# Subtest: v26 3x3 smart AI does not mass-suicide in the opening engagement
+ok 10 - v26 3x3 smart AI does not mass-suicide in the opening engagement
+  ---
+  duration_ms: 62.953777
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 141.43192
+
+===== test/v27.test.cjs =====
+TAP version 13
+# Subtest: v27 sticky target survives ordinary pursuit
+ok 1 - v27 sticky target survives ordinary pursuit
+  ---
+  duration_ms: 26.717002
+  type: 'test'
+  ...
+# Subtest: v27 MAX profile produces active combat with real hits
+ok 2 - v27 MAX profile produces active combat with real hits
+  ---
+  duration_ms: 339.555434
+  type: 'test'
+  ...
+# Subtest: v27 max attack window keeps aim on target instead of decorative maneuver
+ok 3 - v27 max attack window keeps aim on target instead of decorative maneuver
+  ---
+  duration_ms: 0.275096
+  type: 'test'
+  ...
+# Subtest: v29 smoke distinguishes damage smoke from subtle healthy exhaust
+ok 4 - v29 smoke distinguishes damage smoke from subtle healthy exhaust
+  ---
+  duration_ms: 0.408288
+  type: 'test'
+  ...
+# Subtest: v28 3D removes floating prop circles and keeps rotors attached to aircraft
+ok 5 - v28 3D removes floating prop circles and keeps rotors attached to aircraft
+  ---
+  duration_ms: 0.285973
+  type: 'test'
+  ...
+# Subtest: v27 UI defaults both teams to MAX and uses segmented HP
+ok 6 - v27 UI defaults both teams to MAX and uses segmented HP
+  ---
+  duration_ms: 0.354737
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 391.580976
+
+===== test/v28.test.cjs =====
+TAP version 13
+# Subtest: v28 director immediately preempts an ordinary duel for critical HP
+ok 1 - v28 director immediately preempts an ordinary duel for critical HP
+  ---
+  duration_ms: 2.62704
+  type: 'test'
+  ...
+# Subtest: v28 director holds the event position after the subject dies
+ok 2 - v28 director holds the event position after the subject dies
+  ---
+  duration_ms: 0.353335
+  type: 'test'
+  ...
+# Subtest: v28 director treats a bomb blast as a cinematic event
+ok 3 - v28 director treats a bomb blast as a cinematic event
+  ---
+  duration_ms: 0.203449
+  type: 'test'
+  ...
+# Subtest: v28 repair adds six HP and logs before/after values
+ok 4 - v28 repair adds six HP and logs before/after values
+  ---
+  duration_ms: 1.2614
+  type: 'test'
+  ...
+# Subtest: v28 teammates separate at contact instead of killing each other
+ok 5 - v28 teammates separate at contact instead of killing each other
+  ---
+  duration_ms: 0.546038
+  type: 'test'
+  ...
+# Subtest: v28 airframe multipliers change damage and rate of fire
+ok 6 - v28 airframe multipliers change damage and rate of fire
+  ---
+  duration_ms: 0.458895
+  type: 'test'
+  ...
+# Subtest: v28 helicopter gets a dedicated combat-circle tactic
+ok 7 - v28 helicopter gets a dedicated combat-circle tactic
+  ---
+  duration_ms: 0.836978
+  type: 'test'
+  ...
+# Subtest: v28 parallel opponents deliberately reposition instead of flying together forever
+ok 8 - v28 parallel opponents deliberately reposition instead of flying together forever
+  ---
+  duration_ms: 0.168515
+  type: 'test'
+  ...
+# Subtest: v28 startup asks both brain levels and auto-learning is enabled
+ok 9 - v28 startup asks both brain levels and auto-learning is enabled
+  ---
+  duration_ms: 1.167158
+  type: 'test'
+  ...
+# Subtest: v28 bonuses visually show rapid tracers, thick heavy shot and three spread bullets
+ok 10 - v28 bonuses visually show rapid tracers, thick heavy shot and three spread bullets
+  ---
+  duration_ms: 0.557615
+  type: 'test'
+  ...
+# Subtest: v28 result/setup use neon cyan visual treatment
+ok 11 - v28 result/setup use neon cyan visual treatment
+  ---
+  duration_ms: 0.269869
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19.307398
+
+===== test/v29.test.cjs =====
+TAP version 13
+# Subtest: v29 fixes the 3D sub-scope crash and bundles the CC0 low-poly plane
+ok 1 - v29 fixes the 3D sub-scope crash and bundles the CC0 low-poly plane
+  ---
+  duration_ms: 2.512636
+  type: 'test'
+  ...
+# Subtest: v29 mode switching asks for brains again and Classic defaults to AI watch
+ok 2 - v29 mode switching asks for brains again and Classic defaults to AI watch
+  ---
+  duration_ms: 0.366676
+  type: 'test'
+  ...
+# Subtest: v29 selected brains gain visible XP after AI-vs-AI battles
+ok 3 - v29 selected brains gain visible XP after AI-vs-AI battles
+  ---
+  duration_ms: 1.002498
+  type: 'test'
+  ...
+# Subtest: v29 adds shield and boost pickups with real gameplay effects
+ok 4 - v29 adds shield and boost pickups with real gameplay effects
+  ---
+  duration_ms: 1.510278
+  type: 'test'
+  ...
+# Subtest: v29 destroyed aircraft leave persistent wreck state
+ok 5 - v29 destroyed aircraft leave persistent wreck state
+  ---
+  duration_ms: 0.480578
+  type: 'test'
+  ...
+# Subtest: v29 director follows the live damaged plane instead of freezing an ordinary hit snapshot
+ok 6 - v29 director follows the live damaged plane instead of freezing an ordinary hit snapshot
+  ---
+  duration_ms: 0.614932
+  type: 'test'
+  ...
+# Subtest: v29 top map is procedural village art and HUD overlays the field transparently
+ok 7 - v29 top map is procedural village art and HUD overlays the field transparently
+  ---
+  duration_ms: 0.467438
+  type: 'test'
+  ...
+# Subtest: v29 aircraft visuals include bank animation, accent glow, exhaust trail and wreck rendering
+ok 8 - v29 aircraft visuals include bank animation, accent glow, exhaust trail and wreck rendering
+  ---
+  duration_ms: 0.341787
+  type: 'test'
+  ...
+# Subtest: v29 has weather that affects aim and can create nonlethal storm strikes
+ok 9 - v29 has weather that affects aim and can create nonlethal storm strikes
+  ---
+  duration_ms: 0.862066
+  type: 'test'
+  ...
+# Subtest: v29 bundles regenerated local prop-aircraft sound effects
+ok 10 - v29 bundles regenerated local prop-aircraft sound effects
+  ---
+  duration_ms: 0.458155
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18.143695

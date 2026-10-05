@@ -1,0 +1,10 @@
+# Vintovye v29 combat benchmark
+Matches: 18 (3v3)
+Average: 62.71 s
+Minimum: 37.15 s
+Maximum: 65 s
+Shots: 2380
+Hits: 449
+Accuracy: 18.87%
+Collision matches: 1/18
+Average collisions: 0.056

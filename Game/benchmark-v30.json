@@ -1,0 +1,219 @@
+{
+  "summary": {
+    "build": "v30",
+    "name": "Винтовые",
+    "matches": 18,
+    "teamSize": "3v3",
+    "targetSeconds": 65,
+    "averageSeconds": 60.98,
+    "minimumSeconds": 44.78,
+    "maximumSeconds": 65,
+    "shots": 2319,
+    "hits": 418,
+    "accuracy": 0.1803,
+    "averageHits": 23.22,
+    "averageCollisions": 0.111,
+    "collisionMatches": 2,
+    "averageSeparations": 0
+  },
+  "rows": [
+    {
+      "match": 1,
+      "seconds": 65,
+      "shots": 150,
+      "hits": 27,
+      "accuracy": 0.18,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "3:1",
+      "hp": "29:7"
+    },
+    {
+      "match": 2,
+      "seconds": 65,
+      "shots": 145,
+      "hits": 21,
+      "accuracy": 0.14482758620689656,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "3:1",
+      "hp": "39:10"
+    },
+    {
+      "match": 3,
+      "seconds": 48.35,
+      "shots": 120,
+      "hits": 29,
+      "accuracy": 0.24166666666666667,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "2:0",
+      "hp": "24:0"
+    },
+    {
+      "match": 4,
+      "seconds": 65,
+      "shots": 139,
+      "hits": 23,
+      "accuracy": 0.16546762589928057,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "2:3",
+      "hp": "13:25"
+    },
+    {
+      "match": 5,
+      "seconds": 65,
+      "shots": 142,
+      "hits": 22,
+      "accuracy": 0.15492957746478872,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "2:2",
+      "hp": "26:14"
+    },
+    {
+      "match": 6,
+      "seconds": 65,
+      "shots": 115,
+      "hits": 24,
+      "accuracy": 0.20869565217391303,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "2:1",
+      "hp": "24:5"
+    },
+    {
+      "match": 7,
+      "seconds": 48.05,
+      "shots": 107,
+      "hits": 23,
+      "accuracy": 0.21495327102803738,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "3:0",
+      "hp": "39:0"
+    },
+    {
+      "match": 8,
+      "seconds": 65,
+      "shots": 123,
+      "hits": 30,
+      "accuracy": 0.24390243902439024,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "1:1",
+      "hp": "16:6"
+    },
+    {
+      "match": 9,
+      "seconds": 65,
+      "shots": 145,
+      "hits": 28,
+      "accuracy": 0.19310344827586207,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "3:2",
+      "hp": "36:5"
+    },
+    {
+      "match": 10,
+      "seconds": 65,
+      "shots": 127,
+      "hits": 21,
+      "accuracy": 0.16535433070866143,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "2:2",
+      "hp": "22:26"
+    },
+    {
+      "match": 11,
+      "seconds": 65,
+      "shots": 170,
+      "hits": 31,
+      "accuracy": 0.18235294117647058,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "2:1",
+      "hp": "28:10"
+    },
+    {
+      "match": 12,
+      "seconds": 65,
+      "shots": 150,
+      "hits": 17,
+      "accuracy": 0.11333333333333333,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "3:2",
+      "hp": "38:15"
+    },
+    {
+      "match": 13,
+      "seconds": 65,
+      "shots": 134,
+      "hits": 19,
+      "accuracy": 0.1417910447761194,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "2:2",
+      "hp": "31:14"
+    },
+    {
+      "match": 14,
+      "seconds": 46.47,
+      "shots": 125,
+      "hits": 30,
+      "accuracy": 0.24,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "3:0",
+      "hp": "34:0"
+    },
+    {
+      "match": 15,
+      "seconds": 65,
+      "shots": 107,
+      "hits": 15,
+      "accuracy": 0.14018691588785046,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "2:3",
+      "hp": "32:25"
+    },
+    {
+      "match": 16,
+      "seconds": 44.78,
+      "shots": 91,
+      "hits": 24,
+      "accuracy": 0.26373626373626374,
+      "collisions": 1,
+      "separations": 0,
+      "alive": "0:2",
+      "hp": "0:19"
+    },
+    {
+      "match": 17,
+      "seconds": 65,
+      "shots": 131,
+      "hits": 18,
+      "accuracy": 0.13740458015267176,
+      "collisions": 0,
+      "separations": 0,
+      "alive": "2:2",
+      "hp": "30:12"
+    },
+    {
+      "match": 18,
+      "seconds": 65,
+      "shots": 98,
+      "hits": 16,
+      "accuracy": 0.16326530612244897,
+      "collisions": 1,
+      "separations": 0,
+      "alive": "2:1",
+      "hp": "30:8"
+    }
+  ]
+}

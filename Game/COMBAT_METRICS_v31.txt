@@ -1,0 +1,11 @@
+ВИНТОВЫЕ v31 — deterministic 18x 3v3 benchmark
+matches: 18
+teamSize: 3v3
+averageSeconds: 60.98
+minimumSeconds: 40.8
+maximumSeconds: 65
+shots: 2338
+hits: 449
+accuracy: 19.20%
+averageCollisions: 0
+collisionMatches: 0

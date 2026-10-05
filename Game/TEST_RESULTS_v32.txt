@@ -1,0 +1,13 @@
+ВИНТОВЫЕ v32 — automated release test report
+
+core.test.cjs    22/22 PASS
+ui.test.cjs      56/56 PASS
+v26.test.cjs     10/10 PASS
+v27.test.cjs      6/6 PASS
+v28.test.cjs     11/11 PASS
+v29.test.cjs     10/10 PASS
+v30.test.cjs     10/10 PASS
+v31.test.cjs     12/12 PASS
+v32.test.cjs     12/12 PASS
+
+TOTAL: 149/149 PASS

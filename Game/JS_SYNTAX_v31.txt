@@ -1,0 +1,17 @@
+ВИНТОВЫЕ v31 — JavaScript syntax check
+PASS app.js
+PASS core.js
+PASS renderer3d.js
+PASS modules/ai-controller.js
+PASS modules/animation.js
+PASS modules/asset-catalog.js
+PASS modules/bullet-hell.js
+PASS modules/camera2d.js
+PASS modules/combat-log.js
+PASS modules/diagnostics.js
+PASS modules/flight-model.js
+PASS modules/lowpoly-plane.js
+PASS modules/spectator-camera.js
+PASS modules/vfx2d.js
+PASS modules/vfx3d.js
+[3J

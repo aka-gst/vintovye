@@ -1,0 +1,26 @@
+# JavaScript syntax check v29
+UTC 2026-10-05T02:02:32Z
+PASS ./app.js
+PASS ./core.js
+PASS ./modules/ai-controller.js
+PASS ./modules/animation.js
+PASS ./modules/asset-catalog.js
+PASS ./modules/camera2d.js
+PASS ./modules/combat-log.js
+PASS ./modules/diagnostics.js
+PASS ./modules/flight-model.js
+PASS ./modules/lowpoly-plane.js
+PASS ./modules/spectator-camera.js
+PASS ./modules/vfx2d.js
+PASS ./modules/vfx3d.js
+PASS ./renderer3d.js
+PASS ./test/core.test.cjs
+PASS ./test/ui.test.cjs
+PASS ./test/v26.test.cjs
+PASS ./test/v27.test.cjs
+PASS ./test/v28.test.cjs
+PASS ./test/v29.test.cjs
+PASS ./tools/benchmark-v26.cjs
+PASS ./tools/benchmark-v28.cjs
+PASS ./tools/benchmark-v29.cjs
+PASS ./tools/benchmark.cjs

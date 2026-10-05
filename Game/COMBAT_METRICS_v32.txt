@@ -1,0 +1,16 @@
+ВИНТОВЫЕ v32 — deterministic 18x 3v3 benchmark
+build: v32
+name: Винтовые
+matches: 18
+teamSize: 3v3
+targetSeconds: 65
+averageSeconds: 63.71
+minimumSeconds: 53.05
+maximumSeconds: 65
+shots: 2346
+hits: 409
+accuracy: 0.1743
+averageHits: 22.72
+averageCollisions: 0
+collisionMatches: 0
+averageSeparations: 0
