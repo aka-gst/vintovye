@@ -336,9 +336,9 @@ test('v26 3D mesh yaw is aligned, chase camera is damped, and propeller uses a b
 
 
 test('v20 loads animation, camera, AI, log and VFX as independent modules before the core',()=>{
-  for(const m of ['asset-catalog','animation','camera2d','spectator-camera','diagnostics','combat-log','vfx2d','vfx3d','ai-controller','flight-model']) assert.ok(html.includes(`modules/${m}.js?v=32`));
-  assert.ok(html.indexOf('modules/ai-controller.js')<html.indexOf('core.js?v=32'));
-  assert.ok(html.indexOf('modules/flight-model.js')<html.indexOf('core.js?v=32'));
+  for(const m of ['asset-catalog','animation','camera2d','spectator-camera','diagnostics','combat-log','vfx2d','vfx3d','ai-controller','flight-model']) assert.ok(html.includes(`modules/${m}.js?v=33`));
+  assert.ok(html.indexOf('modules/ai-controller.js')<html.indexOf('core.js?v=33'));
+  assert.ok(html.indexOf('modules/flight-model.js')<html.indexOf('core.js?v=33'));
 });
 
 test('v20 uses supplied animation assets for smoke, flashes, explosions and animated classic planes',()=>{

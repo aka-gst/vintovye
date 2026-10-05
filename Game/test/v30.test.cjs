@@ -12,7 +12,7 @@ test('v30 adds a fourth Bullet Hell story mode with player or AI control',()=>{
   assert.match(html,/data-mode="bullethell"/);
   assert.match(html,/BULLET HELL/);
   assert.match(html,/shoot ’em up · сюжет 1–10/);
-  assert.match(html,/modules\/bullet-hell\.js\?v=32/);
+  assert.match(html,/modules\/bullet-hell\.js\?v=33/);
   assert.match(app,/storyMission=Math\.max\(1,Math\.min\(10/);
   assert.match(app,/control:control3d/);
   assert.match(app,/МИССИЯ \$\{storyMission\}\/10/);

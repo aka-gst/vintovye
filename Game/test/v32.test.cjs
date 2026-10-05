@@ -65,7 +65,7 @@ test('v32 3D has a separate HUD, light sky enclosure, dense city and model varia
 
 test('v32 Bullet Hell uses correct sprite headings, smoother waves and stronger dodge AI',()=>{
   assert.match(bh,/meta=SpriteMeta\?\.metaTop/);assert.match(bh,/friendly\?0:Math\.PI/);
-  assert.match(bh,/e\.y=Math\.min\(e\.targetY,e\.y\+enterSpeed\)/);assert.doesNotMatch(bh,/e\.y>H\*\.52/);
+  assert.match(bh,/e\.y=Math\.min\(e\.targetY,e\.y\+\(e\.y<0\?enterSpeed\*2\.6:enterSpeed\)\)/);assert.doesNotMatch(bh,/e\.y>H\*\.52/);
   assert.match(bh,/e\.cool=Math\.max\(48,108/);assert.match(bh,/dodgeX\*120\*dodgeStrength/);
   assert.match(bh,/MISSIONS=.*10|const MISSIONS=\[/s);
   assert.match(css,/body\[data-game-mode="bullethell"\] \.hp-side\.base/);
@@ -78,7 +78,7 @@ test('v32 right panel is modes then compact brain control, with utilities at the
 });
 
 test('v32 log captures orientation, wraps, director decisions, bombs and Bullet Hell stats',()=>{
-  assert.match(app,/version:'v32'/);assert.match(app,/spriteOrientation:/);assert.match(app,/wrapEvents:/);
+  assert.match(app,/version:'v33'/);assert.match(app,/spriteOrientation:/);assert.match(app,/wrapEvents:/);
   assert.match(app,/directorShots:/);assert.match(app,/bulletHellStats:/);assert.match(app,/Vintovye_v32_LOG_/);
   const diag=read('modules/diagnostics.js');assert.match(diag,/showSaveFilePicker/);assert.match(diag,/a\.download=name/);
 });

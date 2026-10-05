@@ -1,33 +1,28 @@
-# ВИНТОВЫЕ v32 — FINAL STATUS
+# ВИНТОВЫЕ v33 — FINAL STATUS
+
+v33 собран поверх v32 точечно. Бой режимов 1–3, ассеты и архитектура не тронуты.
 
 ## DONE
-- v32 built directly from v31; original project art and architecture retained.
-- Per-sprite orientation metadata replaces the brittle global heading hacks.
-- 6× display sprite regeneration, while original 26 PNG files are preserved.
-- Strong-turn banking / staggered maneuver animation.
-- Visually toroidal top-view camera and repeated world rendering.
-- AI anti-deadlock re-attack.
-- Delayed bomb fuse + larger blast + knockback + VFX/log events.
-- Classic safe-ground recovery.
-- More deliberate director shot selection/holds.
-- Separate 3D HUD, denser city, light sky enclosure, extra Quaternius prop-aircraft model, bot-target reticle, low-altitude protection.
-- Bullet Hell pacing/orientation/dodge/HUD cleanup and 10-mission progression retained.
-- Expanded v32 diagnostics/log schema.
+- **Bullet Hell: крыло больше не слипается в один самолёт.** Каждый самолёт держит свой коридор (`pickTarget` по своей полосе) и расходится с соседом минимум на 58 px; ряды не перескакивают друг через друга при уклонении (крыло 6–10).
+- **Bullet Hell: упреждение.** Наш ИИ целится в точку, где враг будет к приходу пули (`leadX`, сила упреждения растёт с мозгом). Точность крыла 7–10% → ~18%.
+- **Bullet Hell: нет пустого неба.** Следующая волна через 1 с после зачистки (было до 13 с); выход врагов из-за края экрана быстрее, видимый вход прежний, плавный.
+- **Bullet Hell: кривая сложности без обрыва.** Волн меньше (3→6 вместо 3→7), крыло крепче с каждой миссией, тройной залп врагов вводится постепенно с M6, босс 19–27 HP вместо 26–36.
+- **Bullet Hell: табличка миссии не закрывает поле.** Вместо постоянной плашки под кнопками — баннер по центру на старте миссии и на каждой волне, гаснет за ~3 с. Номер миссии/волны постоянно в верхней плашке.
+- **Все 2D-режимы: без растяжения.** Холст 600 строк, ширина по пропорции поля; раньше 960×600 растягивался CSS-ом (на 1512×771 самолёты были выше на 9%).
 
-## TESTED
-- Automated tests: **149/149 PASS** (`TEST_RESULTS_v32.txt`).
-- JavaScript syntax: **16/16 PASS** (`JS_SYNTAX_v32.txt`).
-- Aircraft alpha validator: **26/26 PASS** (`SPRITE_VALIDATION_v32.txt`).
-- Original v23 aircraft hashes: **26/26 IDENTICAL** (`SPRITE_HASHES_V23_PRESERVED_v32.txt`).
-- Display sprites: **26/26 >= 6×** with non-empty alpha (`DISPLAY_SPRITES_v32.txt`).
-- Deterministic 18× 3v3 benchmark: **63.71 s average**, **17.43% accuracy**, **0/18 collision matches** (`COMBAT_METRICS_v32.txt`, `benchmark-v32.json`).
-- HTTP release resources: PASS (`HTTP_SMOKE_v32.txt`).
+## TESTED (автоматически)
+- Тесты: **153/153 PASS** (149 прежних + 4 новых `test/v33.test.cjs`). Новые проверены поломкой: на коде v32 краснеют (наложение 94.9%, пустое небо 10.1 с, M4 проиграна).
+- JS syntax: **16/16**. Sprite validator: **26/26**. Ассеты не менялись — v23-хеши **26/26** как в v32.
+- Бенчмарк 18× 3v3: **64.17 с / 17.84% / 0 столкновений** — совпадает до знака с исходным v32 на этой машине (эталон 63.71 в `benchmark-v32.json` снят в другой среде).
+- HTTP smoke: **32/32**.
+
+## Кривая Bullet Hell (симуляция, макс-мозг, 6 зёрен на миссию)
+| крыло | M1–M5 | M6 | M7 | M8 | M9 | M10 |
+|---|---|---|---|---|---|---|
+| 3 | 6/6, 24–41 с | 6/6 | 4/6 | 1/6 | 0/6 | 0/6 |
+| 10 | 6/6, 22–42 с | 6/6 | 6/6 | 6/6 | 6/6 | 3/6 |
 
 ## NEEDS USER VISUAL CHECK
-- Exact visual orientation/feel on every randomly selected sprite during prolonged play. Automated metadata tests cover known exceptions, but this is ultimately visual.
-- Hardware WebGL appearance of the 3D sky/city/Quaternius model on the user's Mac.
-- Director cinematic taste: automation verifies logic/holds, not subjective camera quality.
-- Bullet Hell mission difficulty curve over all ten missions with real player input.
-
-## TEST ENVIRONMENT NOTE
-Headless Chromium in this container is restricted by environment/policy and did not provide a usable visual WebGL run. The final gate therefore relies on deterministic tests, JS syntax, asset validation and local HTTP smoke; hardware visual checks remain explicitly listed above.
+- Bullet Hell живой рукой: M1–3 игроком, ощущение темпа.
+- `plane-11`: ориентация «нос вниз» из v32 не подтверждена и не опровергнута — рисунок неоднозначный.
+- 3D на железном WebGL Мака, вкус режиссёра — как в v32.
