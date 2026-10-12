@@ -8,3 +8,7 @@ Low-poly airplane / prop-aircraft / Downtown City assets included from the user-
 
 ## Other bundled assets
 Existing project VFX/audio/license files remain in their respective asset folders. See the individual license/credit text files shipped with those assets.
+
+## v34
+- Three.js r170 (`Game/vendor/three/`) — MIT, © three.js authors, лицензия рядом.
+- Kenney City Kit Industrial 2.0 и Space Kit (`Game/assets/3d/kenney/`) — CC0, kenney.nl, лицензия рядом.
