@@ -9,7 +9,7 @@ const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
 const renderer=fs.readFileSync(path.join(root,'renderer3d.js'),'utf8');
 
 test('four clear player-facing modes exist',()=>{
-  for(const text of ['ВИД СВЕРХУ','BIPLANES CLASSIC','3D АРКАДА','BULLET HELL']) assert.match(html,new RegExp(text));
+  for(const text of ['ВИД СВЕРХУ','BIPLANES CLASSIC','3D БОЙ','BULLET HELL']) assert.match(html,new RegExp(text));
   for(const mode of ['duel','classic','arena3d','bullethell']) assert.match(html,new RegExp(`data-mode="${mode}"`));
 });
 
@@ -19,7 +19,7 @@ test('manual modes expose working controls including Space fire',()=>{
   assert.match(app,/keys\.has\('Space'\)/);
   assert.match(app,/ArrowLeft/);
   assert.match(html,/ПРОБЕЛ — огонь/i);
-  assert.match(html,/W\/S — высота · SHIFT — ускорение · ПРОБЕЛ — огонь/);
+  assert.match(html,/S\/↓ — нос вверх · W\/↑ — вниз · A\/D — крен · Q\/E — руль · SHIFT — форсаж · Z — тормоз · ПРОБЕЛ — пулемёт · F — ракета · C — ловушки/);
 });
 
 test('v26 battle pacing targets about 60 seconds and keeps the original HP dock',()=>{
@@ -336,9 +336,9 @@ test('v26 3D mesh yaw is aligned, chase camera is damped, and propeller uses a b
 
 
 test('v20 loads animation, camera, AI, log and VFX as independent modules before the core',()=>{
-  for(const m of ['asset-catalog','animation','camera2d','spectator-camera','diagnostics','combat-log','vfx2d','vfx3d','ai-controller','flight-model']) assert.ok(html.includes(`modules/${m}.js?v=33`));
-  assert.ok(html.indexOf('modules/ai-controller.js')<html.indexOf('core.js?v=33'));
-  assert.ok(html.indexOf('modules/flight-model.js')<html.indexOf('core.js?v=33'));
+  for(const m of ['asset-catalog','animation','camera2d','spectator-camera','diagnostics','combat-log','vfx2d','vfx3d','ai-controller','flight-model']) assert.ok(html.includes(`modules/${m}.js?v=34`));
+  assert.ok(html.indexOf('modules/ai-controller.js')<html.indexOf('core.js?v=34'));
+  assert.ok(html.indexOf('modules/flight-model.js')<html.indexOf('core.js?v=34'));
 });
 
 test('v20 uses supplied animation assets for smoke, flashes, explosions and animated classic planes',()=>{

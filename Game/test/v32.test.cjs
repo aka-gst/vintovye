@@ -78,7 +78,7 @@ test('v32 right panel is modes then compact brain control, with utilities at the
 });
 
 test('v32 log captures orientation, wraps, director decisions, bombs and Bullet Hell stats',()=>{
-  assert.match(app,/version:'v33'/);assert.match(app,/spriteOrientation:/);assert.match(app,/wrapEvents:/);
+  assert.match(app,/version:'v34'/);assert.match(app,/spriteOrientation:/);assert.match(app,/wrapEvents:/);
   assert.match(app,/directorShots:/);assert.match(app,/bulletHellStats:/);assert.match(app,/Vintovye_v32_LOG_/);
   const diag=read('modules/diagnostics.js');assert.match(diag,/showSaveFilePicker/);assert.match(diag,/a\.download=name/);
 });

@@ -24,3 +24,9 @@
 
 ## Release gate
 Run all `test/*.cjs`, JS syntax, `tools/check-sprites.py`, v23 hash compare, deterministic benchmark and HTTP resource smoke; then repeat after unpacking the final ZIP.
+
+## v34 — режим 3 заменён настоящим 3D-боем
+- Контракт: `air3d-sim.js` — только правила (node-тестируемо), `air3d-view.js` — только показ. Не смешивать.
+- Нос модели самолёта — локальная +Z (проверено кадром сверху), `PLANE_MODEL_YAW=0`.
+- Старый режим — ветка `archive/arena3d-2.5d-v33`.
+- Подробности: `CHANGES_v34.md`, `FINAL_STATUS.md`.

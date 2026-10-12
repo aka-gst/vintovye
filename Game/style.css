@@ -267,3 +267,10 @@ body[data-game-mode="arena3d"] .hp-dock{display:none!important}
 .hud-squad{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:8px;font:900 10px ui-monospace,monospace;text-shadow:0 2px 5px #000}
 .hud-squad span{padding:7px 10px;border:1px solid rgba(190,244,247,.55);background:rgba(8,30,37,.72);border-radius:7px}.hud-squad span:first-child{color:#7ff0ad}.hud-squad span:last-child{color:#ff8d86}
 body[data-game-mode="arena3d"] .kill-score{top:54px!important;background:rgba(8,30,37,.72)}
+
+/* v34 · 3D-бой: Three.js-холст и HUD поверх него */
+.air3d-canvas,.air3d-hud{position:absolute;inset:0;width:100%;height:100%;display:block}
+.air3d-canvas[hidden],.air3d-hud[hidden]{display:none}
+.air3d-hud{pointer-events:none;z-index:3}
+.arena-stage[data-mode="arena3d"] .play-hint>span:not(#climbHint){display:none}
+.arena-stage[data-mode="arena3d"] .play-hint{bottom:8px;max-width:72%}

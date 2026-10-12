@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Винтовые — воздушная арена</title>
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
 <main class="shell">
@@ -34,7 +34,7 @@
           <p><strong>МАКС</strong> — сильный профиль с гарантированным минимумом реакции, атаки, скорости и командности. Обучение может сделать его ещё сильнее.</p>
           <p><strong>СИЛА 0–100</strong> — условная оценка настроек ИИ. Это не HP и не процент побед.</p>
         </div>
-        <div class="play-hint" id="playHint" hidden><b>НАШ — ЗЕЛЁНЫЙ</b><span>A / D или ← / → — поворот</span><span id="throttleHint">W / ↑ — газ</span><span>ПРОБЕЛ — огонь</span><span id="climbHint" hidden>W/S — высота · SHIFT — ускорение · ПРОБЕЛ — огонь</span></div>
+        <div class="play-hint" id="playHint" hidden><b>НАШ — ЗЕЛЁНЫЙ</b><span>A / D или ← / → — поворот</span><span id="throttleHint">W / ↑ — газ</span><span>ПРОБЕЛ — огонь</span><span id="climbHint" hidden>S/↓ — нос вверх · W/↑ — вниз · A/D — крен · Q/E — руль · SHIFT — форсаж · Z — тормоз · ПРОБЕЛ — пулемёт · F — ракета · C — ловушки · TAB — цель · I — инверсия</span></div>
         <div class="weapon-toast" id="weaponToast"></div>
         <div id="startupSetup" class="startup-setup">
           <div class="startup-card">
@@ -87,7 +87,7 @@
       <nav class="mode-switch" aria-label="Режимы">
         <button class="mode active" data-mode="duel"><b>1</b><span>ВИД СВЕРХУ<small>ИИ vs ИИ · уровень выбирается</small></span></button>
         <button class="mode" data-mode="classic"><b>2</b><span>BIPLANES CLASSIC<small>ИИ vs ИИ · можно вселиться</small></span></button>
-        <button class="mode" data-mode="arena3d"><b>3</b><span>3D АРКАДА<small>low-poly · город · можно вселиться</small></span></button>
+        <button class="mode" data-mode="arena3d"><b>3</b><span>3D БОЙ<small>как Ace Combat · ракеты · база врага</small></span></button>
         <button class="mode" data-mode="bullethell"><b>4</b><span>BULLET HELL<small>shoot ’em up · сюжет 1–10</small></span></button>
       </nav>
       <div class="quick-brain-strip" aria-label="Текущая сила мозгов">
@@ -215,21 +215,23 @@
     </aside>
   </section>
 </main>
-<script src="modules/asset-catalog.js?v=33"></script>
-<script src="modules/animation.js?v=33"></script>
-<script src="modules/camera2d.js?v=33"></script>
-<script src="modules/spectator-camera.js?v=33"></script>
-<script src="modules/diagnostics.js?v=33"></script>
-<script src="modules/combat-log.js?v=33"></script>
-<script src="modules/vfx2d.js?v=33"></script>
-<script src="modules/vfx3d.js?v=33"></script>
-<script src="modules/ai-controller.js?v=33"></script>
-<script src="modules/sprite-orientation.js?v=33"></script>
-<script src="modules/flight-model.js?v=33"></script>
-<script src="core.js?v=33"></script>
-<script src="modules/lowpoly-plane.js?v=33"></script>
-<script src="renderer3d.js?v=33"></script>
-<script src="modules/bullet-hell.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="modules/asset-catalog.js?v=34"></script>
+<script src="modules/animation.js?v=34"></script>
+<script src="modules/camera2d.js?v=34"></script>
+<script src="modules/spectator-camera.js?v=34"></script>
+<script src="modules/diagnostics.js?v=34"></script>
+<script src="modules/combat-log.js?v=34"></script>
+<script src="modules/vfx2d.js?v=34"></script>
+<script src="modules/vfx3d.js?v=34"></script>
+<script src="modules/ai-controller.js?v=34"></script>
+<script src="modules/sprite-orientation.js?v=34"></script>
+<script src="modules/flight-model.js?v=34"></script>
+<script src="core.js?v=34"></script>
+<script src="modules/lowpoly-plane.js?v=34"></script>
+<script src="renderer3d.js?v=34"></script>
+<script src="modules/bullet-hell.js?v=34"></script>
+<script src="modules/air3d-sim.js?v=34"></script>
+<script src="app.js?v=34"></script>
+<script type="module" src="modules/air3d-view.js?v=34"></script>
 </body>
 </html>

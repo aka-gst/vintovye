@@ -10,7 +10,8 @@ const MAX={turn:.078,fire:.58,speed:2.72,bonus:.46,team:.78};
 test('v29 fixes the 3D sub-scope crash and bundles the CC0 low-poly plane',()=>{
   const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
   const renderer=fs.readFileSync(path.join(root,'renderer3d.js'),'utf8');
-  assert.match(app,/let focusId=null,sub=null/);
+  // v34: режим 3 рисует новый Three.js-вид; старый sub-scope больше не используется
+  assert.match(app,/v\.render\(air3d,\{dt:1\/60,followId:/);
   assert.doesNotMatch(app,/const sub=spectator\.focus\(state\).*focus:sub\|\|null/);
   assert.ok(fs.existsSync(path.join(root,'assets/3d/plane.glb')));
   assert.ok(fs.existsSync(path.join(root,'modules/lowpoly-plane.js')));
