@@ -1,0 +1,94 @@
+// Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
+// куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
+import {Air3DView} from '/modules/air3d-view.js?v=34m';
+const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
+const $=id=>document.getElementById(id);
+const DELAY=.11;// показываем мир на 110 мс в прошлом — между двумя снимками всегда есть интерполяция
+
+// ---------- зеркало ----------
+const mirror=new SIM.Air3D();mirror.start({seed:1,scale:1,control:'watch',timeLimit:1e12});mirror.running=false;mirror.ground=[];mirror.planes=[];
+for(let i=0;i<8;i++){const pl=mirror.makePlane(i,i<4?0:1,[0,-500,0],[1,0,0],'fighter',i);pl.alive=false;pl.crashed=true;pl.kind=i<4?'bot':'fly';mirror.planes.push(pl)}
+mirror.player=null;mirror.events=[];
+const view=new Air3DView($('stage'));view.show(true);
+
+let slot=null,snaps=[],clockT=null,lastWall=performance.now(),flyStats=[],roster=[];
+const applyRoster=r=>{roster=r;for(const x of r){const pl=mirror.planes[x.id];pl.callsign=x.callsign;pl.kind=x.kind;pl.role=x.id===slot?'player':'fighter'}drawBoard()};
+
+// ---------- сеть ----------
+const params=new URLSearchParams(location.search);
+const client=new Colyseus.Client(`${location.protocol==='https:'?'wss':'ws'}://${location.host}`);
+let room=null;
+async function connect(){try{room=await client.joinOrCreate('arena',{name:params.get('name')||'',watch:params.has('watch')});
+  $('net').textContent=params.has('watch')?'в сети · зритель':'в сети';
+  room.onMessage('hello',m=>{slot=m.slot;mirror.player=slot==null?null:mirror.planes[slot];if(slot==null){$('help').hidden=true;$('touch').hidden=true}applyRoster(m.roster)});
+  room.onMessage('roster',applyRoster);
+  room.onMessage('s',onSnap);
+  room.onLeave(()=>{$('net').textContent='связь потеряна — обновите страницу';room=null})}
+ catch(e){$('net').textContent='сервер недоступен: '+(e.message||e)}}
+connect();
+
+function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
+ for(const e of m.E)mirror.events.push(e);
+ if(m.S){flyStats=m.S;drawBoard()}
+ // целевые и «медленные» поля — сразу из последнего снимка
+ for(const r of m.P){const pl=mirror.planes[r[0]];pl.hp=r[3];pl.firing=!!r[12];pl.locked=!!r[13];pl.lockT=r[14];pl.targetId=r[15]>=0?r[15]:null;pl.targetKind=r[15]>=0?'plane':null;
+  pl.missiles=r[16];pl.flares=r[17];pl.warn={missile:!!(r[18]&1),lockedOn:!!(r[18]&2),ground:!!(r[18]&4),bounds:!!(r[18]&8)};pl.av=[r[19],0,0];pl.kills=r[20];pl.deaths=r[21];pl.missileCool=r[22];pl.throttle=r[23]}
+ mirror.flares=m.F.map(f=>({owner:f[0],p:[f[1],f[2],f[3]],v:[0,0,0]}))}
+
+const lerp=(a,b,k)=>a+(b-a)*k;
+function interpolate(){if(!snaps.length)return;let a=snaps[0],b=snaps[snaps.length-1];
+ for(let i=snaps.length-1;i>0;i--)if(snaps[i-1].t<=clockT){a=snaps[i-1];b=snaps[i];break}
+ const k=b.t>a.t?Math.max(0,Math.min(1.2,(clockT-a.t)/(b.t-a.t))):1;
+ const byA=new Map(a.P.map(r=>[r[0],r]));
+ for(const r of b.P){const pl=mirror.planes[r[0]],o=byA.get(r[0])||r,jump=Math.hypot(r[4]-o[4],r[5]-o[5],r[6]-o[6])>60;const s=jump?r:o,kk=jump?1:k;
+  pl.alive=!!r[1];pl.crashed=!!r[2];pl.p=[lerp(s[4],r[4],kk),lerp(s[5],r[5],kk),lerp(s[6],r[6],kk)];
+  let q0=[s[7],s[8],s[9],s[10]];const q1=[r[7],r[8],r[9],r[10]];if(q0[0]*q1[0]+q0[1]*q1[1]+q0[2]*q1[2]+q0[3]*q1[3]<0)q0=q0.map(x=>-x);
+  const q=q0.map((x,i)=>lerp(x,q1[i],kk)),l=Math.hypot(...q)||1;pl.q=q.map(x=>x/l);pl.speed=lerp(s[11],r[11],kk)}
+ const mA=new Map(a.M.map(x=>[x[0],x]));
+ mirror.missiles=b.M.map(x=>{const o=mA.get(x[0])||x;return{id:x[0],team:x[7],p:[lerp(o[1],x[1],k),lerp(o[2],x[2],k),lerp(o[3],x[3],k)],dir:[x[4],x[5],x[6]]}})}
+
+// трассеры — косметика клиента: по флагу «стреляет» из снимка, без попаданий (попадания считает сервер)
+const gunT=new Map();
+function stepBullets(dt){for(const pl of mirror.planes){if(!pl.alive||!pl.firing){gunT.set(pl.id,0);continue}let t=(gunT.get(pl.id)||0)-dt;
+  while(t<=0){t+=P.gunRate;const f=mirror.fwd(pl),r=mirror.right(pl);for(const side of[-1,1]){const muzzle=add(add(pl.p,mul(r,side*2.2)),mul(f,4));
+    mirror.bullets.push({p:muzzle,v:add(mul(f,P.gunSpeed),mul(f,pl.speed)),life:P.gunLife,team:pl.team,kind:'gun'})}}gunT.set(pl.id,t)}
+ for(const b of mirror.bullets){b.p=add(b.p,mul(b.v,dt));b.life-=dt}mirror.bullets=mirror.bullets.filter(b=>b.life>0&&b.p[1]>SIM.terrainHeight(b.p[0],b.p[2]))}
+
+// ---------- ввод ----------
+const keys=new Set(),edges=new Set();
+addEventListener('keydown',e=>{if(e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(!e.repeat)edges.add(e.code);keys.add(e.code)});
+addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
+const touch={x:0,y:0,fire:false,boost:false,missile:false,flare:false};
+const isTouch=matchMedia('(pointer:coarse)').matches;
+if(isTouch){$('touch').hidden=false;$('help').hidden=true;
+ const st=$('stick'),kn=$('knob');let id=null;
+ const move=e=>{const r=st.getBoundingClientRect(),R=r.width/2,dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R,l=Math.max(1,Math.hypot(dx,dy));touch.x=dx/l;touch.y=dy/l;kn.style.transform=`translate(${touch.x*R*.6}px,${touch.y*R*.6}px)`};
+ st.addEventListener('pointerdown',e=>{id=e.pointerId;st.setPointerCapture(id);move(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
+ const up=()=>{id=null;touch.x=touch.y=0;kn.style.transform=''};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+ for(const b of document.querySelectorAll('#btns button')){const k=b.dataset.k;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');touch[k]=true});
+  const off=()=>{b.classList.remove('on');if(k==='fire'||k==='boost')touch[k]=false};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)}}
+let sendT=0;
+function sendInput(dt){sendT-=dt;if(!room||sendT>0)return;sendT=1/30;const k=c=>keys.has(c);
+ const m={pitch:(k('KeyS')||k('ArrowDown')?1:0)-(k('KeyW')||k('ArrowUp')?1:0)+touch.y,roll:(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0)+touch.x,yaw:(k('KeyE')?1:0)-(k('KeyQ')?1:0),
+  throttle:k('ShiftLeft')||k('ShiftRight')||touch.boost?'boost':k('KeyZ')?'brake':null,fire:k('Space')||touch.fire,
+  missile:edges.has('KeyF')||edges.has('KeyX')||touch.missile,flare:edges.has('KeyC')||touch.flare,cycleTarget:edges.has('Tab')};
+ edges.clear();touch.missile=touch.flare=false;room.send('in',m)}
+
+// ---------- табло ----------
+const bars=a=>a.map(v=>'▁▂▃▄▅▆▇█'[Math.max(0,Math.min(7,Math.round((v+40)/80*7)))]).join('');
+function drawBoard(){const flies=mirror.planes.slice(4);
+ $('flies').innerHTML=flies.map((pl,i)=>{const s=flyStats[i];if(!s)return`<div class="fly"><span>${pl.callsign}</span><span>—</span></div>`;
+  return`<div class="fly"><span>${pl.callsign}</span><span>боёв ${s.sorties} · сбил ${s.kills} · сбит ${s.deaths}</span><span class="r">${s.rank}</span><span class="s">сила ${s.strength>0?'+':''}${s.strength} ${bars(s.last)} · уроков ${s.updates}</span></div>`}).join('');
+ $('people').innerHTML=mirror.planes.slice(0,4).map(pl=>`<div class="${pl.id===slot?'me':''}">${pl.callsign}${pl.kind==='bot'?' (бот)':''} · сбил ${pl.kills} · сбит ${pl.deaths||0}</div>`).join('')}
+
+// ---------- цикл ----------
+function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
+ if(clockT!=null){clockT+=dt;const newest=snaps[snaps.length-1].t;if(clockT>newest)clockT=newest;if(clockT<newest-.35)clockT=newest-DELAY;mirror.t=clockT}
+ interpolate();stepBullets(dt);sendInput(dt);
+ const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
+ view.render(mirror,{dt,topLine:`ЛЮДИ ${people} · МУХИ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 В ВОЗДУХЕ`});
+ const dead=me&&!me.alive;$('dead').hidden=!dead;if(dead)$('dead').textContent=me.crashed?'ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С':'ВЫ СБИТЫ';
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+window.__arena={mirror,view,get slot(){return slot},get snaps(){return snaps.length},get room(){return room},keys,touch};

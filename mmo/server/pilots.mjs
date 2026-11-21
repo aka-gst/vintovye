@@ -1,0 +1,130 @@
+// Муха-пилот: интерфейс «наблюдение → действие».
+// Тело (рефлексы) у всех пилотов одно и скриптовое: не врезаться в землю, вернуться в зону,
+// стрелять из пулемёта, когда цель в прицеле, пускать ракету при захвате, сбрасывать ловушки под ракетой,
+// выбирать ближнюю цель. Решает «голова» — каждые 0,25 с выбирает один из 6 манёвров.
+// Голова бывает двух видов за одним интерфейсом decide(candidates)/feedback(reward,done):
+//  · BotHead — простые правила (контроль);
+//  · BrainHead — грибовидное тело мухи из коннектома MaleCNS (mb-fly.mjs из ~/dev/_games/muha):
+//    каждый манёвр «нюхается» как предсказанное через 0,6 с положение (каналы → PN → KC → MBON),
+//    берётся лучшая валентность, учится только KC→MBON дофаминовым TD(0) на наградах боя.
+import {readFileSync} from 'node:fs';
+import {fromData,MBFly,wToB64,wFromB64} from './muha/mb-fly.mjs';
+import {SIM,add,sub,mul,len,norm,dot,clamp,P} from './arena-sim.mjs';
+const {qrot,FWD}=SIM;
+
+export const ACTIONS=['погоня','погоня с тормозом','вираж влево','вираж вправо','горка','отрыв'];
+const LEVELS=5,FEATURES=7;
+export const CHANNELS=FEATURES*LEVELS+ACTIONS.length;// 41 канал «носа»
+const T=.6,DECIDE=.25;
+const bin=(x,edges)=>{let i=0;while(i<edges.length&&x>=edges[i])i++;return i};
+const ang=(a,b)=>Math.acos(clamp(dot(a,b),-1,1));
+
+// ---------- наблюдение ----------
+export function observe(sim,pl){
+ const f=sim.fwd(pl),tgt=pl.targetKind==='plane'?sim.targetPosVel({id:pl.targetId,kind:'plane'}):null;
+ let threat=null,td=1e9;for(const m of sim.missiles){if(m.target?.kind!=='plane'||m.target.id!==pl.id)continue;const d=len(sub(m.p,pl.p));if(d<td){td=d;threat=m}}
+ const enemies=sim.planes.filter(o=>o.alive&&o.team!==pl.team&&len(sub(o.p,pl.p))<1600).map(o=>({p:o.p,f:sim.fwd(o)}));
+ return{f,tgt:tgt?{p:tgt.p,v:tgt.v,f:sim.fwd(tgt.ref)}:null,threat:threat?{p:threat.p,d:td}:null,enemies,alt:sim.altitude(pl)}}
+
+// направление и газ манёвра (мировые)
+function maneuver(sim,pl,obs,a){const f=obs.f,t=obs.tgt;
+ const lead=t?norm(sub(sim.leadPoint(pl,t.p,t.v),pl.p)):f;
+ const side=norm([-f[2],0,f[0]]);// горизонталь влево от носа
+ const from=obs.threat?norm(sub(pl.p,obs.threat.p)):obs.enemies.length?norm(sub(pl.p,obs.enemies[0].p)):f;
+ switch(a){
+  case 0:return{dir:lead,thr:t&&len(sub(t.p,pl.p))>1300?'boost':null};
+  case 1:return{dir:lead,thr:'brake'};
+  case 2:return{dir:norm(add(mul(f,.25),side)),thr:null};
+  case 3:return{dir:norm(add(mul(f,.25),mul(side,-1))),thr:null};
+  case 4:return{dir:norm([f[0],.85,f[2]]),thr:'boost'};
+  default:return{dir:norm([from[0],Math.min(.05,from[1]),from[2]]),thr:'boost'}}}
+
+// предсказание через T секунд: нос повернулся к dir с предельной угловой скоростью, скорость сменилась по газу
+function predict(sim,pl,obs,m){const f=obs.f,eff=clamp(Math.max(pl.speed,m.thr==='brake'?95:0)/110,.45,1.15)*(m.thr==='brake'?P.brakeTurn:1);
+ const turn=P.pitchRate*eff*T*.8,a=ang(f,m.dir);let nf=f;
+ if(a>1e-4){const k=Math.min(1,turn/a);nf=norm(add(mul(f,1-k),mul(m.dir,k)))}
+ const target=m.thr==='boost'?P.boost:m.thr==='brake'?P.brake:P.cruise;
+ const speed=clamp(pl.speed+clamp(target-pl.speed,-P.accel*T*1.4,P.accel*T)-P.gravity*nf[1]*T*1.6,P.stall*.8,P.boost*1.35);
+ const p=add(pl.p,mul(norm(add(f,nf)),(pl.speed+speed)/2*T));return{f:nf,p,speed}}
+
+// каналы после-состояния: 7 признаков × 5 уровней + «копия команды» (какой манёвр выбран)
+export function channelsAfter(sim,pl,obs,a){const m=maneuver(sim,pl,obs,a),s=predict(sim,pl,obs,m),ch=[];
+ const put=(i,l)=>ch.push(i*LEVELS+l);
+ if(obs.tgt){const tp=add(obs.tgt.p,mul(obs.tgt.v,T)),to=sub(tp,s.p),d=len(to);
+  put(0,bin(ang(s.f,norm(to)),[.08,.2,.45,1.0]));
+  put(1,bin(d,[250,600,1100,2000]));
+  put(2,bin(dot(obs.tgt.f,norm(sub(s.p,tp))),[-.7,-.2,.2,.7]))}
+ else{put(0,4);put(1,4);put(2,2)}
+ let aim=0;for(const e of obs.enemies){const a2=ang(e.f,norm(sub(s.p,e.p)));aim=Math.max(aim,a2<.12?4:a2<.3?3:a2<.6?2:1)}put(3,aim);
+ put(4,obs.threat?1+bin(Math.abs(dot(s.f,norm(sub(s.p,obs.threat.p)))),[.3,.6,.85]):0);
+ const gh=SIM.terrainHeight(s.p[0],s.p[2]);put(5,bin(s.p[1]-gh,[150,350,700,1400]));
+ put(6,bin(s.speed,[80,110,140,170]));
+ ch.push(FEATURES*LEVELS+a);return{ch,m}}
+
+// ---------- головы ----------
+export class BotHead{
+ constructor(){this.kind='бот'}
+ decide(cands,obs){const t=obs.tgt;
+  if(obs.threat&&obs.threat.d<900){const r=dot(sub(obs.threat.p,cands.pl.p),[-obs.f[2],0,obs.f[0]]);return r>0?3:2}
+  if(obs.alt<220)return 4;
+  if(t){const d=len(sub(t.p,cands.pl.p)),behind=dot(t.f,norm(sub(cands.pl.p,t.p)))<-.2;if(d<260&&!behind)return 5;if(d<500&&behind)return 1}
+  return 0}
+ feedback(){}
+}
+
+let MB=null;const mbData=()=>MB||(MB=fromData(JSON.parse(readFileSync(new URL('./muha/mb-circuit.json',import.meta.url))).circuit));
+export class BrainHead{
+ constructor({seed=1,lr=.05,gamma=.95,eps=.08,learn=true,updates=0}={}){this.kind='мозг мухи';this.fly=new MBFly(mbData(),{channels:CHANNELS,lr,gamma,seed});this.eps=eps;this.learnOn=learn;this.prev=null;this.updates=updates}
+ decide(cands){const fly=this.fly,codes=cands.list.map(c=>fly.code(c.ch)),vs=codes.map(a=>fly.value(a));
+  let i;if(this.learnOn&&fly.R()<this.eps)i=Math.floor(fly.R()*vs.length);
+  else{let b=-Infinity,ix=[];vs.forEach((v,j)=>{if(v>b+1e-12){b=v;ix=[j]}else if(Math.abs(v-b)<=1e-12)ix.push(j)});i=ix[Math.floor(fly.R()*ix.length)]}
+  if(this.learnOn&&this.prev){fly.learn(this.prev.code,this.prev.r+fly.gamma*vs[i]-this.prev.v);this.updates++}
+  this.prev={code:codes[i],v:vs[i],r:0};return i}
+ feedback(r,done){if(!this.prev)return;this.prev.r+=r;if(done){if(this.learnOn){this.fly.learn(this.prev.code,this.prev.r-this.prev.v);this.updates++}this.prev=null}}
+ save(){return wToB64(this.fly.w)}
+ load(b){const w=wFromB64(b);if(w.length===this.fly.w.length)this.fly.w=w}
+}
+
+// ---------- пилот: тело + голова + учёт награды ----------
+// Награда: +0,5 за единицу урона врагу, +5 за сбитого; −0,5 за единицу своего урона, −5 за гибель;
+// +0,03 за каждый шаг решения с целью в прицеле ближе 1100 м (подсказка, без неё учёба почти не сдвигается).
+export class Pilot{
+ constructor(head){this.head=head;this.stats={sorties:0,kills:0,deaths:0,dmg:0,taken:0,aliveSec:0,strength:0,history:[]};this.think=0;this.cmd={}}
+ spawn(sim,pl){this.think=0;this.lastDmg=pl.damageDone;this.lastKills=pl.kills;this.lastHp=pl.hp;this.sortie={dmg:0,taken:0,kills:0,t0:sim.t};this.stats.sorties++}
+ reward(pl){const dd=pl.damageDone-this.lastDmg,dk=pl.kills-this.lastKills,dh=Math.max(0,this.lastHp-pl.hp);
+  this.lastDmg=pl.damageDone;this.lastKills=pl.kills;this.lastHp=pl.hp;
+  this.sortie.dmg+=dd;this.sortie.taken+=dh;this.sortie.kills+=dk;return dd*.5+dk*5-dh*.5}
+ end(sim,pl){const r=this.reward(pl)-5;this.head.feedback(r,true);const s=this.stats,o=this.sortie;if(!o)return;
+  s.deaths++;this.bank();this.sortie=null}
+ // перенести счётчики живого вылета в итог
+ bank(){const s=this.stats,o=this.sortie;if(!o)return;s.kills+=o.kills;s.dmg+=o.dmg;s.taken+=o.taken;o.kills=o.dmg=o.taken=0}
+ // часы пилота идут и когда он сбит: каждые 30 с боя — точка кривой силы
+ // сила = (урон врагу − свой урон) за минуту по последним 5 минутам
+ clock(sim,pl){const s=this.stats;s.aliveSec+=sim.dt;this.winT=(this.winT||0)+sim.dt;if(this.winT<30)return;this.winT=0;
+  if(pl.alive)this.reward(pl);this.bank();s.win=(s.win||[]);s.win.push([s.dmg,s.taken]);if(s.win.length>11)s.win.shift();
+  const a=s.win[0],b=s.win[s.win.length-1],min=(s.win.length-1)/2;s.strength=min>0?(b[0]-a[0]-(b[1]-a[1]))/min:0;
+  const c=s.win.length>1?s.win[s.win.length-2]:a;s.history.push(+(((b[0]-c[0])-(b[1]-c[1]))*2).toFixed(1));if(s.history.length>24)s.history.shift();
+  s.updates=this.head.updates||0}
+ command(sim,pl,dt){this.think-=dt;
+  // рефлексы тела важнее головы: земля и граница
+  const f=sim.fwd(pl),alt=sim.altitude(pl),vy=f[1]*pl.speed,ahead=add(pl.p,mul(f,pl.speed*2.6));
+  const aheadAlt=ahead[1]-Math.max(SIM.terrainHeight(ahead[0],ahead[2]),sim.cityHeightAt(ahead[0],ahead[2]));
+  sim.aiChooseTarget(pl,dt);
+  if(alt<130||aheadAlt<100||(vy<-8&&alt/(-vy)<4)){return{...sim.steer(pl,norm([f[0],.75,f[2]]),1.3),throttle:'boost'}}
+  if(Math.hypot(pl.p[0],pl.p[2])>SIM.WORLD.radius-1400)return{...sim.steer(pl,norm([-pl.p[0],.05,-pl.p[2]])),throttle:null};
+  const obs=observe(sim,pl);
+  if(this.think<=0){this.think=DECIDE;const r=this.reward(pl)+(this.aimed?.03:0);this.head.feedback(r,false);
+   const list=ACTIONS.map((_,a)=>channelsAfter(sim,pl,obs,a));this.action=this.head.decide({list,pl},obs);this.man=list[this.action].m}
+  const m=maneuver(sim,pl,obs,this.action??0),cmd={...sim.steer(pl,m.dir,1.2),throttle:m.thr,fire:false,missile:false,flare:false};
+  // оружие — рефлекс: стрелять по упреждению, ракета при захвате, ловушки под ракетой
+  this.aimed=false;
+  if(obs.tgt){const lead=sim.leadPoint(pl,obs.tgt.p,obs.tgt.v),d=len(sub(obs.tgt.p,pl.p)),a=ang(f,norm(sub(lead,pl.p)));
+   this.aimed=a<.3&&d<1100;if(d<800&&a<.05)cmd.fire=true;
+   if(pl.locked&&d>300&&d<1900&&sim.t-(pl.ai.lastMissile??-99)>5&&pl.missiles>0){cmd.missile=true;pl.ai.lastMissile=sim.t}}
+  if(obs.threat&&obs.threat.d<700&&pl.flares>0)cmd.flare=true;
+  return cmd}
+ summary(){const s=this.stats,o=this.sortie;return{head:this.head.kind,sorties:s.sorties,kills:s.kills+(o?o.kills:0),deaths:s.deaths,minutes:Math.round(s.aliveSec/60),strength:+s.strength.toFixed(1),rank:rankOf(s),updates:this.head.updates||0,last:s.history.slice(-12)}}
+}
+// метка силы: по сглаженной разнице урона за минуту
+// пороги по замеру (4 бота v34 против 4 мух): необученная −11/мин, бот-правила +5, обученная +12
+export function rankOf(s){const v=s.strength;if((s.win||[]).length<3)return'ЛИЧИНКА';return v<-6?'ЛИЧИНКА':v<0?'МУХА':v<6?'БОЕЦ':v<12?'ОХОТНИК':'АС'}

@@ -1,0 +1,20 @@
+{
+  "name": "vintovye-muhi-arena",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Прототип: сетевая 3D-арена Винтовых, где против людей летают мухи-пилоты",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "train": "node server/train.mjs",
+    "proverka": "node tools/proverka.mjs"
+  },
+  "dependencies": {
+    "colyseus": "^0.16.5",
+    "colyseus.js": "^0.16.22",
+    "express": "^4.22.3"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

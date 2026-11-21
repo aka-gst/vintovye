@@ -203,10 +203,11 @@ export class Air3DView{
    if(fpm.front){c.strokeStyle=HUD_GREEN;c.beginPath();c.arc(fpm.x,fpm.y,7,0,Math.PI*2);c.moveTo(fpm.x-16,fpm.y);c.lineTo(fpm.x-7,fpm.y);c.moveTo(fpm.x+7,fpm.y);c.lineTo(fpm.x+16,fpm.y);c.moveTo(fpm.x,fpm.y-7);c.lineTo(fpm.x,fpm.y-13);c.stroke()}
    if(player)this.drawLadder(me,f,txt);
    // скорость и высота
-   const kmh=Math.round(me.speed*3.6),alt=Math.round(sim.altitude(me));
-   this.box(W*.5-210,H*.5-12,64,24);txt(String(kmh),W*.5-178,H*.5,HUD_GREEN,'center','800 13px ui-monospace,Menlo,monospace');txt('КМ/Ч',W*.5-178,H*.5+22,HUD_GREEN,'center','700 9px ui-monospace,Menlo,monospace');
-   this.box(W*.5+146,H*.5-12,64,24);txt(String(alt),W*.5+178,H*.5,me.warn.ground?HUD_RED:HUD_GREEN,'center','800 13px ui-monospace,Menlo,monospace');txt('ВЫСОТА',W*.5+178,H*.5+22,HUD_GREEN,'center','700 9px ui-monospace,Menlo,monospace');
-   if(player){const th=me.throttle;c.strokeStyle=HUD_GREEN;c.strokeRect(W*.5-236,H*.5-40,6,80);c.fillStyle=th>.9?HUD_AMBER:HUD_GREEN;c.fillRect(W*.5-236,H*.5+40-80*th,6,80*th)}}
+   // на узком экране (телефон) приборы прижимаются к краям, а не уходят за них
+   const kmh=Math.round(me.speed*3.6),alt=Math.round(sim.altitude(me)),sx=Math.min(210,W*.5-34);
+   this.box(W*.5-sx,H*.5-12,64,24);txt(String(kmh),W*.5-sx+32,H*.5,HUD_GREEN,'center','800 13px ui-monospace,Menlo,monospace');txt('КМ/Ч',W*.5-sx+32,H*.5+22,HUD_GREEN,'center','700 9px ui-monospace,Menlo,monospace');
+   this.box(W*.5+sx-64,H*.5-12,64,24);txt(String(alt),W*.5+sx-32,H*.5,me.warn.ground?HUD_RED:HUD_GREEN,'center','800 13px ui-monospace,Menlo,monospace');txt('ВЫСОТА',W*.5+sx-32,H*.5+22,HUD_GREEN,'center','700 9px ui-monospace,Menlo,monospace');
+   if(player){const th=me.throttle;c.strokeStyle=HUD_GREEN;c.strokeRect(W*.5-sx-26,H*.5-40,6,80);c.fillStyle=th>.9?HUD_AMBER:HUD_GREEN;c.fillRect(W*.5-sx-26,H*.5+40-80*th,6,80*th)}}
   this.drawTargets(sim,me,player,txt);
   this.drawRadar(sim,me);
   // оружие
@@ -214,7 +215,7 @@ export class Air3DView{
    if(me.missileCool>0)txt('ПЕРЕЗАРЯДКА',x,y-54,HUD_AMBER,'right','700 10px ui-monospace,Menlo,monospace')}
   // задача и время
   const ours=sim.teamStats(0),eg=sim.ground.filter(g=>g.team===1),left=Math.max(0,sim.timeLimit-sim.t);
-  txt(`ЦЕЛИ ${eg.filter(g=>!g.alive).length}/${eg.length} · ВРАГИ ${sim.planes.filter(p=>p.team===1&&p.alive).length}/${sim.planes.filter(p=>p.team===1).length} · ${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}`,W/2,64,HUD_GREEN,'center','800 12px ui-monospace,Menlo,monospace');
+  txt(opts.topLine??`ЦЕЛИ ${eg.filter(g=>!g.alive).length}/${eg.length} · ВРАГИ ${sim.planes.filter(p=>p.team===1&&p.alive).length}/${sim.planes.filter(p=>p.team===1).length} · ${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}`,W/2,64,HUD_GREEN,'center','800 12px ui-monospace,Menlo,monospace');
   if(!player)txt(`${opts.followId!=null?'ЗА БОТОМ':'РЕЖИССЁР'} · ${me.callsign}${me.alive?'':' · СБИТ'}`,W/2,82,me.team?HUD_RED:HUD_ALLY,'center','800 11px ui-monospace,Menlo,monospace');
   // предупреждения
   const blink=Math.floor(this.clock*6)%2===0;let wy=H*.5-110;
