@@ -16,6 +16,7 @@ app.get('/',(q,r)=>r.redirect('/mmo/'));
 app.use('/mmo/lib/colyseus.js',express.static(here('../node_modules/colyseus.js/dist/colyseus.js')));
 app.use('/mmo',express.static(here('../client'),{etag:false,maxAge:0}));
 for(const d of['modules','vendor','assets'])app.use('/'+d,express.static(here('../../Game/'+d)));
+app.use('/igra',express.static(here('../../Game')));// «ещё режимы»: одиночная игра v34 целиком
 app.get('/health',(q,r)=>r.json({ok:true,arena:'muhi'}));
 
 const server=http.createServer(app);

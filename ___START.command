@@ -1,4 +1,5 @@
 #!/bin/bash
-# Жми дважды — «Винтовые» (последняя версия из этой папки) откроются в браузере.
+# Жми дважды — «Арена мух»: сетевой 3D-бой против мух-пилотов (главный режим Винтовых).
+# Одиночные режимы v34 (вид сверху, Classic, 3D-бой с ботами, Bullet Hell) — кнопка «ЕЩЁ РЕЖИМЫ» или ___START_VINTOVYE.command.
 HERE="$(cd "$(dirname "$0")" && pwd)"
-exec "$HERE/Game/_launcher/start-local.sh" "$HERE/Game" 8792 "" "Винтовые"
+exec "$HERE/mmo/___START.command"

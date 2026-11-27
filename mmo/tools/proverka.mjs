@@ -9,8 +9,12 @@ mkdirSync(out,{recursive:true});
 const exe=process.env.CHROME||`${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
 const browser=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio','--use-angle=metal','--ignore-gpu-blocklist']});
 const fail=[];const check=(ok,msg)=>{console.log((ok?'ОК  ':'БЕДА')+' '+msg);if(!ok)fail.push(msg)};
-const open=async(w,h,opts={})=>{const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,...opts});const p=await ctx.newPage();
- const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});await p.goto(url);return{p,ctx,errs}};
+const seen=new Set();const open=async(w,h,opts={})=>{const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,...opts});const p=await ctx.newPage();
+ const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});await p.goto(url);if(!opts.watch){await p.waitForSelector('#go',{state:'visible',timeout:20000});
+ if(!seen.has(w)){seen.add(w);await wait(2500);const r=await p.evaluate(()=>{const b=document.getElementById('card').getBoundingClientRect();return{top:b.top,bottom:b.bottom,h:innerHeight,stars:document.querySelectorAll('#flies b').length}});
+  check(r.top>=0&&r.bottom<=r.h,`карточка «В БОЙ» ${w}×${h} целиком в экране: ${Math.round(r.top)}…${Math.round(r.bottom)} из ${r.h}`);
+  console.log(`     ★ ас на табло за карточкой: ${r.stars}`);await p.screenshot({path:`${out}kartochka-${w}x${h}.png`})}
+ await p.click('#go')}return{p,ctx,errs}};
 const state=p=>p.evaluate(()=>{const a=window.__arena;if(!a)return null;const m=a.mirror;return{slot:a.slot,snaps:a.snaps,ready:a.view.ready,
  planes:m.planes.map(x=>({id:x.id,kind:x.kind,alive:x.alive,p:x.p.map(v=>+v.toFixed(1)),firing:!!x.firing,cs:x.callsign})),bullets:m.bullets.length,events:m.events.length,
  hits:m.events.filter(e=>e.type==='hit'&&e.by>=4).length,missiles:m.events.filter(e=>e.type==='missile'&&e.plane>=4).length}});

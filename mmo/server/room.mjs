@@ -25,11 +25,15 @@ export class ArenaRoom extends Room{
   this.onMessage('in',(client,m)=>{const pl=this.byClient.get(client.sessionId);if(!pl||typeof m!=='object')return;const n=v=>Math.max(-1,Math.min(1,+v||0)),prev=pl.input;
    pl.input={pitch:n(m.pitch),roll:n(m.roll),yaw:n(m.yaw),throttle:m.throttle==='boost'||m.throttle==='brake'?m.throttle:null,fire:!!m.fire,
     missile:prev.missile||!!m.missile,flare:prev.flare||!!m.flare,cycleTarget:prev.cycleTarget||!!m.cycleTarget}});
+  // зритель становится пилотом по кнопке «В БОЙ», без переподключения
+  this.onMessage('pilot',(client,m)=>{if(this.byClient.has(client.sessionId))return;this.seat(client,m?.name)});
   this.saveTimer=setInterval(()=>this.save(),30000)}
+ seat(client,raw){const name=String(raw||'').replace(/[^\p{L}\p{N} -]/gu,'').slice(0,12).toUpperCase()||`ПИЛОТ-${this.byClient.size+1}`;
+  const pl=this.sim.join(name);if(!pl){client.send('full',{});return false}this.byClient.set(client.sessionId,pl);
+  client.send('hello',{slot:pl.id,roster:this.roster()});this.broadcast('roster',this.roster());console.log(`+ ${name} в месте ${pl.id}`);return true}
  onJoin(client,opts){const name=String(opts?.name||'').replace(/[^\p{L}\p{N} -]/gu,'').slice(0,12).toUpperCase()||`ПИЛОТ-${this.byClient.size+1}`;
   if(opts?.watch){client.send('hello',{slot:null,roster:this.roster()});return}
-  const pl=this.sim.join(name);if(!pl)throw new Error('мест пилотов нет — откройте адрес с ?watch=1, чтобы смотреть');this.byClient.set(client.sessionId,pl);
-  client.send('hello',{slot:pl.id,roster:this.roster()});this.broadcast('roster',this.roster());console.log(`+ ${name} в месте ${pl.id}`)}
+  if(!this.seat(client,name))throw new Error('мест пилотов нет — откройте адрес с ?watch=1, чтобы смотреть')}
  onLeave(client){const pl=this.byClient.get(client.sessionId);if(pl){this.sim.leave(pl);this.byClient.delete(client.sessionId);this.broadcast('roster',this.roster());console.log(`- ${pl.id}`)}}
  onDispose(){clearInterval(this.saveTimer);this.save()}
  roster(){return this.sim.planes.map(p=>({id:p.id,team:p.team,kind:p.kind,callsign:p.callsign}))}
