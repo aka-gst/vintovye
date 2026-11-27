@@ -4,7 +4,7 @@
 import {chromium} from 'playwright-core';import {homedir} from 'node:os';
 const url=process.argv[2]||'http://localhost:8795/mmo/',secs=+(process.argv[3]||120);
 const exe=process.env.CHROME||`${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
-const browser=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio','--use-angle=metal']});
+const browser=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio','--disable-audio-output','--use-angle=metal']});
 const p=await (await browser.newContext({viewport:{width:1512,height:860}})).newPage();await p.goto(url);
 await p.waitForSelector('#go',{state:'visible',timeout:20000});await p.click('#go');await p.waitForFunction(()=>window.__arena?.slot!=null);
 const out=await p.evaluate(secs=>new Promise(done=>{const A=window.__arena,m=A.mirror,S=globalThis.VintovyeAir3D,{sub,len,norm,dot}=S.math;

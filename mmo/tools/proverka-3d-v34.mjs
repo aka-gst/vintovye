@@ -16,7 +16,7 @@ const srv=http.createServer(async(q,r)=>{const p=path.join(root,decodeURICompone
  try{const b=await readFile(p);r.writeHead(200,{'content-type':types[path.extname(p)]||'application/octet-stream'}).end(b)}catch{r.writeHead(404).end()}});
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const url=`http://127.0.0.1:${srv.address().port}/index.html`;
 const exe=process.env.CHROME||`${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
-const browser=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio','--use-angle=metal','--ignore-gpu-blocklist']});
+const browser=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio','--disable-audio-output','--use-angle=metal','--ignore-gpu-blocklist']});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));let bad=0;
 for(const [w,h,tag] of [[1512,860,'1512x860'],[390,844,'390x844']]){
  const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,...(w<500?{isMobile:true,hasTouch:true}:{})}),p=await ctx.newPage(),errs=[];

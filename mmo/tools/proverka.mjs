@@ -7,7 +7,7 @@ import {homedir} from 'node:os';
 const url=process.argv[2]||'http://localhost:8795/mmo/',out=process.argv[3]||new URL('../../trash/muhi-kadry/',import.meta.url).pathname,video=process.argv.includes('--video');
 mkdirSync(out,{recursive:true});
 const exe=process.env.CHROME||`${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
-const browser=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio','--use-angle=metal','--ignore-gpu-blocklist']});
+const browser=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio','--disable-audio-output','--use-angle=metal','--ignore-gpu-blocklist']});
 const fail=[];const check=(ok,msg)=>{console.log((ok?'ОК  ':'БЕДА')+' '+msg);if(!ok)fail.push(msg)};
 const seen=new Set();const open=async(w,h,opts={})=>{const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,...opts});const p=await ctx.newPage();
  const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});await p.goto(url);if(!opts.watch){await p.waitForSelector('#go',{state:'visible',timeout:20000});
