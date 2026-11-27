@@ -92,7 +92,7 @@ function sendInput(dt){sendT-=dt;if(!room||sendT>0)return;sendT=1/30;const k=c=>
 const bars=a=>a.map(v=>'▁▂▃▄▅▆▇█'[Math.max(0,Math.min(7,Math.round((v+40)/80*7)))]).join('');
 function drawBoard(){const flies=mirror.planes.slice(4);
  $('flies').innerHTML=flies.map((pl,i)=>{const s=flyStats[i];if(!s)return`<div class="fly"><span>${pl.callsign}</span><span>—</span></div>`;
-  return`<div class="fly"><span>${pl.callsign.replace(' ★','')}${4+i===aceId?' <b style="color:#ffd25a">★</b>':''}</span><span>боёв ${s.sorties} · сбил ${s.kills} · сбит ${s.deaths}</span><span class="r">${s.rank}</span><span class="s">сила ${s.was!=null&&s.was!==s.strength?`${s.was>0?'+':''}${s.was} → `:''}${s.strength>0?'+':''}${s.strength} ${bars(s.last)} · уроков ${s.updates}</span></div>`}).join('');
+  return`<div class="fly"><span>${pl.callsign.replace(' ★','')}${4+i===aceId?' <b style="color:#ffd25a">★</b>':''}</span><span>боёв ${s.sorties} · сбил ${s.kills} · сбит ${s.deaths}</span><span class="r">${s.rank}</span><span class="s">сила ${s.was!=null&&s.was!==s.strength?`${s.was>0?'+':''}${s.was} → `:''}${s.strength>0?'+':''}${s.strength} ${bars(s.last)} · ур. ${s.updates}</span></div>`}).join('');
  $('people').innerHTML=mirror.planes.slice(0,4).map(pl=>`<div class="${pl.id===slot?'me':''}">${pl.callsign}${pl.kind==='bot'?' (бот)':''} · сбил ${pl.kills} · сбит ${pl.deaths||0}</div>`).join('')}
 
 // ---------- цикл ----------

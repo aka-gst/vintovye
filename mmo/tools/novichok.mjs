@@ -14,7 +14,7 @@ for(let seed=1;seed<=seeds;seed++){const sim=new ArenaSim({seed});
  // арена уже идёт минуту до входа новичка
  for(let i=0;i<3600;i++){sim.step();sim.drain()}
  const me=sim.join('НОВИЧОК');let rng=seed*7919,R=()=>((rng=(rng*1103515245+12345)>>>0)/4294967296),err=[0,0,0],errT=0,react=0,input={};
- let contact=null,kills=0,deaths=0,killers=[];const t0=sim.t;
+ let contact=null,kills=0,deaths=0,killers=[];const win=new Array(Math.ceil(secs/30)).fill(0);const t0=sim.t;
  for(let i=0;i<secs*60;i++){
   if(me.alive){react-=1/60;errT-=1/60;if(errT<=0){errT=.7;err=[(R()-.5)*.3,(R()-.5)*.3,(R()-.5)*.3]}
    if(react<=0){react=.3;const t=sim.findTarget(me.targetId,me.targetKind);input={};
@@ -23,9 +23,10 @@ for(let seed=1;seed<=seeds;seed++){const sim=new ArenaSim({seed});
      const f=sim.fwd(me),ang=Math.acos(Math.max(-1,Math.min(1,to.reduce((n,x,k)=>n+x/d*f[k],0))));input.fire=ang<.06&&d<800;input.missile=me.locked&&d<1800}}
    me.input=input}
   sim.step();
-  for(const e of sim.drain()){if(e.type==='kill'&&e.by===me.id&&e.plane>=SLOTS_HUMAN)kills++;
+  for(const e of sim.drain()){if(e.type==='hit'&&e.plane===me.id)win[Math.floor((sim.t-t0)/30)]++;if(e.type==='kill'&&e.by===me.id&&e.plane>=SLOTS_HUMAN)kills++;
    if(e.type==='kill'&&e.plane===me.id){deaths++;const k=sim.planes[e.by];killers.push(k?.pilot?k.pilot.summary().rank:k?'бот':'земля')}}
   if(contact==null&&me.alive)for(const o of sim.planes)if(o.alive&&o.team!==me.team&&Math.hypot(...o.p.map((x,k)=>x-me.p[k]))<850){contact=+(sim.t-t0).toFixed(1);break}}
- rows.push({seed,contact,kills,deaths,killers});console.log(`зерно ${seed}: контакт ${contact} с · сбил ${kills} · сбит ${deaths} (${killers.join(', ')})`)}
+ rows.push({seed,contact,kills,deaths,killers,win});console.log(`зерно ${seed}: контакт ${contact} с · сбил ${kills} · сбит ${deaths} (${killers.join(', ')})`)}
+console.log(`попаданий по новичку окнами по 30 с (сумма по зёрнам): ${rows[0].win.map((_,i)=>rows.reduce((n,r)=>n+r.win[i],0)).join(' · ')}`);
 const sum=k=>rows.reduce((n,r)=>n+r[k],0),med=a=>a.sort((x,y)=>x-y)[a.length>>1];
 console.log(`ИТОГ ${seeds}×${secs} с: контакт медиана ${med(rows.map(r=>r.contact??secs))} с · сбил ${sum('kills')} · сбит ${sum('deaths')} · от асов/охотников ${rows.flatMap(r=>r.killers).filter(x=>x==='АС'||x==='ОХОТНИК').length}`);

@@ -8,7 +8,7 @@ const {Air3D,P,qLook,math:{add,sub,mul,len,norm,dot,clamp}}=SIM;
 
 // расстояние от точки c до отрезка ab
 const segDist=(a,b,c)=>{const ab=sub(b,a),t=clamp(dot(sub(c,a),ab)/(dot(ab,ab)||1),0,1);return len(sub(add(a,mul(ab,t)),c))};
-export const SLOTS_HUMAN=4,SLOTS_FLY=4,RESPAWN=3,GRACE=90;
+export const SLOTS_HUMAN=4,SLOTS_FLY=4,RESPAWN=3,FORA_FULL=30,FORA_END=150;
 const strong=pl=>pl.pilot&&['ОХОТНИК','АС'].includes(pl.pilot.stats.rank);
 const LOAD={missiles:8,flares:5};
 
@@ -33,7 +33,7 @@ export class ArenaSim extends Air3D{
 
  // человек занимает свободное место своей команды вместо бота
  join(name){const pl=this.planes.find(p=>p.team===0&&p.kind==='bot');if(!pl)return null;
-  pl.kind='human';pl.callsign=name;pl.input={};pl.kills=0;pl.deaths=0;pl.graceUntil=this.t+GRACE;this.respawn(pl);return pl}
+  pl.kind='human';pl.callsign=name;pl.input={};pl.kills=0;pl.deaths=0;pl.joinT=this.t;this.respawn(pl);return pl}
  leave(pl){pl.kind='bot';pl.callsign=`БОТ-${pl.id+1}`;pl.input={};pl.kills=0;pl.deaths=0}
 
  step(){const dt=this.dt;this.tick++;this.t+=dt;
@@ -46,25 +46,29 @@ export class ArenaSim extends Air3D{
    else cmd=this.aiCommand(pl,dt);
    pl.firing=!!cmd.fire;this.fly(pl,cmd,dt);this.weapons(pl,cmd,dt);this.collide(pl)}
   this.stepBullets(dt);this.stepMissiles(dt);this.stepFlares(dt);this.updateWarnings()}
- // Новичок первые GRACE с: ни одна муха не выбирает его целью, пока есть кого ещё бить (боты его крыла),
+ // Фора новичка: 1 первые 30 с после входа, к 150-й секунде плавно сходит к 0 (не ступенькой — приёмка Fable 27.11).
+ fora(pl){if(pl.joinT==null||pl.kind!=='human')return 0;const t=this.t-pl.joinT;return t<FORA_FULL?1:t>=FORA_END?0:1-(t-FORA_FULL)/(FORA_END-FORA_FULL)}
+ // Новичок с форой: ни одна муха не выбирает его целью, пока есть кого ещё бить (боты его крыла),
  // а его собственная первая цель — самая слабая муха. Первая добыча — личинка, а не ас.
  aiChooseTarget(pl,dt){super.aiChooseTarget(pl,dt);if(!pl.pilot||pl.targetKind!=='plane')return;
-  const t=this.planes[pl.targetId];if(!t||!(t.graceUntil>this.t))return;
-  let best=null,bd=1e18;for(const o of this.planes){if(!o.alive||o.team===pl.team||o.graceUntil>this.t)continue;const d=len(sub(o.p,pl.p));if(d<bd){bd=d;best=o}}
+  // мухи возвращаются к новичку по одной: у мухи k порог 0,2·(k+1) — пока фора выше порога, новичка она не берёт
+  const thr=.2*(pl.id-SLOTS_HUMAN+1),hide=o=>this.fora(o)>thr;
+  const t=this.planes[pl.targetId];if(!t||!hide(t))return;
+  let best=null,bd=1e18;for(const o of this.planes){if(!o.alive||o.team===pl.team||hide(o))continue;const d=len(sub(o.p,pl.p));if(d<bd){bd=d;best=o}}
   if(best){pl.targetId=best.id;pl.lockT=0;pl.targetHold=3}}
- // фора: в первые GRACE с новичок получает половину урона и бьёт вдвое сильнее (муха — 20 HP, пуля — 1)
- damagePlane(o,dmg,ownerId,kind){const own=this.planes[ownerId];let k=o.graceUntil>this.t?.5:1;if(own&&own.graceUntil>this.t)k*=2;super.damagePlane(o,dmg*k,ownerId,kind)}
+ // фора: пока есть фора новичок получает половину урона и бьёт вдвое сильнее (муха — 20 HP, пуля — 1)
+ damagePlane(o,dmg,ownerId,kind){const own=this.planes[ownerId];let k=1-.5*this.fora(o);if(own)k*=1+this.fora(own);super.damagePlane(o,dmg*k,ownerId,kind)}
  // доводка прицела новичка: цель в конусе 0,4 рад ближе 1000 м — нос сам подтягивается к упреждению
- playerCommand(pl,inp){const cmd=super.playerCommand(pl,inp);if(!(pl.graceUntil>this.t))return cmd;
+ playerCommand(pl,inp){const cmd=super.playerCommand(pl,inp),F=this.fora(pl);if(!F)return cmd;
   const t=this.findTarget(pl.targetId,pl.targetKind);if(!t||t.kind!=='plane')return cmd;
   const lead=this.leadPoint(pl,t.p,this.vel(t.ref)),to=sub(lead,pl.p),d=len(to),f=this.fwd(pl),a=Math.acos(clamp(dot(norm(to),f),-1,1));
-  if(d<1000&&a<.4){const s=this.steer(pl,norm(to),1),k=.75;cmd.pitch=cmd.pitch*(1-k)+s.pitch*k;cmd.yaw=cmd.yaw*(1-k)+s.yaw*k;pl.assist=true}else pl.assist=false;
+  if(d<1000&&a<.4){const s=this.steer(pl,norm(to),1),k=.75*F;cmd.pitch=cmd.pitch*(1-k)+s.pitch*k;cmd.yaw=cmd.yaw*(1-k)+s.yaw*k;pl.assist=true}else pl.assist=false;
   return cmd}
  autoTarget(pl){if(pl.kind!=='human')return super.autoTarget(pl);
   const flies=this.planes.filter(o=>o.alive&&o.team!==pl.team&&o.pilot);if(!flies.length)return super.autoTarget(pl);
   const w=o=>o.pilot.stats.smooth??o.pilot.stats.strength??0;flies.sort((a,b)=>w(a)-w(b));pl.targetId=flies[0].id;pl.targetKind='plane';pl.lockT=0}
- // пули новичка цепляют в радиусе 9 м вместо 4,6 (фора на GRACE с); попадания по-прежнему считает сервер
- weapons(pl,cmd,dt){const n=this.bullets.length;super.weapons(pl,cmd,dt);if(pl.graceUntil>this.t)for(let i=n;i<this.bullets.length;i++)this.bullets[i].r=9}
+ // пули новичка цепляют в радиусе 9 м вместо 4,6 (фора пока есть фора); попадания по-прежнему считает сервер
+ weapons(pl,cmd,dt){const n=this.bullets.length;super.weapons(pl,cmd,dt);const F=this.fora(pl);if(F)for(let i=n;i<this.bullets.length;i++)this.bullets[i].r=P.hitRadius+(9-P.hitRadius)*F}
  stepBullets(dt){const keep=[];
   for(const b of this.bullets){const prev=b.p;b.p=add(b.p,mul(b.v,dt));b.life-=dt;let hit=false;const R=b.r||P.hitRadius;
    for(const o of this.planes){if(!o.alive||o.team===b.team)continue;if(segDist(prev,b.p,o.p)<R){this.damagePlane(o,b.dmg,b.owner,b.kind);hit=true;break}}
