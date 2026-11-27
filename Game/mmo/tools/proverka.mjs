@@ -4,7 +4,7 @@
 import {chromium} from 'playwright-core';
 import {mkdirSync,readdirSync,renameSync} from 'node:fs';
 import {homedir} from 'node:os';
-const url=process.argv[2]||'http://localhost:8795/',out=process.argv[3]||new URL('../../trash/muhi-kadry/',import.meta.url).pathname,video=process.argv.includes('--video');
+const url=process.argv[2]||'http://localhost:8795/',out=process.argv[3]||new URL('../../../trash/muhi-kadry/',import.meta.url).pathname,video=process.argv.includes('--video');
 mkdirSync(out,{recursive:true});
 const exe=process.env.CHROME||`${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
 const browser=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio','--disable-audio-output','--use-angle=metal','--ignore-gpu-blocklist']});

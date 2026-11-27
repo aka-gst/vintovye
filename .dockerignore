@@ -1,9 +1,0 @@
-# в образ уходит только перечисленное в mmo/Dockerfile
-**/node_modules
-mmo/data
-trash
-release
-files
-docs
-.git
-.claude

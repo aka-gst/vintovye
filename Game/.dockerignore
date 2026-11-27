@@ -1,0 +1,8 @@
+# контекст сборки — папка Game; в образ уходит только перечисленное в mmo/Dockerfile
+**/node_modules
+mmo/data
+release
+files
+test
+tools
+dev

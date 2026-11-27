@@ -19,10 +19,10 @@ app.disable('x-powered-by');
 app.use((q,r,next)=>q.bezSlesha!=null?r.redirect(301,BASE+'/'+q.bezSlesha):next());
 app.get(['/mmo','/mmo/'],(q,r)=>r.redirect(BASE+'/'));// старый адрес
 app.use('/lib/colyseus.js',express.static(here('../node_modules/colyseus.js/dist/colyseus.js')));
-for(const d of['modules','vendor','assets'])app.use('/'+d,express.static(here('../../Game/'+d)));
+for(const d of['modules','vendor','assets'])app.use('/'+d,express.static(here('../../'+d)));
 // «ЕЩЁ РЕЖИМЫ» (одиночная игра v34) — только локально: на сайте у неё нет своего счётчика и «НА САЙТ» (IGRA=0 в Dockerfile)
 const IGRA_VKL=process.env.IGRA!=='0',IGRA=new Set(['/','/index.html','/app.js','/core.js','/style.css','/renderer3d.js']);
-app.use('/igra',(q,r,next)=>{const p=q.path;if(IGRA_VKL&&(IGRA.has(p)||/^\/(modules|vendor|assets)\//.test(p)))return next();r.status(404).end()},express.static(here('../../Game')));
+app.use('/igra',(q,r,next)=>{const p=q.path;if(IGRA_VKL&&(IGRA.has(p)||/^\/(modules|vendor|assets)\//.test(p)))return next();r.status(404).end()},express.static(here('../..')));
 app.get('/health',(q,r)=>r.json({ok:true,arena:'muhi'}));
 app.use('/',express.static(here('../client'),{etag:false,maxAge:0}));
 

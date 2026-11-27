@@ -3,7 +3,7 @@
 // Наземных целей нет, сбитый возвращается через 3 с. Правила полёта и оружия — из Game/modules/air3d-sim.js без правок.
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-const SIM=require('../../Game/modules/air3d-sim.js');
+const SIM=require('../../modules/air3d-sim.js');
 const {Air3D,P,qLook,math:{add,sub,mul,len,norm,dot,clamp}}=SIM;
 
 // расстояние от точки c до отрезка ab

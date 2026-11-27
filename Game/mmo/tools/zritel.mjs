@@ -2,7 +2,7 @@
 // Каждые 100 мс: герой камеры жив и он и его цель в кадре («обе мухи в кадре»); самая длинная пустая сцена
 // (нет пары в кадре подряд); переключений камеры (режиссёр); кадров-убийств. Условие Рта: обе ≥70%, переходов 20–30, пусто ≤3 с.
 import {chromium} from 'playwright-core';import {homedir} from 'node:os';import {mkdirSync} from 'node:fs';
-const url=process.argv[2]||'http://localhost:8795/',secs=+(process.argv[3]||120),out=process.argv[4]||new URL('../../trash/zritel-kadry/',import.meta.url).pathname;mkdirSync(out,{recursive:true});
+const url=process.argv[2]||'http://localhost:8795/',secs=+(process.argv[3]||120),out=process.argv[4]||new URL('../../../trash/zritel-kadry/',import.meta.url).pathname;mkdirSync(out,{recursive:true});
 const exe=process.env.CHROME||`${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
 const browser=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio','--disable-audio-output','--use-angle=metal']});
 const ctx=await browser.newContext({viewport:{width:1512,height:860}}),p=await ctx.newPage();await p.route('**/pulse/script.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:''}));

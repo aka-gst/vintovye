@@ -2,7 +2,7 @@
 
 Путь: **/muha/arena/** (часть проекта Муха; «НА САЙТ» → /muha/, карточку-вход на /muha/ делает сессия Мухи).
 
-## Сборка и запуск (из корня пакета)
+## Сборка и запуск (из корня пакета — это папка Game репо)
 ```sh
 docker build -f mmo/Dockerfile -t muha-arena .
 docker run -d --name muha-arena --memory 384m --cpus 0.75 -p 127.0.0.1:8795:8795 \
