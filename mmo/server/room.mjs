@@ -10,13 +10,14 @@ const AGES=[0,2,5,10];
 const DATA=new URL('../data/flies.json',import.meta.url);
 const r1=x=>Math.round(x*10)/10,r3=x=>Math.round(x*1000)/1000;
 const HEAD=process.env.MUHI_HEAD||'brain';// brain — мозг мухи, bot — правила (запасной вариант)
+// первый запуск: мухи разного возраста (0, 2, 5, 10 минут учёбы) — считается при старте сервера,
+// до открытия порта, чтобы карточка «В БОЙ» не ждала учёбы (было 4,4 с)
+const BOOT=!existsSync(DATA)&&HEAD!=='bot'?(()=>{const t0=Date.now(),f=pretrain(AGES);console.log(`мухи подучены вне сети за ${Date.now()-t0} мс: возраст ${AGES.join(', ')} мин`);return{saved:'учёба при запуске',flies:f}})():null;
 
 export class ArenaRoom extends Room{
  maxClients=SLOTS_HUMAN+4;// до 4 пилотов и зрители
  onCreate(){const sim=this.sim=new ArenaSim({seed:Date.now()%1e6});
-  let saved=existsSync(DATA)?JSON.parse(readFileSync(DATA)):null;
-  // первый запуск: мухи разного возраста (0, 2, 5, 10 минут учёбы), чтобы рост был виден рядом
-  if(!saved&&HEAD!=='bot'){const t0=Date.now();saved={saved:'учёба при запуске',flies:pretrain(AGES)};console.log(`мухи подучены вне сети за ${Date.now()-t0} мс: возраст ${AGES.join(', ')} мин`)}
+  const saved=existsSync(DATA)?JSON.parse(readFileSync(DATA)):BOOT;
   sim.planes.slice(SLOTS_HUMAN).forEach((pl,i)=>{const head=HEAD==='bot'?new BotHead():new BrainHead({seed:100+i});pl.pilot=new Pilot(head);
    const s=saved?.flies?.[i];if(s&&s.w&&head.load){head.load(s.w);Object.assign(pl.pilot.stats,s.stats);head.updates=s.stats.updates||0}pl.pilot.spawn(sim,pl)});
   console.log(`арена: мухи ${HEAD==='bot'?'на правилах':'на мозге мухи'}, веса: ${saved?.saved==='учёба при запуске'?'учёба при запуске':saved?DATA.pathname+' от '+saved.saved:'с нуля'}`);

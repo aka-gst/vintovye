@@ -36,6 +36,7 @@ let aceId=null;const me0={flies:0,aces:0};
 function pickAce(){let best=null,bs=-1e9;const ok=s=>s&&(s.rank==='АС'||s.rank==='ОХОТНИК');flyStats.forEach((s,i)=>{if(ok(s)&&s.strength>bs){bs=s.strength;best=4+i}});
  // ★ не прыгает: прежний ас держит звезду, пока сильный и не отстал больше чем на 3
  const cur=aceId!=null?flyStats[aceId-4]:null;if(ok(cur)&&cur.strength>=bs-3)best=aceId;aceId=best;
+ $('goal').textContent=aceId!=null?'Цель: сбей аса ★, пока он не вырос.':'Цель: сбей муху, пока она не выросла в аса ★.';
  for(const x of roster){const pl=mirror.planes[x.id];pl.callsign=x.id===aceId?`${x.callsign} ★`:x.callsign}}
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
  for(const e of m.E){mirror.events.push(e);
@@ -105,4 +106,4 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  const dead=me&&!me.alive&&me.crashed;$('dead').hidden=!dead;if(dead)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__arena={mirror,view,get slot(){return slot},get snaps(){return snaps.length},get room(){return room},keys,touch};
+window.__arena={mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},keys,touch};

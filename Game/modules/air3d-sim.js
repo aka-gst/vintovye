@@ -135,7 +135,9 @@ class Air3D{
   // управляемость падает на малой скорости, тормоз усиливает разворот
   // лучшая поворотливость около 95 м/с: тормоз ниже неё не отнимает управляемость, а даёт рывок (high-G разворот)
   const eff=clamp(Math.max(pl.speed,cmd.throttle==='brake'?95:0)/110,.45,1.15)*(cmd.throttle==='brake'?P.brakeTurn:1);
-  const want=[clamp(cmd.pitch,-1,1)*P.pitchRate*eff,clamp(cmd.roll,-1,1)*P.rollRate*Math.min(1,eff+.2),clamp(cmd.yaw,-1,1)*P.yawRate*eff];
+  // срыв: ниже скорости сваливания тянуть нос вверх нельзя — иначе на 150 км/ч можно висеть бесконечно
+  const pitchIn=pl.speed<P.stall?Math.min(0,cmd.pitch):cmd.pitch;
+  const want=[clamp(pitchIn,-1,1)*P.pitchRate*eff,clamp(cmd.roll,-1,1)*P.rollRate*Math.min(1,eff+.2),clamp(cmd.yaw,-1,1)*P.yawRate*eff];
   const k=1-Math.exp(-P.response*dt);for(let i=0;i<3;i++)pl.av[i]+=(want[i]-pl.av[i])*k;
   let q=pl.q;
   q=qmul(q,qaxis(RIGHT,pl.av[0]*dt));q=qmul(q,qaxis(FWD,pl.av[1]*dt));q=qmul(q,qaxis(UP,-pl.av[2]*dt));

@@ -44,14 +44,20 @@ export class ArenaSim extends Air3D{
    else cmd=this.aiCommand(pl,dt);
    pl.firing=!!cmd.fire;this.fly(pl,cmd,dt);this.weapons(pl,cmd,dt);this.collide(pl)}
   this.stepBullets(dt);this.stepMissiles(dt);this.stepFlares(dt);this.updateWarnings()}
- // Новичок первые GRACE с: сильные мухи (ОХОТНИК/АС) его не выбирают целью, пока есть кого ещё бить,
+ // Новичок первые GRACE с: ни одна муха не выбирает его целью, пока есть кого ещё бить (боты его крыла),
  // а его собственная первая цель — самая слабая муха. Первая добыча — личинка, а не ас.
- aiChooseTarget(pl,dt){super.aiChooseTarget(pl,dt);if(!strong(pl)||pl.targetKind!=='plane')return;
+ aiChooseTarget(pl,dt){super.aiChooseTarget(pl,dt);if(!pl.pilot||pl.targetKind!=='plane')return;
   const t=this.planes[pl.targetId];if(!t||!(t.graceUntil>this.t))return;
   let best=null,bd=1e18;for(const o of this.planes){if(!o.alive||o.team===pl.team||o.graceUntil>this.t)continue;const d=len(sub(o.p,pl.p));if(d<bd){bd=d;best=o}}
   if(best){pl.targetId=best.id;pl.lockT=0;pl.targetHold=3}}
- // фора: в первые GRACE с новичок получает половину урона
- damagePlane(o,dmg,ownerId,kind){super.damagePlane(o,o.graceUntil>this.t?dmg*.5:dmg,ownerId,kind)}
+ // фора: в первые GRACE с новичок получает половину урона и бьёт вдвое сильнее (муха — 20 HP, пуля — 1)
+ damagePlane(o,dmg,ownerId,kind){const own=this.planes[ownerId];let k=o.graceUntil>this.t?.5:1;if(own&&own.graceUntil>this.t)k*=2;super.damagePlane(o,dmg*k,ownerId,kind)}
+ // доводка прицела новичка: цель в конусе 0,25 рад ближе 1000 м — нос сам подтягивается к упреждению
+ playerCommand(pl,inp){const cmd=super.playerCommand(pl,inp);if(!(pl.graceUntil>this.t))return cmd;
+  const t=this.findTarget(pl.targetId,pl.targetKind);if(!t||t.kind!=='plane')return cmd;
+  const lead=this.leadPoint(pl,t.p,this.vel(t.ref)),to=sub(lead,pl.p),d=len(to),f=this.fwd(pl),a=Math.acos(clamp(dot(norm(to),f),-1,1));
+  if(d<1000&&a<.25){const s=this.steer(pl,norm(to),1),k=.6;cmd.pitch=cmd.pitch*(1-k)+s.pitch*k;cmd.yaw=cmd.yaw*(1-k)+s.yaw*k;pl.assist=true}else pl.assist=false;
+  return cmd}
  autoTarget(pl){if(pl.kind!=='human')return super.autoTarget(pl);
   const flies=this.planes.filter(o=>o.alive&&o.team!==pl.team&&o.pilot);if(!flies.length)return super.autoTarget(pl);
   const w=o=>o.pilot.stats.smooth??o.pilot.stats.strength??0;flies.sort((a,b)=>w(a)-w(b));pl.targetId=flies[0].id;pl.targetKind='plane';pl.lockT=0}
