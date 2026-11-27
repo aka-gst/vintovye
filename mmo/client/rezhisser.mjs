@@ -30,7 +30,7 @@ export function sleduyushaya(m){const zhivye=m.planes.filter(p=>p.alive);if(!zhi
 // события: сбитие в кадре — замедление, подпись, обломки
 export function sobytie(e,{m,view,lenta,vKadre,zritel}){
  if(e.type!=='kill')return;const k=e.by!=null?m.planes[e.by]:null,v=m.planes[e.plane];if(!v)return;
- const kto=k?k.callsign.replace(' ★',''):'',kogo=v.callsign.replace(' ★','').replace('МУХА','МУХУ');
+ const kto=k?k.callsign.replace(' ★',''):'',kogo=v.callsign.replace(' ★','').replace('МУХА','МУХУ').replace(/^ПИЛОТ/,'ПИЛОТА');
  const text=k?`${kto} СБИЛА ${kogo}`:`${v.callsign.replace(' ★','')} РАЗБИЛАСЬ`;
  lenta(text,k?.team);
  const p=e.p||v.p;if(zritel&&vKadre(p)){if(k)view.say(text,k.team?'#ff8a7a':'#8dffb0',2);slowUntil=clock+KILLCAM;sostoyanie.killcam++;

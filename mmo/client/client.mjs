@@ -33,6 +33,8 @@ async function connect(){try{room=await client.joinOrCreate('arena',{name:params
   room.onLeave(()=>{$('net').textContent='связь потеряна — обновите страницу';room=null})}
  catch(e){$('net').textContent='сервер недоступен: '+(e.message||e)}}
 connect();
+// «ЕЩЁ РЕЖИМЫ» — только локально (на сайте у одиночной игры нет своей обвязки)
+if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))$('more').remove();
 $('go').addEventListener('click',()=>{sait.vBoy();if(room)room.send('pilot',{name:params.get('name')||''})});
 sait.knopkaNaSait($('toSite'),()=>slot!=null);
 const ctxS=()=>({slot,me:mirror.player,t:mirror.t,rankOf:id=>flyStats[id]?.rank||'МУХА',dist:p=>{const m=mirror.player;return m?Math.hypot(p[0]-m.p[0],p[1]-m.p[1],p[2]-m.p[2]):1e9}});

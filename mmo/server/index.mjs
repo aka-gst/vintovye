@@ -16,17 +16,20 @@ const PORT=+process.env.PORT||8795,BASE=(process.env.BASE||'').replace(/\/+$/,''
 const here=p=>fileURLToPath(new URL(p,import.meta.url));
 const app=express();
 app.disable('x-powered-by');
+app.use((q,r,next)=>q.bezSlesha!=null?r.redirect(301,BASE+'/'+q.bezSlesha):next());
 app.get(['/mmo','/mmo/'],(q,r)=>r.redirect(BASE+'/'));// старый адрес
 app.use('/lib/colyseus.js',express.static(here('../node_modules/colyseus.js/dist/colyseus.js')));
 for(const d of['modules','vendor','assets'])app.use('/'+d,express.static(here('../../Game/'+d)));
-const IGRA=new Set(['/','/index.html','/app.js','/core.js','/style.css','/renderer3d.js']);
-app.use('/igra',(q,r,next)=>{const p=q.path;if(IGRA.has(p)||/^\/(modules|vendor|assets)\//.test(p))return next();r.status(404).end()},express.static(here('../../Game')));
+// «ЕЩЁ РЕЖИМЫ» (одиночная игра v34) — только локально: на сайте у неё нет своего счётчика и «НА САЙТ» (IGRA=0 в Dockerfile)
+const IGRA_VKL=process.env.IGRA!=='0',IGRA=new Set(['/','/index.html','/app.js','/core.js','/style.css','/renderer3d.js']);
+app.use('/igra',(q,r,next)=>{const p=q.path;if(IGRA_VKL&&(IGRA.has(p)||/^\/(modules|vendor|assets)\//.test(p)))return next();r.status(404).end()},express.static(here('../../Game')));
 app.get('/health',(q,r)=>r.json({ok:true,arena:'muhi'}));
 app.use('/',express.static(here('../client'),{etag:false,maxAge:0}));
 
 const server=http.createServer();
 // срезать BASE до всех обработчиков (express, матчмейкер Colyseus, WebSocket)
-const strip=req=>{if(!BASE)return;if(req.url===BASE)req.url='/';else if(req.url.startsWith(BASE+'/')||req.url.startsWith(BASE+'?'))req.url=req.url.slice(BASE.length)||'/'};
+// BASE без слэша — 301 на слэш (иначе относительные пути страницы уходят мимо); остальное — срезать префикс
+const strip=req=>{if(!BASE)return;const q=req.url.indexOf('?'),path=q<0?req.url:req.url.slice(0,q);if(path===BASE){req.bezSlesha=q<0?'':req.url.slice(q);req.url='/';return}if(req.url===BASE)req.url='/';else if(req.url.startsWith(BASE+'/')||req.url.startsWith(BASE+'?'))req.url=req.url.slice(BASE.length)||'/'};
 server.prependListener('request',strip);server.prependListener('upgrade',strip);
 server.on('request',app);
 const game=new Server({transport:new WebSocketTransport({server}),greet:false});

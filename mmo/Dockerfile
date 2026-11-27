@@ -3,7 +3,7 @@
 # Запуск:  docker run -d --name vintovye-arena -p 127.0.0.1:8795:8795 -v vintovye-arena-data:/app/mmo/data --restart unless-stopped vintovye-arena
 # Прокси сайта отдаёт /muha/arena/ (вместе с WebSocket, Upgrade) на этот порт; путь можно не срезать — сервер срежет BASE сам.
 FROM node:24-alpine
-ENV NODE_ENV=production PORT=8795 BASE=/muha/arena DATA_DIR=/app/mmo/data
+ENV NODE_ENV=production PORT=8795 BASE=/muha/arena DATA_DIR=/app/mmo/data IGRA=0
 WORKDIR /app/mmo
 COPY mmo/package.json mmo/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
@@ -19,5 +19,6 @@ RUN mkdir -p /app/mmo/data && chown -R node:node /app/mmo/data
 VOLUME /app/mmo/data
 USER node
 EXPOSE 8795
-HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- "http://127.0.0.1:${PORT}${BASE}/health" | grep -q muhi || exit 1
+# первый запуск без flies.json учит мух до открытия порта: 5–15 с, под нагрузкой машины до ~140 с
+HEALTHCHECK --start-period=180s --interval=30s --timeout=3s CMD wget -qO- "http://127.0.0.1:${PORT}${BASE}/health" | grep -q muhi || exit 1
 CMD ["node","server/index.mjs"]
