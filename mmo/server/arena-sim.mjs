@@ -6,7 +6,8 @@ const require=createRequire(import.meta.url);
 const SIM=require('../../Game/modules/air3d-sim.js');
 const {Air3D,P,qLook,math:{add,sub,mul,len,norm,dot,clamp}}=SIM;
 
-export const SLOTS_HUMAN=4,SLOTS_FLY=4,RESPAWN=3;
+export const SLOTS_HUMAN=4,SLOTS_FLY=4,RESPAWN=3,GRACE=90;
+const strong=pl=>pl.pilot&&['ОХОТНИК','АС'].includes(pl.pilot.stats.rank);
 const LOAD={missiles:8,flares:5};
 
 export class ArenaSim extends Air3D{
@@ -20,7 +21,8 @@ export class ArenaSim extends Air3D{
 
  // точка входа: люди с запада, мухи с востока, по кругу с разбросом
  respawn(pl){const side=pl.team===0?-1:1,k=pl.id%4,a=(k-1.5)*.35+(this.rng()-.5)*.2;
-  const pos=[side*2300+Math.cos(a)*side*120,600+k*60+this.rng()*80,Math.sin(a)*900];
+  // ближе к бою: до первого контакта ~5 с, а не 17 (приёмка Fable 27.11)
+  const pos=[side*1100+Math.cos(a)*side*120,600+k*60+this.rng()*80,Math.sin(a)*900];
   Object.assign(pl,{p:pos,q:qLook([-side,0,(this.rng()-.5)*.3]),speed:P.cruise,av:[0,0,0],hp:P.hp,alive:true,crashed:false,wreckT:0,
    gunCool:0,missileCool:0,flareCool:0,missiles:LOAD.missiles,flares:LOAD.flares,lockId:null,lockKind:null,lockT:0,locked:false,targetId:null,targetKind:null,targetHold:0,pullStart:null,lastHitBy:null,lastHitT:-99,firing:false});
   pl.ai={think:0,cmd:{pitch:0,roll:0,yaw:0,throttle:null,fire:false},noise:[0,0,0],noiseT:0,lastMissile:-99,evading:0};
@@ -29,7 +31,7 @@ export class ArenaSim extends Air3D{
 
  // человек занимает свободное место своей команды вместо бота
  join(name){const pl=this.planes.find(p=>p.team===0&&p.kind==='bot');if(!pl)return null;
-  pl.kind='human';pl.callsign=name;pl.input={};pl.kills=0;pl.deaths=0;this.respawn(pl);return pl}
+  pl.kind='human';pl.callsign=name;pl.input={};pl.kills=0;pl.deaths=0;pl.graceUntil=this.t+GRACE;this.respawn(pl);return pl}
  leave(pl){pl.kind='bot';pl.callsign=`БОТ-${pl.id+1}`;pl.input={};pl.kills=0;pl.deaths=0}
 
  step(){const dt=this.dt;this.tick++;this.t+=dt;
@@ -42,6 +44,17 @@ export class ArenaSim extends Air3D{
    else cmd=this.aiCommand(pl,dt);
    pl.firing=!!cmd.fire;this.fly(pl,cmd,dt);this.weapons(pl,cmd,dt);this.collide(pl)}
   this.stepBullets(dt);this.stepMissiles(dt);this.stepFlares(dt);this.updateWarnings()}
+ // Новичок первые GRACE с: сильные мухи (ОХОТНИК/АС) его не выбирают целью, пока есть кого ещё бить,
+ // а его собственная первая цель — самая слабая муха. Первая добыча — личинка, а не ас.
+ aiChooseTarget(pl,dt){super.aiChooseTarget(pl,dt);if(!strong(pl)||pl.targetKind!=='plane')return;
+  const t=this.planes[pl.targetId];if(!t||!(t.graceUntil>this.t))return;
+  let best=null,bd=1e18;for(const o of this.planes){if(!o.alive||o.team===pl.team||o.graceUntil>this.t)continue;const d=len(sub(o.p,pl.p));if(d<bd){bd=d;best=o}}
+  if(best){pl.targetId=best.id;pl.lockT=0;pl.targetHold=3}}
+ // фора: в первые GRACE с новичок получает половину урона
+ damagePlane(o,dmg,ownerId,kind){super.damagePlane(o,o.graceUntil>this.t?dmg*.5:dmg,ownerId,kind)}
+ autoTarget(pl){if(pl.kind!=='human')return super.autoTarget(pl);
+  const flies=this.planes.filter(o=>o.alive&&o.team!==pl.team&&o.pilot);if(!flies.length)return super.autoTarget(pl);
+  const w=o=>o.pilot.stats.smooth??o.pilot.stats.strength??0;flies.sort((a,b)=>w(a)-w(b));pl.targetId=flies[0].id;pl.targetKind='plane';pl.lockT=0}
  // события забирает сеть (или обучение) — копятся только до забора
  drain(){const e=this.events;this.events=[];return e}
 }

@@ -104,7 +104,10 @@ export class Pilot{
   if(pl.alive)this.reward(pl);this.bank();s.win=(s.win||[]);s.win.push([s.dmg,s.taken]);if(s.win.length>11)s.win.shift();
   const a=s.win[0],b=s.win[s.win.length-1],min=(s.win.length-1)/2;s.strength=min>0?(b[0]-a[0]-(b[1]-a[1]))/min:0;
   const c=s.win.length>1?s.win[s.win.length-2]:a;s.history.push(+(((b[0]-c[0])-(b[1]-c[1]))*2).toFixed(1));if(s.history.length>24)s.history.shift();
-  s.updates=this.head.updates||0}
+  s.updates=this.head.updates||0;
+  // метка — по сглаженной силе и с запасом 1,5 у порога, чтобы не скакать каждые 30 с
+  s.smooth=s.smooth==null?s.strength:s.smooth*.7+s.strength*.3;(s.smoothHist=s.smoothHist||[]).push(+s.smooth.toFixed(1));if(s.smoothHist.length>11)s.smoothHist.shift();
+  const want=rankOf(s);if(!s.rank||want===s.rank||Math.abs(s.smooth-nearestEdge(s.smooth))>1.5)s.rank=want}
  command(sim,pl,dt){this.think-=dt;
   // рефлексы тела важнее головы: земля и граница
   const f=sim.fwd(pl),alt=sim.altitude(pl),vy=f[1]*pl.speed,ahead=add(pl.p,mul(f,pl.speed*2.6));
@@ -123,8 +126,9 @@ export class Pilot{
    if(pl.locked&&d>300&&d<1900&&sim.t-(pl.ai.lastMissile??-99)>5&&pl.missiles>0){cmd.missile=true;pl.ai.lastMissile=sim.t}}
   if(obs.threat&&obs.threat.d<700&&pl.flares>0)cmd.flare=true;
   return cmd}
- summary(){const s=this.stats,o=this.sortie;return{head:this.head.kind,sorties:s.sorties,kills:s.kills+(o?o.kills:0),deaths:s.deaths,minutes:Math.round(s.aliveSec/60),strength:+s.strength.toFixed(1),rank:rankOf(s),updates:this.head.updates||0,last:s.history.slice(-12)}}
+ summary(){const s=this.stats,o=this.sortie;return{head:this.head.kind,sorties:s.sorties,kills:s.kills+(o?o.kills:0),deaths:s.deaths,minutes:Math.round(s.aliveSec/60),strength:+(s.smooth??s.strength).toFixed(1),was:(s.smoothHist||[])[0]??null,rank:s.rank||rankOf(s),updates:this.head.updates||0,last:s.history.slice(-12)}}
 }
 // метка силы: по сглаженной разнице урона за минуту
 // пороги по замеру (4 бота v34 против 4 мух): необученная −11/мин, бот-правила +5, обученная +12
-export function rankOf(s){const v=s.strength;if((s.win||[]).length<3)return'ЛИЧИНКА';return v<-6?'ЛИЧИНКА':v<0?'МУХА':v<6?'БОЕЦ':v<12?'ОХОТНИК':'АС'}
+const EDGES=[-6,0,6,12],nearestEdge=v=>EDGES.reduce((b,e)=>Math.abs(e-v)<Math.abs(b-v)?e:b,EDGES[0]);
+export function rankOf(s){const v=s.smooth??s.strength;if((s.win||[]).length<3)return'ЛИЧИНКА';return v<-6?'ЛИЧИНКА':v<0?'МУХА':v<6?'БОЕЦ':v<12?'ОХОТНИК':'АС'}

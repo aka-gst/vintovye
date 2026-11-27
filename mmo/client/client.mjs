@@ -21,8 +21,8 @@ let room=null;
 // вход — зрителем: за карточкой уже идёт живой бой; «В БОЙ» сажает в самолёт без переподключения
 const watchOnly=params.has('watch');
 async function connect(){try{room=await client.joinOrCreate('arena',{name:params.get('name')||'',watch:true});
-  $('net').textContent=watchOnly?'в сети · зритель':'в сети';if(!watchOnly)$('card').hidden=false;
-  room.onMessage('hello',m=>{slot=m.slot;mirror.player=slot==null?null:mirror.planes[slot];$('help').hidden=slot==null||isTouch;$('touch').hidden=slot==null||!isTouch;$('me').hidden=slot==null;if(slot!=null)$('card').hidden=true;applyRoster(m.roster)});
+  $('net').textContent=watchOnly?'в сети · зритель':'в сети';if(!watchOnly){$('card').hidden=false;document.body.classList.add('card-open')}
+  room.onMessage('hello',m=>{slot=m.slot;mirror.player=slot==null?null:mirror.planes[slot];$('help').hidden=slot==null||isTouch;$('touch').hidden=slot==null||!isTouch;$('me').hidden=slot==null;if(slot!=null){$('card').hidden=true;document.body.classList.remove('card-open')}applyRoster(m.roster)});
   room.onMessage('full',()=>{$('go').textContent='МЕСТ НЕТ — СМОТРИ';$('go').disabled=true});
   room.onMessage('roster',applyRoster);
   room.onMessage('s',onSnap);
@@ -33,7 +33,9 @@ $('go').addEventListener('click',()=>{if(room)room.send('pilot',{name:params.get
 
 // ас — сильнейшая муха с меткой не ниже ОХОТНИКА; его сбить — цель игрока
 let aceId=null;const me0={flies:0,aces:0};
-function pickAce(){let best=null,bs=-1e9;flyStats.forEach((s,i)=>{if((s.rank==='АС'||s.rank==='ОХОТНИК')&&s.strength>bs){bs=s.strength;best=4+i}});aceId=best;
+function pickAce(){let best=null,bs=-1e9;const ok=s=>s&&(s.rank==='АС'||s.rank==='ОХОТНИК');flyStats.forEach((s,i)=>{if(ok(s)&&s.strength>bs){bs=s.strength;best=4+i}});
+ // ★ не прыгает: прежний ас держит звезду, пока сильный и не отстал больше чем на 3
+ const cur=aceId!=null?flyStats[aceId-4]:null;if(ok(cur)&&cur.strength>=bs-3)best=aceId;aceId=best;
  for(const x of roster){const pl=mirror.planes[x.id];pl.callsign=x.id===aceId?`${x.callsign} ★`:x.callsign}}
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
  for(const e of m.E){mirror.events.push(e);
@@ -89,7 +91,7 @@ function sendInput(dt){sendT-=dt;if(!room||sendT>0)return;sendT=1/30;const k=c=>
 const bars=a=>a.map(v=>'▁▂▃▄▅▆▇█'[Math.max(0,Math.min(7,Math.round((v+40)/80*7)))]).join('');
 function drawBoard(){const flies=mirror.planes.slice(4);
  $('flies').innerHTML=flies.map((pl,i)=>{const s=flyStats[i];if(!s)return`<div class="fly"><span>${pl.callsign}</span><span>—</span></div>`;
-  return`<div class="fly"><span>${pl.callsign.replace(' ★','')}${4+i===aceId?' <b style="color:#ffd25a">★</b>':''}</span><span>боёв ${s.sorties} · сбил ${s.kills} · сбит ${s.deaths}</span><span class="r">${s.rank}</span><span class="s">сила ${s.strength>0?'+':''}${s.strength} ${bars(s.last)} · уроков ${s.updates}</span></div>`}).join('');
+  return`<div class="fly"><span>${pl.callsign.replace(' ★','')}${4+i===aceId?' <b style="color:#ffd25a">★</b>':''}</span><span>боёв ${s.sorties} · сбил ${s.kills} · сбит ${s.deaths}</span><span class="r">${s.rank}</span><span class="s">сила ${s.was!=null&&s.was!==s.strength?`${s.was>0?'+':''}${s.was} → `:''}${s.strength>0?'+':''}${s.strength} ${bars(s.last)} · уроков ${s.updates}</span></div>`}).join('');
  $('people').innerHTML=mirror.planes.slice(0,4).map(pl=>`<div class="${pl.id===slot?'me':''}">${pl.callsign}${pl.kind==='bot'?' (бот)':''} · сбил ${pl.kills} · сбит ${pl.deaths||0}</div>`).join('')}
 
 // ---------- цикл ----------
@@ -99,7 +101,8 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
  view.render(mirror,{dt,topLine:`ЛЮДИ ${people} · МУХИ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 В ВОЗДУХЕ`});
  if(me)$('me').innerHTML=`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
- const dead=me&&!me.alive;$('dead').hidden=!dead;if(dead)$('dead').textContent=me.crashed?'ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С':'ВЫ СБИТЫ';
+ // «ВЫ СБИТЫ» пишет HUD вида; здесь — только возврат, когда обломки уже упали
+ const dead=me&&!me.alive&&me.crashed;$('dead').hidden=!dead;if(dead)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.__arena={mirror,view,get slot(){return slot},get snaps(){return snaps.length},get room(){return room},keys,touch};
