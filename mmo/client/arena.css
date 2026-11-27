@@ -7,13 +7,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1a12;color:#8dffb0;
 #board{position:fixed;right:10px;top:10px;width:370px;background:rgba(5,25,15,.62);border:1px solid rgba(141,255,176,.35);padding:8px 10px;line-height:1.45}
 #board .h{color:#ffd25a;margin-top:4px}#board small{color:#8dffb0;opacity:.7;font-weight:600}
 .fly{display:grid;grid-template-columns:62px 1fr auto;gap:0 6px;color:#ffb3a8}
-.fly .r{color:#ffd25a}.fly .s{grid-column:1/4;opacity:.85;color:#ffcfc7;letter-spacing:1px}
+.fly .r{color:#ffd25a}.fly.zel{color:#a9f5bd}.fly.zel .s{color:#d2f7dc}#schet{margin:2px 0 4px;font-size:13px}#schet .krasn{color:#ff8a7a}#schet .zel{color:#8dffb0}.fly .s{grid-column:1/4;opacity:.85;color:#ffcfc7;letter-spacing:1px}
 .me{color:#fff}
 #card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;box-sizing:border-box;background:rgba(5,25,15,.88);border:1px solid rgba(141,255,176,.5);padding:18px 20px;text-align:center;font:600 14px/1.45 system-ui;color:#dff8e6;z-index:5}
 #card h1{margin:0 0 8px;font:900 26px ui-monospace,Menlo,monospace;color:#8dffb0}#card p{margin:0 0 10px}#card .goal{color:#ffd25a;font-weight:800}#card .keys{font:700 11px ui-monospace,Menlo,monospace;opacity:.8}
 #go{display:block;width:100%;min-height:52px;margin:6px 0 12px;border:0;border-radius:10px;background:#8dffb0;color:#06210f;font:900 20px ui-monospace,Menlo,monospace;cursor:pointer}
 #more{color:#8dffb0;font:700 12px ui-monospace,Menlo,monospace;display:inline-block;padding:10px 6px}
 #me{position:fixed;left:12px;top:60px;font:800 12px ui-monospace,Menlo,monospace;color:#fff;text-shadow:0 1px 2px #000}#me b{color:#ffd25a}
+#lenta{position:fixed;left:50%;top:96px;transform:translateX(-50%);text-align:center;font:900 13px ui-monospace,Menlo,monospace;text-shadow:0 1px 3px #000;pointer-events:none}#lenta div{margin:2px 0}#lenta .krasn{color:#ff8a7a}#lenta .zel{color:#8dffb0}
 #dead{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);font:900 18px system-ui;color:#ff4b3e;text-shadow:0 2px 4px #000}
 #help{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);max-width:min(900px,calc(100% - 200px));text-align:center;opacity:.8;text-shadow:0 1px 2px #000;font-size:11px}
 #touch{position:fixed;inset:auto 0 0 0;height:190px;pointer-events:none}

@@ -1,0 +1,41 @@
+// Зритель «мухи против мух»: режиссёр камеры, кадр-убийство с замедлением, подписи, обломки.
+// Опора — навык gameplay-reference (Ace Combat: камера держит пару «охотник — цель», кадр-убийство замедлен);
+// замедление — общий модуль _obshchee/zamedlenie@v1.0.0 (множитель времени мира .29), клиент лишь медленнее
+// показывает уже пришедшие снимки и потом догоняет — сервер не замедляется.
+const Z=globalThis.Zamedlenie,DERZHAT=4.5,PUSTO=1.5,KILLCAM=1.0;
+let hero=null,heroT=-1e9,ruchnoy=null,ruchnoyT=-1e9,slowUntil=0,clock=0,pustoT=0;
+export const sostoyanie={perekhodov:0,killcam:0};
+
+// «горячесть» дуэли мухи: близкая цель, захват, ракета на хвосте, заход в хвост цели
+function zhar(m,p){if(!p.alive)return-1;const t=p.targetId!=null?m.planes[p.targetId]:null;let s=0;
+ if(t&&t.alive){const d=Math.hypot(t.p[0]-p.p[0],t.p[1]-p.p[1],t.p[2]-p.p[2]);if(d<1800)s+=(1800-d)/450;if(d<4000)s+=(4000-d)/4000;// близость пары — даже без «жара»
+  const f=m.fwd(t),to=[p.p[0]-t.p[0],p.p[1]-t.p[1],p.p[2]-t.p[2]],dd=Math.hypot(...to)||1;if((f[0]*to[0]+f[1]*to[1]+f[2]*to[2])/dd<-.5)s+=1.2}
+ if(p.locked)s+=1.5;else if(p.lockT>0)s+=.6;if(p.warn?.missile)s+=2;return s}
+
+// каждый кадр (только у зрителя): кого держит камера; возвращает id для view.render({followId})
+export function vybrat(m,dt){clock+=dt;
+ if(ruchnoy!=null&&clock-ruchnoyT<20&&m.planes[ruchnoy]?.alive)return ruchnoy;ruchnoy=null;
+ const cur=hero!=null?m.planes[hero]:null,zc=cur?zhar(m,cur):-1;pustoT=zc>1.2?0:pustoT+dt;
+ // держать героя не меньше DERZHAT с; раньше — только если он сбит (после короткого облёта) или сцена пуста дольше PUSTO с
+ const mozhno=clock-heroT>=DERZHAT||(cur&&!cur.alive&&cur.crashed)||pustoT>PUSTO;
+ // пустая сцена — смена обязательна: прежнего героя не брать
+ if(mozhno){const pust=pustoT>PUSTO;let best=null,bs=-1;for(const p of m.planes){if(pust&&p.id===hero)continue;const s=zhar(m,p)+(p.id===hero?.8:0);if(s>bs){bs=s;best=p}}
+  if(best&&best.id!==hero){hero=best.id;heroT=clock;pustoT=0;sostoyanie.perekhodov++}}
+ return hero}
+
+// касание зрителя: следующая живая муха на 20 с
+export function sleduyushaya(m){const zhivye=m.planes.filter(p=>p.alive);if(!zhivye.length)return;
+ const i=zhivye.findIndex(p=>p.id===(ruchnoy??hero));ruchnoy=zhivye[(i+1)%zhivye.length].id;ruchnoyT=clock;sostoyanie.perekhodov++}
+
+// события: сбитие в кадре — замедление, подпись, обломки
+export function sobytie(e,{m,view,lenta,vKadre,zritel}){
+ if(e.type!=='kill')return;const k=e.by!=null?m.planes[e.by]:null,v=m.planes[e.plane];if(!v)return;
+ const kto=k?k.callsign.replace(' ★',''):'',kogo=v.callsign.replace(' ★','').replace('МУХА','МУХУ');
+ const text=k?`${kto} СБИЛА ${kogo}`:`${v.callsign.replace(' ★','')} РАЗБИЛАСЬ`;
+ lenta(text,k?.team);
+ const p=e.p||v.p;if(zritel&&vKadre(p)){if(k)view.say(text,k.team?'#ff8a7a':'#8dffb0',2);slowUntil=clock+KILLCAM;sostoyanie.killcam++;
+  for(let i=0;i<16;i++)view.smoke.add(p,[(Math.random()-.5)*90,Math.random()*40,(Math.random()-.5)*90],2.4,2.2,1.4,[.16,.14,.12],.95,.25,-28)}}
+
+// множитель времени показа: в кадре-убийстве .29 (zamedlenie), потом догон 1,5×, пока отставание не вернётся
+export function masshtab(otstavanie,obychno){if(clock<slowUntil)return Z?Z.scale({slowed:true}):.29;return otstavanie>obychno+.05?1.5:1}
+export const idetKillcam=()=>clock<slowUntil;

@@ -3,7 +3,7 @@
 import {Room} from 'colyseus';
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
 import path from 'node:path';import {fileURLToPath} from 'node:url';
-import {ArenaSim,SLOTS_HUMAN} from './arena-sim.mjs';
+import {ArenaSim,SLOTS_HUMAN,SLOTS_FLY} from './arena-sim.mjs';
 import {Pilot,BrainHead,BotHead} from './pilots.mjs';
 import {pretrain} from './pretrain.mjs';
 const AGES=[0,2,5,10];
@@ -22,8 +22,10 @@ export class ArenaRoom extends Room{
  maxClients=SLOTS_HUMAN+4;// до 4 пилотов и зрители
  onCreate(){const sim=this.sim=new ArenaSim({seed:Date.now()%1e6});
   const saved=existsSync(DATA)?JSON.parse(readFileSync(DATA)):BOOT;
-  sim.planes.slice(SLOTS_HUMAN).forEach((pl,i)=>{const head=HEAD==='bot'?new BotHead():new BrainHead({seed:100+i});pl.pilot=new Pilot(head);
-   const s=saved?.flies?.[i];if(s&&s.w&&head.load){head.load(s.w);Object.assign(pl.pilot.stats,s.stats);head.updates=s.stats.updates||0}pl.pilot.spawn(sim,pl)});
+  // порядок в flies.json: 0–3 — красные (места 4–7), 4–7 — зелёные (места 0–3); старый файл на 4 мухи даёт зелёным копию того же возраста
+  const order=[...sim.planes.slice(SLOTS_HUMAN),...sim.planes.slice(0,SLOTS_HUMAN)];this.order=order;
+  order.forEach((pl,i)=>{const head=HEAD==='bot'?new BotHead():new BrainHead({seed:100+i});pl.pilot=new Pilot(head);
+   const s=saved?.flies?.[i]??saved?.flies?.[i%SLOTS_FLY];if(s&&s.w&&head.load){head.load(s.w);Object.assign(pl.pilot.stats,s.stats);head.updates=s.stats.updates||0}pl.pilot.spawn(sim,pl)});
   console.log(`арена: мухи ${HEAD==='bot'?'на правилах':'на мозге мухи'}, веса: ${saved?.saved==='учёба при запуске'?'учёба при запуске':saved?DATA+' от '+saved.saved:'с нуля'}`);
   this.acc=0;this.tickN=0;this.byClient=new Map();
   this.setSimulationInterval(ms=>this.update(ms),1000/60);
@@ -43,7 +45,7 @@ export class ArenaRoom extends Room{
  onDispose(){clearInterval(this.saveTimer);this.save();KOMNATY.delete(this)}
  roster(){return this.sim.planes.map(p=>({id:p.id,team:p.team,kind:p.kind,callsign:p.callsign}))}
  save(){if(HEAD==='bot')return;try{mkdirSync(DIR,{recursive:true});
-  writeFileSync(DATA+'.tmp',JSON.stringify({saved:new Date().toISOString(),flies:this.sim.planes.slice(SLOTS_HUMAN).map(pl=>({w:pl.pilot.head.save(),stats:{...pl.pilot.stats,updates:pl.pilot.head.updates}}))}));renameSync(DATA+'.tmp',DATA)}catch(e){console.error('веса мух не записаны:',e.message)}}
+  writeFileSync(DATA+'.tmp',JSON.stringify({saved:new Date().toISOString(),flies:this.order.map(pl=>({w:pl.pilot.head.save(),stats:{...pl.pilot.stats,updates:pl.pilot.head.updates}}))}));renameSync(DATA+'.tmp',DATA)}catch(e){console.error('веса мух не записаны:',e.message)}}
 
  update(ms){this.acc+=Math.min(250,ms)/1000;let n=0;
   while(this.acc>=1/60&&n<8){this.sim.step();this.acc-=1/60;n++;this.tickN++;
@@ -54,6 +56,6 @@ export class ArenaRoom extends Room{
   const M=s.missiles.map(m=>[m.id,r1(m.p[0]),r1(m.p[1]),r1(m.p[2]),r3(m.dir[0]),r3(m.dir[1]),r3(m.dir[2]),m.team]);
   const F=s.flares.map(f=>[f.owner,r1(f.p[0]),r1(f.p[1]),r1(f.p[2])]);
   const msg={t:r3(s.t),P,M,F,E:ev};
-  if(this.tickN%60===0)msg.S=s.planes.slice(SLOTS_HUMAN).map(p=>p.pilot.summary());
+  if(this.tickN%60===0)msg.S=s.planes.map(p=>p.pilot&&p.kind!=='human'?p.pilot.summary():null);// по номеру места
   this.broadcast('s',msg)}
 }

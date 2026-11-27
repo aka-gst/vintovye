@@ -1,0 +1,12 @@
+{
+  "name": "zamedlenie",
+  "version": "1.0.0",
+  "source": "вынесено из VANTA NOIR (vanta-noir-tps, ветка noch-2026-11-27): simDt ×0.29 в shooter.js, трассер пули и шкала «Комнаты»",
+  "needs": {
+    "dt": "реальное dt кадра",
+    "shot": "{p, dir, age, speed} — летящая пуля игры (для трассера)"
+  },
+  "files": {
+    "src/zamedlenie.js": "40e78309a47b8f4bf058e155cf0660fed5a58ff9bff16b8c1f0d34275f644741"
+  }
+}

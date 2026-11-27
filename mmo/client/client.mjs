@@ -2,6 +2,7 @@
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
 import {Air3DView} from './modules/air3d-view.js?v=34m';
 import * as sait from './sait.mjs?v=1';
+import * as rez from './rezhisser.mjs?v=1';
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 const $=id=>document.getElementById(id);
 const DELAY=.11;// показываем мир на 110 мс в прошлом — между двумя снимками всегда есть интерполяция
@@ -12,7 +13,7 @@ for(let i=0;i<8;i++){const pl=mirror.makePlane(i,i<4?0:1,[0,-500,0],[1,0,0],'fig
 mirror.player=null;mirror.events=[];
 const view=new Air3DView($('stage'));view.show(true);
 
-let slot=null,snaps=[],clockT=null,lastWall=performance.now(),flyStats=[],roster=[];
+let followId=null,slot=null,snaps=[],clockT=null,lastWall=performance.now(),flyStats=[],roster=[];
 const applyRoster=r=>{roster=r;for(const x of r){const pl=mirror.planes[x.id];pl.kind=x.kind;pl.role=x.id===slot?'player':'fighter'}pickAce();drawBoard()};
 
 // ---------- сеть ----------
@@ -34,17 +35,17 @@ async function connect(){try{room=await client.joinOrCreate('arena',{name:params
 connect();
 $('go').addEventListener('click',()=>{sait.vBoy();if(room)room.send('pilot',{name:params.get('name')||''})});
 sait.knopkaNaSait($('toSite'),()=>slot!=null);
-const ctxS=()=>({slot,me:mirror.player,t:mirror.t,rankOf:id=>flyStats[id-4]?.rank||'МУХА',dist:p=>{const m=mirror.player;return m?Math.hypot(p[0]-m.p[0],p[1]-m.p[1],p[2]-m.p[2]):1e9}});
+const ctxS=()=>({slot,me:mirror.player,t:mirror.t,rankOf:id=>flyStats[id]?.rank||'МУХА',dist:p=>{const m=mirror.player;return m?Math.hypot(p[0]-m.p[0],p[1]-m.p[1],p[2]-m.p[2]):1e9}});
 
 // ас — сильнейшая муха с меткой не ниже ОХОТНИКА; его сбить — цель игрока
 let aceId=null;const me0={flies:0,aces:0};
-function pickAce(){let best=null,bs=-1e9;const ok=s=>s&&(s.rank==='АС'||s.rank==='ОХОТНИК');flyStats.forEach((s,i)=>{if(ok(s)&&s.strength>bs){bs=s.strength;best=4+i}});
+function pickAce(){let best=null,bs=-1e9;const ok=s=>s&&(s.rank==='АС'||s.rank==='ОХОТНИК');flyStats.forEach((s,id)=>{if(id>=4&&ok(s)&&s.strength>bs){bs=s.strength;best=id}});// ас — среди красных: это цель игрока
  // ★ не прыгает: прежний ас держит звезду, пока сильный и не отстал больше чем на 3
- const cur=aceId!=null?flyStats[aceId-4]:null;if(ok(cur)&&cur.strength>=bs-3)best=aceId;aceId=best;
+ const cur=aceId!=null?flyStats[aceId]:null;if(ok(cur)&&cur.strength>=bs-3)best=aceId;aceId=best;
  $('goal').textContent=aceId!=null?'Цель: сбей аса ★, пока он не вырос.':'Цель: сбей муху, пока она не выросла в аса ★.';
  for(const x of roster){const pl=mirror.planes[x.id];pl.callsign=x.id===aceId?`${x.callsign} ★`:x.callsign}}
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
- for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());
+ for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});
   if(e.type==='kill'&&slot!=null&&e.by===slot&&e.plane>=4){me0.flies++;if(e.plane===aceId){me0.aces++;view.say('АС СБИТ ★','#ffd25a',2.4)}}}
  if(m.S){flyStats=m.S;pickAce();drawBoard()}
  // целевые и «медленные» поля — сразу из последнего снимка
@@ -93,22 +94,35 @@ function sendInput(dt){sendT-=dt;if(!room||sendT>0)return;sendT=1/30;const k=c=>
   missile:edges.has('KeyF')||edges.has('KeyX')||touch.missile,flare:edges.has('KeyC')||touch.flare,cycleTarget:edges.has('Tab')};
  edges.clear();touch.missile=touch.flare=false;room.send('in',m)}
 
+// лента сбитий и проверка «точка в кадре»
+const lentaEl=$('lenta');function lenta(text,team){const d=document.createElement('div');d.textContent=text;d.className=team===1?'krasn':team===0?'zel':'';lentaEl.prepend(d);while(lentaEl.children.length>4)lentaEl.lastChild.remove();setTimeout(()=>d.remove(),9000)}
+function vKadre(p){if(!view.ready||!view.w)return false;const s=view.project(p);return s.front&&s.x>0&&s.x<view.w&&s.y>0&&s.y<view.h}
+// касание зрителя по сцене — следующая муха (на 20 с), потом снова режиссёр
+$('stage').addEventListener('pointerdown',()=>{if(slot==null&&$('card').hidden)rez.sleduyushaya(mirror)});
+
 // ---------- табло ----------
 const bars=a=>a.map(v=>'▁▂▃▄▅▆▇█'[Math.max(0,Math.min(7,Math.round((v+40)/80*7)))]).join('');
-function drawBoard(){const flies=mirror.planes.slice(4);
- $('flies').innerHTML=flies.map((pl,i)=>{const s=flyStats[i];if(!s)return`<div class="fly"><span>${pl.callsign}</span><span>—</span></div>`;
-  return`<div class="fly"><span>${pl.callsign.replace(' ★','')}${4+i===aceId?' <b style="color:#ffd25a">★</b>':''}</span><span>боёв ${s.sorties} · сбил ${s.kills} · сбит ${s.deaths}</span><span class="r">${s.rank}</span><span class="s">сила ${s.was!=null&&s.was!==s.strength?`${s.was>0?'+':''}${s.was} → `:''}${s.strength>0?'+':''}${s.strength} ${bars(s.last)} · ур. ${s.updates}</span></div>`}).join('');
- $('people').innerHTML=mirror.planes.slice(0,4).map(pl=>`<div class="${pl.id===slot?'me':''}">${pl.callsign}${pl.kind==='bot'?' (бот)':''} · сбил ${pl.kills} · сбит ${pl.deaths||0}</div>`).join('')}
+// строка мухи; табло: счёт команд, кто учится лучше (средняя сила за 5 мин), красные, зелёные, люди
+const strokaMuhi=pl=>{const s=flyStats[pl.id];if(!s)return`<div class="fly"><span>${pl.callsign}</span><span>—</span></div>`;
+  return`<div class="fly ${pl.team?'krasn':'zel'}"><span>${pl.callsign.replace(' ★','')}${pl.id===aceId?' <b style="color:#ffd25a">★</b>':''}</span><span>боёв ${s.sorties} · сбил ${s.kills} · сбит ${s.deaths}</span><span class="r">${s.rank}</span><span class="s">сила ${s.was!=null&&s.was!==s.strength?`${s.was>0?'+':''}${s.was} → `:''}${s.strength>0?'+':''}${s.strength} ${bars(s.last)} · ур. ${s.updates}</span></div>`};
+function drawBoard(){const kom=t=>mirror.planes.filter(p=>p.team===t),sila=t=>{const a=kom(t).map(p=>flyStats[p.id]?.strength).filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+ const sch=t=>kom(t).reduce((n,p)=>n+(p.kills||0),0),sk=sila(1),sz=sila(0),luchshe=sk==null||sz==null?'':sk>sz?' · учатся лучше КРАСНЫЕ':' · учатся лучше ЗЕЛЁНЫЕ';
+ $('schet').innerHTML=`<b class="krasn">КРАСНЫЕ ${sch(1)}</b> : <b class="zel">${sch(0)} ЗЕЛЁНЫЕ</b>${luchshe}`;
+ $('flies').innerHTML=kom(1).map(strokaMuhi).join('')+kom(0).filter(p=>p.kind!=='human').map(strokaMuhi).join('');
+ const lyudi=kom(0).filter(p=>p.kind==='human');$('people').innerHTML=lyudi.length?lyudi.map(pl=>`<div class="${pl.id===slot?'me':''}">${pl.callsign} · сбил ${pl.kills} · сбит ${pl.deaths||0}</div>`).join(''):'<div>нет — зелёными летят мухи</div>'}
 
 // ---------- цикл ----------
 function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
- if(clockT!=null){clockT+=dt;const newest=snaps[snaps.length-1].t;if(clockT>newest)clockT=newest;if(clockT<newest-.35)clockT=newest-DELAY;mirror.t=clockT}
- interpolate();stepBullets(dt);sendInput(dt);sait.kadr(mirror.player,dt);
+ // зритель: режиссёр выбирает героя; в кадре-убийстве показ идёт медленнее и потом догоняет буфер снимков
+ if(slot==null)followId=rez.vybrat(mirror,dt);else followId=null;
+ let wdt=dt;if(clockT!=null){const newest=snaps[snaps.length-1].t;wdt=dt*(slot==null?rez.masshtab(newest-clockT,DELAY):1);clockT+=wdt;
+  if(clockT>newest)clockT=newest;if(clockT<newest-(slot==null?1.6:.35))clockT=newest-DELAY;mirror.t=clockT}
+ interpolate();stepBullets(wdt);sendInput(dt);sait.kadr(mirror.player,dt);
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
- view.render(mirror,{dt,topLine:`ЛЮДИ ${people} · МУХИ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 В ВОЗДУХЕ`});
+ view.render(mirror,{dt:wdt,followId,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
  if(me)$('me').innerHTML=`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
  // «ВЫ СБИТЫ» пишет HUD вида; здесь — только возврат, когда обломки уже упали
  const dead=me&&!me.alive&&me.crashed;$('dead').hidden=!dead;if(dead)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__arena={mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},keys,touch};
+window.__arena={rez:rez.sostoyanie,vKadre,mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},keys,touch};
