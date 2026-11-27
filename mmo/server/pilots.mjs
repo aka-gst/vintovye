@@ -7,8 +7,9 @@
 //  · BrainHead — грибовидное тело мухи из коннектома MaleCNS (mb-fly.mjs из ~/dev/_games/muha):
 //    каждый манёвр «нюхается» как предсказанное через 0,6 с положение (каналы → PN → KC → MBON),
 //    берётся лучшая валентность, учится только KC→MBON дофаминовым TD(0) на наградах боя.
-import {readFileSync} from 'node:fs';
-import {fromData,MBFly,wToB64,wFromB64} from './muha/mb-fly.mjs';
+import {createRequire} from 'node:module';
+// мозг — общий модуль _obshchee/mozg-muhi (vendor в Game/, тег и sha в MANIFEST.json рядом)
+const MozgMuhi=createRequire(import.meta.url)('../../Game/vendor/mozg-muhi@v1.0.0/mozg-muhi.js');
 import {SIM,add,sub,mul,len,norm,dot,clamp,P} from './arena-sim.mjs';
 const {qrot,FWD}=SIM;
 
@@ -72,17 +73,16 @@ export class BotHead{
  feedback(){}
 }
 
-let MB=null;const mbData=()=>MB||(MB=fromData(JSON.parse(readFileSync(new URL('./muha/mb-circuit.json',import.meta.url))).circuit));
+
 export class BrainHead{
- constructor({seed=1,lr=.05,gamma=.95,eps=.08,learn=true,updates=0}={}){this.kind='мозг мухи';this.fly=new MBFly(mbData(),{channels:CHANNELS,lr,gamma,seed});this.eps=eps;this.learnOn=learn;this.prev=null;this.updates=updates}
- decide(cands){const fly=this.fly,codes=cands.list.map(c=>fly.code(c.ch)),vs=codes.map(a=>fly.value(a));
-  let i;if(this.learnOn&&fly.R()<this.eps)i=Math.floor(fly.R()*vs.length);
-  else{let b=-Infinity,ix=[];vs.forEach((v,j)=>{if(v>b+1e-12){b=v;ix=[j]}else if(Math.abs(v-b)<=1e-12)ix.push(j)});i=ix[Math.floor(fly.R()*ix.length)]}
-  if(this.learnOn&&this.prev){fly.learn(this.prev.code,this.prev.r+fly.gamma*vs[i]-this.prev.v);this.updates++}
-  this.prev={code:codes[i],v:vs[i],r:0};return i}
- feedback(r,done){if(!this.prev)return;this.prev.r+=r;if(done){if(this.learnOn){this.fly.learn(this.prev.code,this.prev.r-this.prev.v);this.updates++}this.prev=null}}
- save(){return wToB64(this.fly.w)}
- load(b){const w=wFromB64(b);if(w.length===this.fly.w.length)this.fly.w=w}
+ constructor({seed=1,lr=.05,gamma=.95,eps=.08,learn=true,updates=0}={}){this.kind='мозг мухи';
+  this.g=new MozgMuhi.Golova(MozgMuhi.skhema(),{kanaly:CHANNELS,zerno:seed,lr,gamma,eps:learn?eps:0,uchitsya:learn,obnovleniy:updates});if(eps>=1)this.g.eps=1}
+ get fly(){return this.g.fly}
+ get updates(){return this.g.obnovleniy}set updates(n){this.g.obnovleniy=n}
+ decide(cands){return this.g.vybrat(cands.list.map(c=>c.ch))}
+ feedback(r,done){this.g.nagrada(r,done)}
+ save(){return this.g.sokhranit()}
+ load(b){this.g.zagruzit(b)}
 }
 
 // ---------- пилот: тело + голова + учёт награды ----------
