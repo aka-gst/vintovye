@@ -1,4 +1,4 @@
-// Сервер арены мух: http + Colyseus на одном порту, под префиксом BASE (на сайте — /vintovye/arena).
+// Сервер арены мух: http + Colyseus на одном порту, под префиксом BASE (на сайте — /muha/arena, часть проекта Муха).
 // Префикс срезается здесь же — и у обычных запросов, и у WebSocket, — поэтому прокси может отдавать путь как есть.
 //  BASE/            → mmo/client (страница арены)
 //  BASE/lib/colyseus.js
@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 import express from 'express';
 import {Server} from 'colyseus';
 import {WebSocketTransport} from '@colyseus/ws-transport';
-import {ArenaRoom} from './room.mjs';
+import {ArenaRoom,KOMNATY} from './room.mjs';
 
 const PORT=+process.env.PORT||8795,BASE=(process.env.BASE||'').replace(/\/+$/,'');
 const here=p=>fileURLToPath(new URL(p,import.meta.url));
@@ -35,3 +35,5 @@ await game.listen(PORT);
 // Colyseus при запуске забирает обработчики и ставит свой маршрутизатор матчмейкера первым — срезание префикса снова вперёд
 for(const ev of['request','upgrade']){server.removeListener(ev,strip);server.prependListener(ev,strip)}
 console.log(`АРЕНА МУХ: http://localhost:${PORT}${BASE}/`);
+// остановка: сначала веса мух на диск (иначе теряется до 30 с учёбы), потом выход
+for(const sig of['SIGTERM','SIGINT'])process.prependListener(sig,()=>{for(const r of KOMNATY)r.save();console.log(`${sig}: веса мух сохранены (${KOMNATY.size} комн.)`);process.exit(0)});

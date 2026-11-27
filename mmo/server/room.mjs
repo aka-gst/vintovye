@@ -1,26 +1,30 @@
 // Комната Colyseus: одна общая арена. Сервер авторитарный — симуляция 60 Гц здесь,
 // клиенту 20 раз в секунду уходит снимок, от клиента приходит только ввод.
 import {Room} from 'colyseus';
-import {existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
+import path from 'node:path';import {fileURLToPath} from 'node:url';
 import {ArenaSim,SLOTS_HUMAN} from './arena-sim.mjs';
 import {Pilot,BrainHead,BotHead} from './pilots.mjs';
 import {pretrain} from './pretrain.mjs';
 const AGES=[0,2,5,10];
 
-const DATA=new URL('../data/flies.json',import.meta.url);
+// веса и счётчики мух: DATA_DIR (в контейнере — том), по умолчанию mmo/data
+const DIR=process.env.DATA_DIR||fileURLToPath(new URL('../data/',import.meta.url)),DATA=path.join(DIR,'flies.json');
 const r1=x=>Math.round(x*10)/10,r3=x=>Math.round(x*1000)/1000;
 const HEAD=process.env.MUHI_HEAD||'brain';// brain — мозг мухи, bot — правила (запасной вариант)
 // первый запуск: мухи разного возраста (0, 2, 5, 10 минут учёбы) — считается при старте сервера,
 // до открытия порта, чтобы карточка «В БОЙ» не ждала учёбы (было 4,4 с)
 const BOOT=!existsSync(DATA)&&HEAD!=='bot'?(()=>{const t0=Date.now(),f=pretrain(AGES);console.log(`мухи подучены вне сети за ${Date.now()-t0} мс: возраст ${AGES.join(', ')} мин`);return{saved:'учёба при запуске',flies:f}})():null;
 
+// живые комнаты — чтобы сохранить веса мух при остановке процесса (docker stop шлёт SIGTERM)
+export const KOMNATY=new Set();
 export class ArenaRoom extends Room{
  maxClients=SLOTS_HUMAN+4;// до 4 пилотов и зрители
  onCreate(){const sim=this.sim=new ArenaSim({seed:Date.now()%1e6});
   const saved=existsSync(DATA)?JSON.parse(readFileSync(DATA)):BOOT;
   sim.planes.slice(SLOTS_HUMAN).forEach((pl,i)=>{const head=HEAD==='bot'?new BotHead():new BrainHead({seed:100+i});pl.pilot=new Pilot(head);
    const s=saved?.flies?.[i];if(s&&s.w&&head.load){head.load(s.w);Object.assign(pl.pilot.stats,s.stats);head.updates=s.stats.updates||0}pl.pilot.spawn(sim,pl)});
-  console.log(`арена: мухи ${HEAD==='bot'?'на правилах':'на мозге мухи'}, веса: ${saved?.saved==='учёба при запуске'?'учёба при запуске':saved?DATA.pathname+' от '+saved.saved:'с нуля'}`);
+  console.log(`арена: мухи ${HEAD==='bot'?'на правилах':'на мозге мухи'}, веса: ${saved?.saved==='учёба при запуске'?'учёба при запуске':saved?DATA+' от '+saved.saved:'с нуля'}`);
   this.acc=0;this.tickN=0;this.byClient=new Map();
   this.setSimulationInterval(ms=>this.update(ms),1000/60);
   this.onMessage('in',(client,m)=>{const pl=this.byClient.get(client.sessionId);if(!pl||typeof m!=='object')return;const n=v=>Math.max(-1,Math.min(1,+v||0)),prev=pl.input;
@@ -28,7 +32,7 @@ export class ArenaRoom extends Room{
     missile:prev.missile||!!m.missile,flare:prev.flare||!!m.flare,cycleTarget:prev.cycleTarget||!!m.cycleTarget}});
   // зритель становится пилотом по кнопке «В БОЙ», без переподключения
   this.onMessage('pilot',(client,m)=>{if(this.byClient.has(client.sessionId))return;this.seat(client,m?.name)});
-  this.saveTimer=setInterval(()=>this.save(),30000)}
+  this.saveTimer=setInterval(()=>this.save(),30000);KOMNATY.add(this)}
  seat(client,raw){const name=String(raw||'').replace(/[^\p{L}\p{N} -]/gu,'').slice(0,12).toUpperCase()||`ПИЛОТ-${this.byClient.size+1}`;
   const pl=this.sim.join(name);if(!pl){client.send('full',{});return false}this.byClient.set(client.sessionId,pl);
   client.send('hello',{slot:pl.id,roster:this.roster()});this.broadcast('roster',this.roster());console.log(`+ ${name} в месте ${pl.id}`);return true}
@@ -36,10 +40,10 @@ export class ArenaRoom extends Room{
   if(opts?.watch){client.send('hello',{slot:null,roster:this.roster()});return}
   if(!this.seat(client,name))throw new Error('мест пилотов нет — откройте адрес с ?watch=1, чтобы смотреть')}
  onLeave(client){const pl=this.byClient.get(client.sessionId);if(pl){this.sim.leave(pl);this.byClient.delete(client.sessionId);this.broadcast('roster',this.roster());console.log(`- ${pl.id}`)}}
- onDispose(){clearInterval(this.saveTimer);this.save()}
+ onDispose(){clearInterval(this.saveTimer);this.save();KOMNATY.delete(this)}
  roster(){return this.sim.planes.map(p=>({id:p.id,team:p.team,kind:p.kind,callsign:p.callsign}))}
- save(){if(HEAD==='bot')return;try{mkdirSync(new URL('../data/',import.meta.url),{recursive:true});
-  writeFileSync(DATA,JSON.stringify({saved:new Date().toISOString(),flies:this.sim.planes.slice(SLOTS_HUMAN).map(pl=>({w:pl.pilot.head.save(),stats:{...pl.pilot.stats,updates:pl.pilot.head.updates}}))}))}catch(e){console.error('веса мух не записаны:',e.message)}}
+ save(){if(HEAD==='bot')return;try{mkdirSync(DIR,{recursive:true});
+  writeFileSync(DATA+'.tmp',JSON.stringify({saved:new Date().toISOString(),flies:this.sim.planes.slice(SLOTS_HUMAN).map(pl=>({w:pl.pilot.head.save(),stats:{...pl.pilot.stats,updates:pl.pilot.head.updates}}))}));renameSync(DATA+'.tmp',DATA)}catch(e){console.error('веса мух не записаны:',e.message)}}
 
  update(ms){this.acc+=Math.min(250,ms)/1000;let n=0;
   while(this.acc>=1/60&&n<8){this.sim.step();this.acc-=1/60;n++;this.tickN++;
