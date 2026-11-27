@@ -12,7 +12,8 @@ const mer=async(url,w,h,lomat)=>{const ctx=await browser.newContext({viewport:{w
  await p.route('**/pulse/script.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:''}));await p.goto(url);await p.waitForTimeout(3500);
  if(lomat)await p.addStyleTag({content:'body{min-height:200vh!important;overflow:visible!important}html{overflow:visible!important}'});
  const r=await p.evaluate(()=>({sh:document.scrollingElement.scrollHeight,ih:innerHeight,sw:document.scrollingElement.scrollWidth,iw:innerWidth}));await ctx.close();return r};
-for(const [imya,url] of stranitsy)for(const [w,h] of razmery){const r=await mer(url,w,h,false),ok=r.sh<=r.ih;if(!ok)bad++;
- console.log(`${ok?'ОК  ':'БЕДА'} ${imya.padEnd(8)} ${w}×${h}: scrollHeight ${r.sh} / innerHeight ${r.ih}${r.sw>r.iw?` · по ширине ${r.sw}>${r.iw}`:''}`)}
+// v34 за «ЕЩЁ РЕЖИМЫ» при IGRA=0 закрыта (404) — её пропускаем, а не падаем до контроля
+for(const [imya,url] of stranitsy){if(imya==='v34'&&(await fetch(url)).status===404){console.log('v34: закрыта (IGRA=0) — пропуск');continue}for(const [w,h] of razmery){const r=await mer(url,w,h,false),ok=r.sh<=r.ih;if(!ok)bad++;
+ console.log(`${ok?'ОК  ':'БЕДА'} ${imya.padEnd(8)} ${w}×${h}: scrollHeight ${r.sh} / innerHeight ${r.ih}${r.sw>r.iw?` · по ширине ${r.sw}>${r.iw}`:''}`)}}
 const k=await mer(base+'/',390,844,true);console.log(`контроль (подставлен скролл): ${k.sh>k.ih?'красный, как надо':'НЕ ловит — измеритель врёт'} (${k.sh}/${k.ih})`);if(!(k.sh>k.ih))bad++;
 await browser.close();console.log(bad?`НЕ ПРОШЛО: ${bad}`:'ВСЁ ПРОШЛО');process.exit(bad?1:0);
