@@ -17,7 +17,7 @@ const applyRoster=r=>{roster=r;for(const x of r){const pl=mirror.planes[x.id];pl
 
 // ---------- сеть ----------
 const params=new URLSearchParams(location.search);
-// сервер — там же, где страница: на сайте /vintovye/arena/, локально — корень
+// сервер — там же, где страница: на сайте /muha/arena/, локально — корень
 const BASE_PATH=location.pathname.replace(/[^/]*$/,'').replace(/\/$/,'');
 const client=new Colyseus.Client(`${location.protocol==='https:'?'wss':'ws'}://${location.host}${BASE_PATH}`);
 let room=null;
