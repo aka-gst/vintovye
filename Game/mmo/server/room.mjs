@@ -41,7 +41,10 @@ export class ArenaRoom extends Room{
  onJoin(client,opts){const name=String(opts?.name||'').replace(/[^\p{L}\p{N} -]/gu,'').slice(0,12).toUpperCase()||`ПИЛОТ-${this.byClient.size+1}`;
   if(opts?.watch){client.send('hello',{slot:null,roster:this.roster()});return}
   if(!this.seat(client,name))throw new Error('мест пилотов нет — откройте адрес с ?watch=1, чтобы смотреть')}
- onLeave(client){const pl=this.byClient.get(client.sessionId);if(pl){this.sim.leave(pl);this.byClient.delete(client.sessionId);this.broadcast('roster',this.roster());console.log(`- ${pl.id}`)}}
+ // обрыв без согласия (вкладка в фоне, экран заблокирован, сеть моргнула): место пилота держится 60 с, самолёт летит прямо
+ async onLeave(client,consented){const pl=this.byClient.get(client.sessionId);
+  if(pl&&!consented){pl.input={};try{await this.allowReconnection(client,60);console.log(`~ ${pl.id} вернулся`);return}catch{}}
+  if(pl){this.sim.leave(pl);this.byClient.delete(client.sessionId);this.broadcast('roster',this.roster());console.log(`- ${pl.id}`)}}
  onDispose(){clearInterval(this.saveTimer);this.save();KOMNATY.delete(this)}
  roster(){return this.sim.planes.map(p=>({id:p.id,team:p.team,kind:p.kind,callsign:p.callsign}))}
  save(){if(HEAD==='bot')return;try{mkdirSync(DIR,{recursive:true});

@@ -29,14 +29,22 @@ const client=new Colyseus.Client(`${location.protocol==='https:'?'wss':'ws'}://$
 let room=null;
 // вход — зрителем: за карточкой уже идёт живой бой; «В БОЙ» сажает в самолёт без переподключения
 const watchOnly=params.has('watch');
-async function connect(){try{room=await client.joinOrCreate('arena',{name:params.get('name')||'',watch:true});
-  $('net').textContent=watchOnly?'в сети · зритель':'в сети';if(watchOnly)sait.zritel();if(!watchOnly){$('card').hidden=false;document.body.classList.add('card-open');sait.kartochka()}
-  room.onMessage('hello',m=>{slot=m.slot;mirror.player=slot==null?null:mirror.planes[slot];$('help').hidden=slot==null||isTouch;$('touch').hidden=slot==null||!isTouch;$('me').hidden=slot==null;if(slot!=null){$('card').hidden=true;document.body.classList.remove('card-open')}applyRoster(m.roster)});
-  room.onMessage('full',()=>{$('go').textContent='МЕСТ НЕТ — СМОТРИ';$('go').disabled=true});
-  room.onMessage('roster',applyRoster);
-  room.onMessage('s',onSnap);
-  room.onLeave(()=>{$('net').textContent='связь потеряна — обновите страницу';room=null})}
- catch(e){$('net').textContent='сервер недоступен: '+(e.message||e)}}
+// обработчики комнаты; обрыв без нашего ухода — автопереподключение (1→2→4→8 с, без перезагрузки страницы)
+let token=null,bylPilot=false,perepodkl=false;
+function navesit(r){room=r;token=r.reconnectionToken;
+  r.onMessage('hello',m=>{slot=m.slot;mirror.player=slot==null?null:mirror.planes[slot];$('help').hidden=slot==null||isTouch;$('touch').hidden=slot==null||!isTouch;$('me').hidden=slot==null;if(slot!=null){$('card').hidden=true;document.body.classList.remove('card-open')}applyRoster(m.roster)});
+  r.onMessage('full',()=>{$('go').textContent='МЕСТ НЕТ — СМОТРИ';$('go').disabled=true});
+  r.onMessage('roster',applyRoster);
+  r.onMessage('s',onSnap);
+  r.onLeave(code=>{if(room!==r)return;room=null;bylPilot=slot!=null;if(code===4000)return;perepodkluchit()})}
+async function perepodkluchit(){if(perepodkl)return;perepodkl=true;$('net').textContent='переподключаюсь…';
+ for(let i=0;!room;i++){await new Promise(z=>setTimeout(z,1000*Math.min(8,2**i)));
+  // сначала — в своё место (сервер держит его 60 с), иначе — зрителем и снова в бой, если был пилотом
+  try{navesit(await client.reconnect(token))}catch{try{const r=await client.joinOrCreate('arena',{watch:true});slot=null;mirror.player=null;navesit(r);if(bylPilot)r.send('pilot',{name:params.get('name')||''})}catch{}}}
+ perepodkl=false;$('net').textContent=watchOnly?'в сети · зритель':'в сети';window.__arena.perepodklyucheniy=(window.__arena.perepodklyucheniy||0)+1}
+async function connect(){try{navesit(await client.joinOrCreate('arena',{name:params.get('name')||'',watch:true}));
+  $('net').textContent=watchOnly?'в сети · зритель':'в сети';if(watchOnly)sait.zritel();if(!watchOnly){$('card').hidden=false;document.body.classList.add('card-open');sait.kartochka()}}
+ catch(e){$('net').textContent='сервер недоступен — повторяю…';perepodkluchit()}}
 connect();
 // «ЕЩЁ РЕЖИМЫ» — только локально (на сайте у одиночной игры нет своей обвязки)
 if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))$('more').remove();
