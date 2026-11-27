@@ -1,0 +1,13 @@
+{
+ "name": "zvuk-igry",
+ "version": "1.0.0",
+ "source": "plinkfx 0.3.0 (dist из npm; github maximilianfeix/plinkfx, HEAD 7e5f6a4 на 27.11), код MIT, звуки CC0 — src/plinkfx/LICENSE*",
+ "files": {
+  "plinkfx/LICENSE": "606ec717c1e79e3388f53e9d2f3423814c5d26bef01f8a47d78abe4398b8fda8",
+  "plinkfx/LICENSE-SOUNDS": "72b1d5ed0774de33ff44487ecc4af62904048a2613eb50c8f7cab5dd402eab8a",
+  "plinkfx/core.js": "3bff59533f917ba801adc154e80de6237b6e67710e4f0b8225294b9c4440b956",
+  "plinkfx/index.js": "0435f5f8aa42f03ee85533369048690f058473ae7849cc40fe4c3d2c3101606d",
+  "plinkfx/sounds.js": "b8c9f311adca975859e9614e6780c9e12b4ad949639fb26767c288ccb6001c64",
+  "zvuk-igry.js": "5145db37d15a291f0f17b73118f9f809dba3d1f0e8825ef28e9c0a4b2f0925cd"
+ }
+}

@@ -1,6 +1,7 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
 import {Air3DView} from './modules/air3d-view.js?v=34m';
+import * as sait from './sait.mjs?v=1';
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 const $=id=>document.getElementById(id);
 const DELAY=.11;// показываем мир на 110 мс в прошлом — между двумя снимками всегда есть интерполяция
@@ -23,7 +24,7 @@ let room=null;
 // вход — зрителем: за карточкой уже идёт живой бой; «В БОЙ» сажает в самолёт без переподключения
 const watchOnly=params.has('watch');
 async function connect(){try{room=await client.joinOrCreate('arena',{name:params.get('name')||'',watch:true});
-  $('net').textContent=watchOnly?'в сети · зритель':'в сети';if(!watchOnly){$('card').hidden=false;document.body.classList.add('card-open')}
+  $('net').textContent=watchOnly?'в сети · зритель':'в сети';if(!watchOnly){$('card').hidden=false;document.body.classList.add('card-open');sait.kartochka()}
   room.onMessage('hello',m=>{slot=m.slot;mirror.player=slot==null?null:mirror.planes[slot];$('help').hidden=slot==null||isTouch;$('touch').hidden=slot==null||!isTouch;$('me').hidden=slot==null;if(slot!=null){$('card').hidden=true;document.body.classList.remove('card-open')}applyRoster(m.roster)});
   room.onMessage('full',()=>{$('go').textContent='МЕСТ НЕТ — СМОТРИ';$('go').disabled=true});
   room.onMessage('roster',applyRoster);
@@ -31,7 +32,9 @@ async function connect(){try{room=await client.joinOrCreate('arena',{name:params
   room.onLeave(()=>{$('net').textContent='связь потеряна — обновите страницу';room=null})}
  catch(e){$('net').textContent='сервер недоступен: '+(e.message||e)}}
 connect();
-$('go').addEventListener('click',()=>{if(room)room.send('pilot',{name:params.get('name')||''})});
+$('go').addEventListener('click',()=>{sait.vBoy();if(room)room.send('pilot',{name:params.get('name')||''})});
+sait.knopkaNaSait($('toSite'),()=>slot!=null);
+const ctxS=()=>({slot,me:mirror.player,t:mirror.t,rankOf:id=>flyStats[id-4]?.rank||'МУХА',dist:p=>{const m=mirror.player;return m?Math.hypot(p[0]-m.p[0],p[1]-m.p[1],p[2]-m.p[2]):1e9}});
 
 // ас — сильнейшая муха с меткой не ниже ОХОТНИКА; его сбить — цель игрока
 let aceId=null;const me0={flies:0,aces:0};
@@ -41,7 +44,7 @@ function pickAce(){let best=null,bs=-1e9;const ok=s=>s&&(s.rank==='АС'||s.rank
  $('goal').textContent=aceId!=null?'Цель: сбей аса ★, пока он не вырос.':'Цель: сбей муху, пока она не выросла в аса ★.';
  for(const x of roster){const pl=mirror.planes[x.id];pl.callsign=x.id===aceId?`${x.callsign} ★`:x.callsign}}
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
- for(const e of m.E){mirror.events.push(e);
+ for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());
   if(e.type==='kill'&&slot!=null&&e.by===slot&&e.plane>=4){me0.flies++;if(e.plane===aceId){me0.aces++;view.say('АС СБИТ ★','#ffd25a',2.4)}}}
  if(m.S){flyStats=m.S;pickAce();drawBoard()}
  // целевые и «медленные» поля — сразу из последнего снимка
@@ -100,7 +103,7 @@ function drawBoard(){const flies=mirror.planes.slice(4);
 // ---------- цикл ----------
 function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  if(clockT!=null){clockT+=dt;const newest=snaps[snaps.length-1].t;if(clockT>newest)clockT=newest;if(clockT<newest-.35)clockT=newest-DELAY;mirror.t=clockT}
- interpolate();stepBullets(dt);sendInput(dt);
+ interpolate();stepBullets(dt);sendInput(dt);sait.kadr(mirror.player,dt);
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
  view.render(mirror,{dt,topLine:`ЛЮДИ ${people} · МУХИ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 В ВОЗДУХЕ`});
  if(me)$('me').innerHTML=`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
