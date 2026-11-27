@@ -112,6 +112,9 @@ function sendInput(dt){sendT-=dt;if(!room||sendT>0)return;sendT=1/30;const k=c=>
 // лента сбитий и проверка «точка в кадре»
 const lentaEl=$('lenta');function lenta(text,team){const d=document.createElement('div');d.textContent=text;d.className=team===1?'krasn':team===0?'zel':'';lentaEl.prepend(d);while(lentaEl.children.length>4)lentaEl.lastChild.remove();setTimeout(()=>d.remove(),9000)}
 function vKadre(p){if(!view.ready||!view.w)return false;const s=view.project(p);return s.front&&s.x>0&&s.x<view.w&&s.y>0&&s.y<view.h}
+// табло зрителя: развернуть/свернуть — клавиша T или касание самого табло
+const tablo=()=>document.body.classList.toggle('tablo-polnoe');$('board').addEventListener('pointerdown',e=>{e.stopPropagation();tablo()});
+addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)tablo()});
 // касание зрителя по сцене — следующая муха (на 20 с), потом снова режиссёр
 $('stage').addEventListener('pointerdown',()=>{if(slot==null&&$('card').hidden)rez.sleduyushaya(mirror)});
 
@@ -134,6 +137,8 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
   if(clockT>newest)clockT=newest;if(clockT<newest-(slot==null?1.6:.35))clockT=newest-DELAY;mirror.t=clockT}
  interpolate();stepBullets(wdt);sendInput(dt);sait.kadr(mirror.player,dt);
  document.body.classList.toggle('v-polete',slot!=null);
+ // зритель: табло свёрнуто до счёта (полное — T или касание табло), в кадре-убийстве скрыто совсем
+ document.body.classList.toggle('zritel',slot==null);document.body.classList.toggle('kadr-ubiystva',slot==null&&rez.sostoyanie.kadrUbiystva);
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
  view.render(mirror,{dt:wdt,followId,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
  if(me)$('me').innerHTML=`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
