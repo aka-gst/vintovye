@@ -6,6 +6,8 @@ const require=createRequire(import.meta.url);
 const SIM=require('../../Game/modules/air3d-sim.js');
 const {Air3D,P,qLook,math:{add,sub,mul,len,norm,dot,clamp}}=SIM;
 
+// расстояние от точки c до отрезка ab
+const segDist=(a,b,c)=>{const ab=sub(b,a),t=clamp(dot(sub(c,a),ab)/(dot(ab,ab)||1),0,1);return len(sub(add(a,mul(ab,t)),c))};
 export const SLOTS_HUMAN=4,SLOTS_FLY=4,RESPAWN=3,GRACE=90;
 const strong=pl=>pl.pilot&&['ОХОТНИК','АС'].includes(pl.pilot.stats.rank);
 const LOAD={missiles:8,flares:5};
@@ -52,15 +54,23 @@ export class ArenaSim extends Air3D{
   if(best){pl.targetId=best.id;pl.lockT=0;pl.targetHold=3}}
  // фора: в первые GRACE с новичок получает половину урона и бьёт вдвое сильнее (муха — 20 HP, пуля — 1)
  damagePlane(o,dmg,ownerId,kind){const own=this.planes[ownerId];let k=o.graceUntil>this.t?.5:1;if(own&&own.graceUntil>this.t)k*=2;super.damagePlane(o,dmg*k,ownerId,kind)}
- // доводка прицела новичка: цель в конусе 0,25 рад ближе 1000 м — нос сам подтягивается к упреждению
+ // доводка прицела новичка: цель в конусе 0,4 рад ближе 1000 м — нос сам подтягивается к упреждению
  playerCommand(pl,inp){const cmd=super.playerCommand(pl,inp);if(!(pl.graceUntil>this.t))return cmd;
   const t=this.findTarget(pl.targetId,pl.targetKind);if(!t||t.kind!=='plane')return cmd;
   const lead=this.leadPoint(pl,t.p,this.vel(t.ref)),to=sub(lead,pl.p),d=len(to),f=this.fwd(pl),a=Math.acos(clamp(dot(norm(to),f),-1,1));
-  if(d<1000&&a<.25){const s=this.steer(pl,norm(to),1),k=.6;cmd.pitch=cmd.pitch*(1-k)+s.pitch*k;cmd.yaw=cmd.yaw*(1-k)+s.yaw*k;pl.assist=true}else pl.assist=false;
+  if(d<1000&&a<.4){const s=this.steer(pl,norm(to),1),k=.75;cmd.pitch=cmd.pitch*(1-k)+s.pitch*k;cmd.yaw=cmd.yaw*(1-k)+s.yaw*k;pl.assist=true}else pl.assist=false;
   return cmd}
  autoTarget(pl){if(pl.kind!=='human')return super.autoTarget(pl);
   const flies=this.planes.filter(o=>o.alive&&o.team!==pl.team&&o.pilot);if(!flies.length)return super.autoTarget(pl);
   const w=o=>o.pilot.stats.smooth??o.pilot.stats.strength??0;flies.sort((a,b)=>w(a)-w(b));pl.targetId=flies[0].id;pl.targetKind='plane';pl.lockT=0}
+ // пули новичка цепляют в радиусе 9 м вместо 4,6 (фора на GRACE с); попадания по-прежнему считает сервер
+ weapons(pl,cmd,dt){const n=this.bullets.length;super.weapons(pl,cmd,dt);if(pl.graceUntil>this.t)for(let i=n;i<this.bullets.length;i++)this.bullets[i].r=9}
+ stepBullets(dt){const keep=[];
+  for(const b of this.bullets){const prev=b.p;b.p=add(b.p,mul(b.v,dt));b.life-=dt;let hit=false;const R=b.r||P.hitRadius;
+   for(const o of this.planes){if(!o.alive||o.team===b.team)continue;if(segDist(prev,b.p,o.p)<R){this.damagePlane(o,b.dmg,b.owner,b.kind);hit=true;break}}
+   if(!hit&&b.p[1]<SIM.terrainHeight(b.p[0],b.p[2]))hit=true;
+   if(!hit&&b.life>0)keep.push(b)}
+  this.bullets=keep}
  // события забирает сеть (или обучение) — копятся только до забора
  drain(){const e=this.events;this.events=[];return e}
 }
