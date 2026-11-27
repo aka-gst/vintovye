@@ -181,15 +181,17 @@ export class Air3DView{
   let want=P.clone().addScaledVector(this.camF,-back).addScaledVector(this.camU,upOff);
   let look=P.clone().addScaledVector(this.camF,45).addScaledVector(this.camU,isPlayer?2:0);
   // режиссёр держит в кадре и героя, и его цель
-  if(!isPlayer&&h.alive){const tg=sim.targetPosVel(h.targetKind?{id:h.targetId,kind:h.targetKind}:null);if(tg){const T=new THREE.Vector3(...tg.p),d=T.distanceTo(P);if(d<1800){look=P.clone().lerp(T,.12).add(new THREE.Vector3(0,3,0));const away=P.clone().sub(T).normalize();if(!this.camAway)this.camAway=away.clone();this.camAway.lerp(away,kr).normalize();want=P.clone().addScaledVector(this.camAway,back*1.1).add(new THREE.Vector3(0,upOff*1.4,0))}else this.camAway=null}}
-  if(!h.alive){want=P.clone().add(new THREE.Vector3(60,35,60));look=P.clone()}
+  if(!isPlayer&&h.alive){const tg=sim.targetPosVel(h.targetKind?{id:h.targetId,kind:h.targetKind}:null);if(tg){const T=new THREE.Vector3(...tg.p),d=T.distanceTo(P);if(d<1800){this.paraD=d;look=P.clone().lerp(T,opts.zritel?.2:.12).add(new THREE.Vector3(0,3,0));const away=P.clone().sub(T).normalize();if(!this.camAway)this.camAway=away.clone();this.camAway.lerp(away,kr).normalize();want=P.clone().addScaledVector(this.camAway,back*1.1).add(new THREE.Vector3(0,upOff*1.4,0))}else this.camAway=null}}
+  // зритель арены: кадр-убийство — облёт обломков вплотную (Ace Combat режет кадр на жертву)
+  if(!h.alive){want=P.clone().add(opts.zritel?new THREE.Vector3(26,14,26):new THREE.Vector3(60,35,60));look=P.clone()}
   const minY=terrainHeight(want.x,want.z)+4;if(want.y<minY)want.y=minY;
   if(!this.camPos||this.camPos.distanceTo(want)>600)this.camPos=want.clone();
   // живой герой: расстояние точное, плавность только в ракурсе; сбитый — облёт с мягким догоном
   const k=h.alive?1-Math.exp(-(isPlayer?60:14)*dt):1-Math.exp(-2.5*dt);this.camPos.lerp(want,k);this.camera.position.copy(this.camPos);
   const upW=isPlayer&&h.alive?this.camU.clone().lerp(new THREE.Vector3(0,1,0),.3).normalize():new THREE.Vector3(0,1,0);this.camUp.lerp(upW,1-Math.exp(-6*dt)).normalize();
   this.camera.up.copy(this.camUp);this.camera.lookAt(look);
-  const fov=66+(isPlayer?Math.max(0,h.speed-130)*.12:0);if(Math.abs(this.camera.fov-fov)>.1){this.camera.fov+=(fov-this.camera.fov)*(1-Math.exp(-3*dt));this.camera.updateProjectionMatrix()}}
+  // зритель: угол сужается с дальностью пары, чтобы цель не была точкой, но охотник остаётся в кадре (455 м → 56°, ≥1080 м → 42°)
+  const fov=opts.zritel&&!isPlayer?(h.alive?Math.max(42,Math.min(66,66-(this.paraD??0)/45)):50):66+(isPlayer?Math.max(0,h.speed-130)*.12:0);if(opts.zritel)this.paraD=null;if(Math.abs(this.camera.fov-fov)>.1){this.camera.fov+=(fov-this.camera.fov)*(1-Math.exp(-3*dt));this.camera.updateProjectionMatrix()}}
 
  // ---------- HUD ----------
  project(p){const v=new THREE.Vector3(p[0],p[1],p[2]).project(this.camera);return{x:(v.x*.5+.5)*this.w,y:(-v.y*.5+.5)*this.h,front:v.z<1&&v.z>-1}}
@@ -216,7 +218,7 @@ export class Air3DView{
   // задача и время
   const ours=sim.teamStats(0),eg=sim.ground.filter(g=>g.team===1),left=Math.max(0,sim.timeLimit-sim.t);
   txt(opts.topLine??`ЦЕЛИ ${eg.filter(g=>!g.alive).length}/${eg.length} · ВРАГИ ${sim.planes.filter(p=>p.team===1&&p.alive).length}/${sim.planes.filter(p=>p.team===1).length} · ${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}`,W/2,64,HUD_GREEN,'center','800 12px ui-monospace,Menlo,monospace');
-  if(!player)txt(`${opts.followId!=null?'ЗА БОТОМ':'РЕЖИССЁР'} · ${me.callsign}${me.alive?'':' · СБИТ'}`,W/2,82,me.team?HUD_RED:HUD_ALLY,'center','800 11px ui-monospace,Menlo,monospace');
+  if(!player)txt(`${opts.metka??(opts.followId!=null?'ЗА БОТОМ':'РЕЖИССЁР')} · ${me.callsign}${me.alive?'':' · СБИТ'}`,W/2,82,me.team?HUD_RED:HUD_ALLY,'center','800 11px ui-monospace,Menlo,monospace');
   // предупреждения
   const blink=Math.floor(this.clock*6)%2===0;let wy=H*.5-110;
   if(me.alive&&me.warn.missile&&blink){txt('⚠ РАКЕТА!',W/2,wy,HUD_RED,'center','900 22px system-ui');wy+=28}

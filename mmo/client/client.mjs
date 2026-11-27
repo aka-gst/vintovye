@@ -25,7 +25,7 @@ let room=null;
 // вход — зрителем: за карточкой уже идёт живой бой; «В БОЙ» сажает в самолёт без переподключения
 const watchOnly=params.has('watch');
 async function connect(){try{room=await client.joinOrCreate('arena',{name:params.get('name')||'',watch:true});
-  $('net').textContent=watchOnly?'в сети · зритель':'в сети';if(!watchOnly){$('card').hidden=false;document.body.classList.add('card-open');sait.kartochka()}
+  $('net').textContent=watchOnly?'в сети · зритель':'в сети';if(watchOnly)sait.zritel();if(!watchOnly){$('card').hidden=false;document.body.classList.add('card-open');sait.kartochka()}
   room.onMessage('hello',m=>{slot=m.slot;mirror.player=slot==null?null:mirror.planes[slot];$('help').hidden=slot==null||isTouch;$('touch').hidden=slot==null||!isTouch;$('me').hidden=slot==null;if(slot!=null){$('card').hidden=true;document.body.classList.remove('card-open')}applyRoster(m.roster)});
   room.onMessage('full',()=>{$('go').textContent='МЕСТ НЕТ — СМОТРИ';$('go').disabled=true});
   room.onMessage('roster',applyRoster);
@@ -37,7 +37,7 @@ connect();
 if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))$('more').remove();
 $('go').addEventListener('click',()=>{sait.vBoy();if(room)room.send('pilot',{name:params.get('name')||''})});
 sait.knopkaNaSait($('toSite'),()=>slot!=null);
-const ctxS=()=>({slot,me:mirror.player,t:mirror.t,rankOf:id=>flyStats[id]?.rank||'МУХА',dist:p=>{const m=mirror.player;return m?Math.hypot(p[0]-m.p[0],p[1]-m.p[1],p[2]-m.p[2]):1e9}});
+const ctxS=()=>({slot,me:mirror.player,t:mirror.t,rankOf:id=>flyStats[id]?.rank||'МУХА',hero:rez.geroy(),vKadre,dist:p=>{const m=mirror.player;return m?Math.hypot(p[0]-m.p[0],p[1]-m.p[1],p[2]-m.p[2]):1e9}});
 
 // ас — сильнейшая муха с меткой не ниже ОХОТНИКА; его сбить — цель игрока
 let aceId=null;const me0={flies:0,aces:0};
@@ -120,8 +120,9 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  let wdt=dt;if(clockT!=null){const newest=snaps[snaps.length-1].t;wdt=dt*(slot==null?rez.masshtab(newest-clockT,DELAY):1);clockT+=wdt;
   if(clockT>newest)clockT=newest;if(clockT<newest-(slot==null?1.6:.35))clockT=newest-DELAY;mirror.t=clockT}
  interpolate();stepBullets(wdt);sendInput(dt);sait.kadr(mirror.player,dt);
+ document.body.classList.toggle('v-polete',slot!=null);
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
- view.render(mirror,{dt:wdt,followId,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
+ view.render(mirror,{dt:wdt,followId,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
  if(me)$('me').innerHTML=`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
  // «ВЫ СБИТЫ» пишет HUD вида; здесь — только возврат, когда обломки уже упали
  const dead=me&&!me.alive&&me.crashed;$('dead').hidden=!dead;if(dead)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';

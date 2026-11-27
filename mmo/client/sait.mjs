@@ -10,11 +10,14 @@ let popytka=0,zhizn={t0:0,sbil:0},gun=0,warned=false;
 
 export function knopkaNaSait(el,vPolete){attachExit(el,{started:vPolete,pulse})}
 export function kartochka(){pulse.screen('kartochka')}
+export function zritel(){pulse.screen('zritel')}
 export function vBoy(){Z('confirm',{gromkost:.5})}
 
 // события боя из снимка сервера; me — мой самолёт (или null), rankOf(id) — метка мухи на табло
-export function sobytie(e,{slot,me,t,rankOf,dist}){
- if(slot==null)return;
+export function sobytie(e,{slot,me,t,rankOf,dist,hero,vKadre}){
+ // зритель: тихо и только то, что в кадре или у героя камеры (звук — после первого касания, как везде)
+ if(slot==null){if(e.type==='kill'&&(e.by===hero||e.plane===hero||(e.p&&vKadre(e.p))))Z('explosion',{gromkost:.45});
+  else if(e.type==='missile'&&e.plane===hero)Z('missile',{gromkost:.35});else if(e.type==='hit'&&(e.plane===hero||e.by===hero))Z('hitLight',{gromkost:.2,kuldaun:.15});return}
  if(e.type==='spawn'&&e.plane===slot){popytka++;zhizn={t0:t,sbil:0};pulse.start(popytka)}
  else if(e.type==='kill'&&e.by===slot&&e.plane>=4){zhizn.sbil++;pulse.victory({rank:rankOf(e.plane),seconds:Math.round(t-zhizn.t0)});Z(rankOf(e.plane)==='АС'?'powerup':'explosion',{gromkost:.7})}
  else if(e.type==='kill'&&e.plane===slot){pulse.defeat({level:zhizn.sbil,seconds:Math.round(t-zhizn.t0)});Z('explosionBig',{gromkost:.8})}

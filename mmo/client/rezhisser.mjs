@@ -2,9 +2,9 @@
 // Опора — навык gameplay-reference (Ace Combat: камера держит пару «охотник — цель», кадр-убийство замедлен);
 // замедление — общий модуль _obshchee/zamedlenie@v1.0.0 (множитель времени мира .29), клиент лишь медленнее
 // показывает уже пришедшие снимки и потом догоняет — сервер не замедляется.
-const Z=globalThis.Zamedlenie,DERZHAT=4.5,PUSTO=1.5,KILLCAM=1.0;
-let hero=null,heroT=-1e9,ruchnoy=null,ruchnoyT=-1e9,slowUntil=0,clock=0,pustoT=0;
-export const sostoyanie={perekhodov:0,killcam:0};
+const Z=globalThis.Zamedlenie,DERZHAT=4.7,PUSTO=1.5,KILLCAM=1.0;
+let kadrNa=null,kadrDo=0,posle=null,hero=null,heroT=-1e9,ruchnoy=null,ruchnoyT=-1e9,slowUntil=0,clock=0,pustoT=0;
+export const sostoyanie={perekhodov:0,killcam:0,kadrUbiystva:false};
 
 // «горячесть» дуэли мухи: близкая цель, захват, ракета на хвосте, заход в хвост цели
 function zhar(m,p){if(!p.alive)return-1;const t=p.targetId!=null?m.planes[p.targetId]:null;let s=0;
@@ -14,6 +14,9 @@ function zhar(m,p){if(!p.alive)return-1;const t=p.targetId!=null?m.planes[p.targ
 
 // каждый кадр (только у зрителя): кого держит камера; возвращает id для view.render({followId})
 export function vybrat(m,dt){clock+=dt;
+ // кадр-убийство: камера на жертве (облёт обломков), потом — снова на охотника
+ sostoyanie.kadrUbiystva=kadrNa!=null&&clock<kadrDo;if(sostoyanie.kadrUbiystva)return kadrNa;
+ if(kadrNa!=null){kadrNa=null;if(posle!=null&&m.planes[posle]?.alive){hero=posle;heroT=clock;pustoT=0}posle=null}
  if(ruchnoy!=null&&clock-ruchnoyT<20&&m.planes[ruchnoy]?.alive)return ruchnoy;ruchnoy=null;
  const cur=hero!=null?m.planes[hero]:null,zc=cur?zhar(m,cur):-1;pustoT=zc>1.2?0:pustoT+dt;
  // держать героя не меньше DERZHAT с; раньше — только если он сбит (после короткого облёта) или сцена пуста дольше PUSTO с
@@ -32,9 +35,12 @@ export function sobytie(e,{m,view,lenta,vKadre,zritel}){
  if(e.type!=='kill')return;const k=e.by!=null?m.planes[e.by]:null,v=m.planes[e.plane];if(!v)return;
  const kto=k?k.callsign.replace(' ★',''):'',kogo=v.callsign.replace(' ★','').replace('МУХА','МУХУ').replace(/^ПИЛОТ/,'ПИЛОТА');
  const text=k?`${kto} СБИЛА ${kogo}`:`${v.callsign.replace(' ★','')} РАЗБИЛАСЬ`;
- lenta(text,k?.team);
- const p=e.p||v.p;if(zritel&&vKadre(p)){if(k)view.say(text,k.team?'#ff8a7a':'#8dffb0',2);slowUntil=clock+KILLCAM;sostoyanie.killcam++;
+ const p=e.p||v.p,svoe=e.by===hero||e.plane===hero;
+ if(!(zritel&&(svoe||vKadre(p)))){lenta(text,k?.team);return}
+ // в кадре или у героя: замедление, камера режется на жертву, подпись по центру (в ленту не дублируем)
+ if(k)view.say(text,k.team?'#ff8a7a':'#8dffb0',2);slowUntil=clock+KILLCAM;sostoyanie.killcam++;sostoyanie.perekhodov++;kadrNa=v.id;kadrDo=clock+1.8;posle=k?.id??null;{
   for(let i=0;i<16;i++)view.smoke.add(p,[(Math.random()-.5)*90,Math.random()*40,(Math.random()-.5)*90],2.4,2.2,1.4,[.16,.14,.12],.95,.25,-28)}}
+export const geroy=()=>hero;
 
 // множитель времени показа: в кадре-убийстве .29 (zamedlenie), потом догон 1,5×, пока отставание не вернётся
 export function masshtab(otstavanie,obychno){if(clock<slowUntil)return Z?Z.scale({slowed:true}):.29;return otstavanie>obychno+.05?1.5:1}

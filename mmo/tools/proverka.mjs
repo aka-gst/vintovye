@@ -47,6 +47,10 @@ await A.p.screenshot({path:out+'arena-1512x860.png'});await B.p.screenshot({path
 const T=await open(390,844,{isMobile:true,hasTouch:true});for(let i=0;i<30;i++){await wait(500);const s=await state(T.p);if(s?.ready&&s.snaps>5)break}
 await wait(2500);await T.p.screenshot({path:out+'arena-390x844.png'});
 const ts=await state(T.p);check(ts?.slot!=null,`телефон получил место ${ts?.slot}`);
+// альбом 844×390 в полёте: табло свёрнуто до строки счёта и не лежит на кнопках
+const L=await open(844,390,{isMobile:true,hasTouch:true});for(let i=0;i<30;i++){await wait(500);const s=await state(L.p);if(s?.ready&&s.snaps>5&&s.slot!=null)break}await wait(2500);
+const lb=await L.p.evaluate(()=>{const b=document.getElementById('board').getBoundingClientRect(),k=document.querySelector('#btns button').getBoundingClientRect();return{bh:Math.round(b.height),nakryt:b.bottom>k.top&&b.left<k.right&&b.right>k.left}});
+check(!lb.nakryt&&lb.bh<60,`альбом 844×390: табло ${lb.bh} px, на кнопках ${lb.nakryt?'лежит':'нет'}`);await L.p.screenshot({path:out+'arena-844x390.png'});await L.ctx.close();
 check(!A.errs.length&&!B.errs.length&&!T.errs.length,`ошибок в консоли: A ${A.errs.length}, B ${B.errs.length}, телефон ${T.errs.length} ${[...A.errs,...B.errs,...T.errs].slice(0,3).join(' | ')}`);
 if(video){await T.ctx.close();
  // 20 с боя глазами зрителя (камера-режиссёр); оба пилота остаются в арене, A держит гашетку и тянет вверх-вбок
