@@ -30,6 +30,10 @@ function qLook(fwd,up=[0,1,0]){const z=norm(fwd);let x=cross(up,z);if(len(x)<1e-
  else{const s=Math.sqrt(1+m22-m00-m11)*2;q=[(z[0]+x[2])/s,(z[1]+y[2])/s,.25*s,(x[1]-y[0])/s]}
  return qnorm(q)}
 const FWD=[0,0,1],UP=[0,1,0],RIGHT=cross(FWD,UP);// RIGHT = [-1,0,0]
+// Энергия полёта — общий модуль _obshchee/polyot@v1.0.2 (vendor/polyot, sha в polyot.lock):
+// тяготение и сопротивление от угла атаки. Ориентацию по-прежнему ведёт ручка (аркада Ace Combat),
+// от polyot берётся только величина скорости; тягу мотора добавляем сами — у модуля её нет.
+const Polyot=root.Polyot||(typeof require==='function'?require('../vendor/polyot/polyot.js'):null);
 
 // ---------- мир ----------
 const WORLD={radius:6200,flatRadius:2000,cityX:900,cityZ:700,ceiling:3000};
@@ -73,7 +77,9 @@ const P={
  lockRange:2100,lockGroundRange:2400,lockCone:.48,lockTime:1.0,missileCooldown:.9,
  flareCooldown:1.6,flareLife:3.2,flareDecoy:.6,
  aaRange:1350,aaSpeed:620,aaDamage:1,aaRate:.16,
- timeLimit:300};
+ timeLimit:300,
+ // энергия: тяга винта на крейсере/форсаже/тормозе, м/с² при своей предельной скорости (мощность постоянна: тяга ~ 1/V); крыло самолёта для polyot; доля реального угла атаки на рывке
+ thrust:{cruise:5,boost:9.35,brake:3.2},thrustV:{cruise:130,boost:178,brake:74},brakeDrag:2,wing:{cL:.012,cd0:.000295,maxG:7,srv:.26,ind:10,srvSopr:8,krenSopr:0,minV:0},pullAlpha:.35};
 
 class Air3D{
  constructor(){this.running=false;this.events=[];this.tick=0;this.t=0;this.planes=[];this.bullets=[];this.missiles=[];this.flares=[];this.ground=[];this.city=[];this.result=null;this.onFinish=null;this.rng=Math.random}
@@ -122,10 +128,10 @@ class Air3D{
   // газ: форсаж / тормоз / крейсер
   const target=cmd.throttle==='boost'?P.boost:cmd.throttle==='brake'?P.brake:P.cruise;
   pl.throttle=cmd.throttle==='boost'?1:cmd.throttle==='brake'?.15:.6;
-  pl.speed+=clamp(target-pl.speed,-P.accel*dt*1.4,P.accel*dt);
-  pl.speed-=P.gravity*f[1]*dt*1.6;// вверх — теряем скорость, вниз — разгоняемся
+  if(Polyot)pl.speed=this.energy(pl,f,cmd,dt);
+  else{pl.speed+=clamp(target-pl.speed,-P.accel*dt*1.4,P.accel*dt);pl.speed-=P.gravity*f[1]*dt*1.6}
   if(pl.p[1]>WORLD.ceiling)pl.speed-=(pl.p[1]-WORLD.ceiling)*.02*dt;
-  pl.speed=clamp(pl.speed,P.stall*.8,P.boost*1.35);
+  pl.speed=clamp(pl.speed,P.stall*.8,P.boost*1.45);
   // управляемость падает на малой скорости, тормоз усиливает разворот
   // лучшая поворотливость около 95 м/с: тормоз ниже неё не отнимает управляемость, а даёт рывок (high-G разворот)
   const eff=clamp(Math.max(pl.speed,cmd.throttle==='brake'?95:0)/110,.45,1.15)*(cmd.throttle==='brake'?P.brakeTurn:1);
@@ -140,6 +146,12 @@ class Air3D{
   pl.q=qnorm(q);pl.prevP=pl.p.slice();
   pl.p=add(pl.p,mul(this.fwd(pl),pl.speed*dt))}
 
+ // Скорость после шага: горка и рывок на себя её отнимают, пике разгоняет, мотор тянет к своей скорости.
+ // Угол атаки = заданный тангаж носа + доля требуемого рывком (ω/(cL·V)); срыв крыла — резкое сопротивление.
+ energy(pl,f,cmd,dt){const br=cmd.throttle==='brake',k=cmd.throttle==='boost'?'boost':br?'brake':'cruise',th=P.thrust[k]*P.thrustV[k]/Math.max(40,pl.speed);
+  const w=br?{...P.wing,cd0:P.wing.cd0*P.brakeDrag}:P.wing,alpha=Math.min(1.1,Math.abs(pl.av[0])/(w.cL*Math.max(30,pl.speed))*P.pullAlpha);
+  const v=[f[0]*pl.speed,f[1]*pl.speed,f[2]*pl.speed],tang=Math.asin(clamp(f[1],-1,1))+alpha;
+  pl.flight=Polyot.shag(v,[f[0],tang,f[2]],dt,w);return len(v)+th*dt}
  turnToward(q,dir,maxAng){const f=qrot(q,FWD),c=clamp(dot(f,dir),-1,1),ang=Math.acos(c);if(ang<1e-5)return q;const ax=norm(cross(f,dir));if(len(ax)<1e-6)return q;const r=qaxis(ax,Math.min(ang,maxAng));return qnorm(qmul(r,q))}
 
  collide(pl){const gh=terrainHeight(pl.p[0],pl.p[2]);
