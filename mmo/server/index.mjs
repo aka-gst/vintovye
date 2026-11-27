@@ -1,7 +1,10 @@
-// Сервер арены мух: http + Colyseus на одном порту.
-//  /          → /mmo/ (клиент)
-//  /mmo/      → mmo/client
-//  /modules/, /vendor/, /assets/ → Game/ (симуляция и Three.js-вид Винтовых v34 — общие с игрой)
+// Сервер арены мух: http + Colyseus на одном порту, под префиксом BASE (на сайте — /vintovye/arena).
+// Префикс срезается здесь же — и у обычных запросов, и у WebSocket, — поэтому прокси может отдавать путь как есть.
+//  BASE/            → mmo/client (страница арены)
+//  BASE/lib/colyseus.js
+//  BASE/modules|vendor|assets → Game/ (симуляция и Three.js-вид Винтовых v34 — общие с игрой)
+//  BASE/igra/       → одиночная игра v34, только белый список (тесты, инструменты, заметки — 404)
+//  BASE/health
 import http from 'node:http';
 import {fileURLToPath} from 'node:url';
 import express from 'express';
@@ -9,18 +12,26 @@ import {Server} from 'colyseus';
 import {WebSocketTransport} from '@colyseus/ws-transport';
 import {ArenaRoom} from './room.mjs';
 
-const PORT=+process.env.PORT||8795;
+const PORT=+process.env.PORT||8795,BASE=(process.env.BASE||'').replace(/\/+$/,'');
 const here=p=>fileURLToPath(new URL(p,import.meta.url));
 const app=express();
-app.get('/',(q,r)=>r.redirect('/mmo/'));
-app.use('/mmo/lib/colyseus.js',express.static(here('../node_modules/colyseus.js/dist/colyseus.js')));
-app.use('/mmo',express.static(here('../client'),{etag:false,maxAge:0}));
+app.disable('x-powered-by');
+app.get(['/mmo','/mmo/'],(q,r)=>r.redirect(BASE+'/'));// старый адрес
+app.use('/lib/colyseus.js',express.static(here('../node_modules/colyseus.js/dist/colyseus.js')));
 for(const d of['modules','vendor','assets'])app.use('/'+d,express.static(here('../../Game/'+d)));
-app.use('/igra',express.static(here('../../Game')));// «ещё режимы»: одиночная игра v34 целиком
+const IGRA=new Set(['/','/index.html','/app.js','/core.js','/style.css','/renderer3d.js']);
+app.use('/igra',(q,r,next)=>{const p=q.path;if(IGRA.has(p)||/^\/(modules|vendor|assets)\//.test(p))return next();r.status(404).end()},express.static(here('../../Game')));
 app.get('/health',(q,r)=>r.json({ok:true,arena:'muhi'}));
+app.use('/',express.static(here('../client'),{etag:false,maxAge:0}));
 
-const server=http.createServer(app);
+const server=http.createServer();
+// срезать BASE до всех обработчиков (express, матчмейкер Colyseus, WebSocket)
+const strip=req=>{if(!BASE)return;if(req.url===BASE)req.url='/';else if(req.url.startsWith(BASE+'/')||req.url.startsWith(BASE+'?'))req.url=req.url.slice(BASE.length)||'/'};
+server.prependListener('request',strip);server.prependListener('upgrade',strip);
+server.on('request',app);
 const game=new Server({transport:new WebSocketTransport({server}),greet:false});
 game.define('arena',ArenaRoom);
 await game.listen(PORT);
-console.log(`АРЕНА МУХ: http://localhost:${PORT}/mmo/`);
+// Colyseus при запуске забирает обработчики и ставит свой маршрутизатор матчмейкера первым — срезание префикса снова вперёд
+for(const ev of['request','upgrade']){server.removeListener(ev,strip);server.prependListener(ev,strip)}
+console.log(`АРЕНА МУХ: http://localhost:${PORT}${BASE}/`);

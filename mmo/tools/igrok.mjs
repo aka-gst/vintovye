@@ -2,7 +2,7 @@
 // по тому, что видит клиент (зеркало), нажимает W/S/A/D/Q/E импульсами, Пробел — в прицеле, F — при ЗАХВАТ.
 // node tools/igrok.mjs [адрес] [секунд=120] — печатает: сбил мух, асов, сбит, первое сбитие (с). Код 1 — ни одного сбитого.
 import {chromium} from 'playwright-core';import {homedir} from 'node:os';
-const url=process.argv[2]||'http://localhost:8795/mmo/',secs=+(process.argv[3]||120);
+const url=process.argv[2]||'http://localhost:8795/',secs=+(process.argv[3]||120);
 const exe=process.env.CHROME||`${homedir()}/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
 const browser=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio','--disable-audio-output','--use-angle=metal']});
 const p=await (await browser.newContext({viewport:{width:1512,height:860}})).newPage();await p.goto(url);

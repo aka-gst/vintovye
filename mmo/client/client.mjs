@@ -1,6 +1,6 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
-import {Air3DView} from '/modules/air3d-view.js?v=34m';
+import {Air3DView} from './modules/air3d-view.js?v=34m';
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 const $=id=>document.getElementById(id);
 const DELAY=.11;// показываем мир на 110 мс в прошлом — между двумя снимками всегда есть интерполяция
@@ -16,7 +16,9 @@ const applyRoster=r=>{roster=r;for(const x of r){const pl=mirror.planes[x.id];pl
 
 // ---------- сеть ----------
 const params=new URLSearchParams(location.search);
-const client=new Colyseus.Client(`${location.protocol==='https:'?'wss':'ws'}://${location.host}`);
+// сервер — там же, где страница: на сайте /vintovye/arena/, локально — корень
+const BASE_PATH=location.pathname.replace(/[^/]*$/,'').replace(/\/$/,'');
+const client=new Colyseus.Client(`${location.protocol==='https:'?'wss':'ws'}://${location.host}${BASE_PATH}`);
 let room=null;
 // вход — зрителем: за карточкой уже идёт живой бой; «В БОЙ» сажает в самолёт без переподключения
 const watchOnly=params.has('watch');

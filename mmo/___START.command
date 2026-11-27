@@ -13,8 +13,8 @@ else
   trap 'kill $SRV 2>/dev/null' EXIT
   for i in $(seq 1 40); do curl -s "http://localhost:$PORT/health" | grep -q muhi && break; sleep 0.25; done
 fi
-open "http://localhost:$PORT/mmo/"
+open "http://localhost:$PORT/"
 sleep 1
-open "http://localhost:$PORT/mmo/"
-echo "Арена: http://localhost:$PORT/mmo/ — ещё пилоты: откройте этот адрес в новых окнах (до 4 людей)."
+open "http://localhost:$PORT/"
+echo "Арена: http://localhost:$PORT/ — ещё пилоты: откройте этот адрес в новых окнах (до 4 людей)."
 wait
