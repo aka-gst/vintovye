@@ -85,6 +85,13 @@ export class Air3DView{
    inner.traverse(o=>{if(o.isMesh){const n=(o.material.name||'').toLowerCase(),m=o.material.clone();if(n.includes('window'))m.color.set('#1d3b52');else if(n.includes('bottom'))m.color.copy(belly);else m.color.copy(body);m.roughness=.75;m.metalness=.1;o.material=m}});
    const holder=new THREE.Group();inner.position.sub(f.center);holder.add(inner);holder.scale.setScalar(f.k);holder.rotation.y=f.yaw;outer.add(holder)}
   else{const m=new THREE.Mesh(new THREE.ConeGeometry(1.4,8,6).rotateX(Math.PI/2),new THREE.MeshLambertMaterial({color:team?'#b8432f':'#5f9a54'}));outer.add(m)}
+  // эмблема команды на крыльях (арена мух задаёт view.emblema = {0: материал, 1: материал}; в v34 её нет)
+  // место — верх крыла: луч сверху вниз на ±3,1 м от оси, хорда ищется по z; не нашёл крыла — эмблемы нет
+  if(this.emblema?.[team]){if(this.emblemPos===undefined){outer.updateMatrixWorld(true);let best=null;
+    for(let z=-2.5;z<=2.5;z+=.25){const h=new THREE.Raycaster(new THREE.Vector3(3.1,20,z),new THREE.Vector3(0,-1,0)).intersectObject(outer,true)[0];if(h&&(!best||h.point.y>best.y))best={y:h.point.y,z}}
+    this.emblemPos=best?{y:best.y+.05,z:best.z}:null}
+   if(this.emblemPos){const g=this.emblemGeo||(this.emblemGeo=new THREE.PlaneGeometry(2.2,2.2).rotateX(-Math.PI/2));
+    for(const s of[-1,1]){const q=new THREE.Mesh(g,this.emblema[team]);q.position.set(s*3.1,this.emblemPos.y,this.emblemPos.z);q.renderOrder=2;outer.add(q)}}}
   return outer}
 
  // Сборка экземпляров GLB: один InstancedMesh на каждую часть модели — сотни зданий за десятки вызовов отрисовки.

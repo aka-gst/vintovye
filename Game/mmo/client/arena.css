@@ -10,6 +10,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1a12;color:#8dffb0;
 .fly .r{color:#ffd25a}.fly.zel{color:#a9f5bd}.fly.zel .s{color:#d2f7dc}#schet{margin:2px 0 4px;font-size:13px}#schet .krasn{color:#ff8a7a}#schet .zel{color:#8dffb0}.fly .s{grid-column:1/4;opacity:.85;color:#ffcfc7;letter-spacing:1px}
 .me{color:#fff}
 #card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;box-sizing:border-box;background:rgba(5,25,15,.88);border:1px solid rgba(141,255,176,.5);padding:18px 20px;text-align:center;font:600 14px/1.45 system-ui;color:#dff8e6;z-index:5}
+#maskot[hidden]{display:none}#maskot{display:block;margin:-6px auto 2px;width:96px;height:96px}@media (max-height:500px){#maskot{width:56px;height:56px;margin:-4px auto 0}}
 #card h1{margin:0 0 8px;font:900 26px ui-monospace,Menlo,monospace;color:#8dffb0}#card p{margin:0 0 10px}#card .goal{color:#ffd25a;font-weight:800}#card .keys{font:700 11px ui-monospace,Menlo,monospace;opacity:.8}
 #go{display:block;width:100%;min-height:52px;margin:6px 0 12px;border:0;border-radius:10px;background:#8dffb0;color:#06210f;font:900 20px ui-monospace,Menlo,monospace;cursor:pointer}
 #more,#smotret{color:#8dffb0;font:700 12px ui-monospace,Menlo,monospace;display:inline-block;padding:10px 6px}

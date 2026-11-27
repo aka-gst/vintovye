@@ -3,6 +3,7 @@
 import {Air3DView} from './modules/air3d-view.js?v=34m';
 import * as sait from './sait.mjs?v=1';
 import * as rez from './rezhisser.mjs?v=1';
+import * as maskot from './maskot.mjs?v=1';
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 const $=id=>document.getElementById(id);
 const DELAY=.11;// показываем мир на 110 мс в прошлом — между двумя снимками всегда есть интерполяция
@@ -11,7 +12,7 @@ const DELAY=.11;// показываем мир на 110 мс в прошлом �
 const mirror=new SIM.Air3D();mirror.start({seed:1,scale:1,control:'watch',timeLimit:1e12});mirror.running=false;mirror.ground=[];mirror.planes=[];
 for(let i=0;i<8;i++){const pl=mirror.makePlane(i,i<4?0:1,[0,-500,0],[1,0,0],'fighter',i);pl.alive=false;pl.crashed=true;pl.kind=i<4?'bot':'fly';mirror.planes.push(pl)}
 mirror.player=null;mirror.events=[];
-const view=new Air3DView($('stage'));view.show(true);
+const view=new Air3DView($('stage'));view.show(true);maskot.emblema(view);maskot.vKartochku($('maskot'));
 
 let followId=null,slot=null,snaps=[],clockT=null,lastWall=performance.now(),flyStats=[],roster=[];
 const applyRoster=r=>{roster=r;for(const x of r){const pl=mirror.planes[x.id];pl.kind=x.kind;pl.role=x.id===slot?'player':'fighter'}pickAce();drawBoard()};

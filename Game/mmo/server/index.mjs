@@ -7,6 +7,7 @@
 //  BASE/health
 import http from 'node:http';
 import {fileURLToPath} from 'node:url';
+import {existsSync} from 'node:fs';import {homedir} from 'node:os';
 import express from 'express';
 import {Server} from 'colyseus';
 import {WebSocketTransport} from '@colyseus/ws-transport';
@@ -23,6 +24,9 @@ for(const d of['modules','vendor','assets'])app.use('/'+d,express.static(here('.
 // «ЕЩЁ РЕЖИМЫ» (одиночная игра v34) — только локально: на сайте у неё нет своего счётчика и «НА САЙТ» (IGRA=0 в Dockerfile)
 const IGRA_VKL=process.env.IGRA!=='0',IGRA=new Set(['/','/index.html','/app.js','/core.js','/style.css','/renderer3d.js']);
 app.use('/igra',(q,r,next)=>{const p=q.path;if(IGRA_VKL&&(IGRA.has(p)||/^\/(modules|vendor|assets)\//.test(p)))return next();r.status(404).end()},express.static(here('../..')));
+// маскот Мухи локально (на сайте он у Мухи по /muha/art/): web/art проекта Муха только на чтение, только картинки
+const MUHA_WEB=process.env.MUHA_WEB??(existsSync(homedir()+'/dev/_games/muha/web/art')?homedir()+'/dev/_games/muha/web':'');
+if(MUHA_WEB)app.use('/muha-web/art',(q,r,next)=>/\.(png|jpg|webp)$/.test(q.path)?next():r.status(404).end(),express.static(MUHA_WEB+'/art'));
 app.get('/health',(q,r)=>r.json({ok:true,arena:'muhi'}));
 app.use('/',express.static(here('../client'),{etag:false,maxAge:0}));
 
