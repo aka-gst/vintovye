@@ -12,10 +12,14 @@ const DELAY=.11;// показываем мир на 110 мс в прошлом �
 const mirror=new SIM.Air3D();mirror.start({seed:1,scale:1,control:'watch',timeLimit:1e12});mirror.running=false;mirror.ground=[];mirror.planes=[];
 for(let i=0;i<8;i++){const pl=mirror.makePlane(i,i<4?0:1,[0,-500,0],[1,0,0],'fighter',i);pl.alive=false;pl.crashed=true;pl.kind=i<4?'bot':'fly';mirror.planes.push(pl)}
 mirror.player=null;mirror.events=[];
-const view=new Air3DView($('stage'));view.show(true);maskot.emblema(view);maskot.vKartochku($('maskot'));
+const view=new Air3DView($('stage'));view.show(true);
+// мухи — мухами (процедурная модель modules/muha-3d.js), люди — самолётами; ?vid=samolet — прежний вид для сравнения
+const VID_MUHI=new URLSearchParams(location.search).get('vid')!=='samolet';view.vidMuhi=id=>VID_MUHI&&mirror.planes[id]?.kind!=='human';maskot.emblema(view);maskot.vKartochku($('maskot'));
 
 let followId=null,slot=null,snaps=[],clockT=null,lastWall=performance.now(),flyStats=[],roster=[];
-const applyRoster=r=>{roster=r;for(const x of r){const pl=mirror.planes[x.id];pl.kind=x.kind;pl.role=x.id===slot?'player':'fighter'}pickAce();drawBoard()};
+// смена хозяина места (человек ↔ муха) — пересобрать сетку этого места
+function perestroit(id){const o=view.planeObjs?.get(id);if(!o)return;const m=view.makePlaneMesh(mirror.planes[id].team,id);view.dynamic.remove(o.mesh);view.dynamic.add(m);o.mesh=m}
+const applyRoster=r=>{roster=r;for(const x of r){const pl=mirror.planes[x.id];const byl=pl.kind;pl.kind=x.kind;if(byl!==x.kind)perestroit(x.id);pl.role=x.id===slot?'player':'fighter'}pickAce();drawBoard()};
 
 // ---------- сеть ----------
 const params=new URLSearchParams(location.search);

@@ -2,6 +2,7 @@
 // Только показывает состояние Air3D — правил боя здесь нет.
 import * as THREE from '../vendor/three/three.module.min.js';
 import {GLTFLoader} from '../vendor/three/addons/GLTFLoader.js';
+import {sdelatMuhu} from './muha-3d.js';
 
 const SIM=globalThis.VintovyeAir3D;
 const {terrainHeight,WORLD}=SIM;
@@ -80,7 +81,8 @@ export class Air3DView{
   // нос модели Quaternius SmallPlane смотрит по +Z после конвертации; размах — по X
   const span=Math.max(size.x,size.z),k=PLANE_SPAN/span;this.planeFit={k,center,yaw:Air3DView.PLANE_MODEL_YAW}}
 
- makePlaneMesh(team){const outer=new THREE.Group(),src=this.models.plane;
+ // вид мухи (арена задаёт view.vidMuhi = id => true для мест-мух): процедурная муха вместо самолёта
+ makePlaneMesh(team,id){if(this.vidMuhi?.(id))return sdelatMuhu(team);const outer=new THREE.Group(),src=this.models.plane;
   if(src&&this.planeFit){const inner=src.clone(true),f=this.planeFit;const body=team===0?new THREE.Color('#5f9a54'):new THREE.Color('#b8432f'),belly=team===0?new THREE.Color('#c9d7b4'):new THREE.Color('#e3c2a4');
    inner.traverse(o=>{if(o.isMesh){const n=(o.material.name||'').toLowerCase(),m=o.material.clone();if(n.includes('window'))m.color.set('#1d3b52');else if(n.includes('bottom'))m.color.copy(belly);else m.color.copy(body);m.roughness=.75;m.metalness=.1;o.material=m}});
    const holder=new THREE.Group();inner.position.sub(f.center);holder.add(inner);holder.scale.setScalar(f.k);holder.rotation.y=f.yaw;outer.add(holder)}
@@ -115,7 +117,7 @@ export class Air3DView{
  // ---------- бой ----------
  attach(sim){this.sim=sim;this.eventIndex=0;this.messages=[];this.hero=null;this.heroUntil=0;this.camPos=null;this.smoke.list=[];this.fire.list=[];
   for(const o of this.dynamic.children.slice())this.dynamic.remove(o);this.planeObjs.clear();this.groundObjs.clear();this.missileMeshes.clear();
-  for(const p of sim.planes){const m=this.makePlaneMesh(p.team);this.dynamic.add(m);this.planeObjs.set(p.id,{mesh:m,smokeT:0})}
+  for(const p of sim.planes){const m=this.makePlaneMesh(p.team,p.id);this.dynamic.add(m);this.planeObjs.set(p.id,{mesh:m,smokeT:0})}
   const scaleOf={aa:14,fuel:17,factory:21,depot:8};
   for(const g of sim.ground){const src=this.models[g.kind];let obj;if(src){obj=src.clone(true);obj.scale.setScalar(scaleOf[g.kind]);obj.traverse(o=>{if(o.isMesh)o.material=o.material.clone()})}else obj=new THREE.Mesh(new THREE.BoxGeometry(g.r*1.5,g.r,g.r*1.5),new THREE.MeshLambertMaterial({color:'#888'}));
    obj.position.set(g.x,g.y,g.z);obj.rotation.y=g.heading||0;
@@ -144,7 +146,7 @@ export class Air3DView{
   for(let k=0;k<10*s;k++){const v=[(Math.random()-.5)*40*s,Math.random()*25*s,(Math.random()-.5)*40*s];this.fire.add(p,v,.4+Math.random()*.5,8*s,4,[1,.6,.2],.9,2);this.smoke.add(p,v,2.5+Math.random()*2.5,12*s,45*s,[.22,.2,.19],.75,1.2,5)}}
 
  syncPlanes(sim,dt){for(const p of sim.planes){const o=this.planeObjs.get(p.id);if(!o)continue;const m=o.mesh;
-  if(p.crashed){m.visible=false;continue}m.visible=true;m.position.set(p.p[0],p.p[1],p.p[2]);m.quaternion.set(p.q[0],p.q[1],p.q[2],p.q[3]);
+  if(p.crashed){m.visible=false;continue}m.visible=true;m.position.set(p.p[0],p.p[1],p.p[2]);m.quaternion.set(p.q[0],p.q[1],p.q[2],p.q[3]);m.userData.mashet?.(this.clock);
   o.smokeT-=dt;const dmg=1-p.hp/p.maxHp;
   if((!p.alive||dmg>.45)&&o.smokeT<=0){o.smokeT=p.alive?.06:.03;this.smoke.add(p.p,null,p.alive?2.2:4,4,p.alive?14:26,p.alive?[.35,.35,.36]:[.12,.11,.1],p.alive?.55:.85,0,3);if(!p.alive)this.fire.add(p.p,null,.25,7,3,[1,.55,.2],1)}
   // срыв вихрей с законцовок крыльев на резком развороте — как в Ace Combat

@@ -28,6 +28,8 @@ app.use('/igra',(q,r,next)=>{const p=q.path;if(IGRA_VKL&&(IGRA.has(p)||/^\/(modu
 const MUHA_WEB=process.env.MUHA_WEB??(existsSync(homedir()+'/dev/_games/muha/web/art')?homedir()+'/dev/_games/muha/web':'');
 if(MUHA_WEB)app.use('/muha-web/art',(q,r,next)=>/\.(png|jpg|webp)$/.test(q.path)?next():r.status(404).end(),express.static(MUHA_WEB+'/art'));
 app.get('/health',(q,r)=>r.json({ok:true,arena:'muhi'}));
+// стенд моделей — инструмент приёмки, на сайте (IGRA=0) закрыт
+app.get('/stend.html',(q,r,next)=>IGRA_VKL?next():r.status(404).end());
 app.use('/',express.static(here('../client'),{etag:false,maxAge:0}));
 
 const server=http.createServer();
