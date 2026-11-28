@@ -30,24 +30,34 @@ let room=null;
 // вход — зрителем: за карточкой уже идёт живой бой; «В БОЙ» сажает в самолёт без переподключения
 const watchOnly=params.has('watch');
 // обработчики комнаты; обрыв без нашего ухода — автопереподключение (1→2→4→8 с, без перезагрузки страницы)
-let token=null,bylPilot=false,perepodkl=false;
-function navesit(r){room=r;token=r.reconnectionToken;
+let token=null,bylPilot=false,perepodkl=false,posled=0;
+function navesit(r){room=r;token=r.reconnectionToken;posled=performance.now();
   r.onMessage('hello',m=>{slot=m.slot;mirror.player=slot==null?null:mirror.planes[slot];$('help').hidden=slot==null||isTouch;$('touch').hidden=slot==null||!isTouch;$('me').hidden=slot==null;if(slot!=null){$('card').hidden=true;document.body.classList.remove('card-open')}applyRoster(m.roster)});
   r.onMessage('full',()=>{$('go').textContent='МЕСТ НЕТ — СМОТРИ';$('go').disabled=true});
   r.onMessage('roster',applyRoster);
-  r.onMessage('s',onSnap);
+  r.onMessage('s',m=>{posled=performance.now();onSnap(m)});
   r.onLeave(code=>{if(room!==r)return;room=null;bylPilot=slot!=null;if(code===4000)return;perepodkluchit()})}
+// полуоткрытая связь: сокет «открыт», но снимков (20 в секунду) нет 3 с — считаем оборванным, не ждём браузер
+setInterval(()=>{const r=room;if(!r||performance.now()-posled<3000)return;room=null;bylPilot=slot!=null;
+ try{r.connection.transport.ws.close()}catch{}perepodkluchit()},500);
+function sRokom(pr,pozdno=()=>{}){return new Promise((ok,ne)=>{let vyshlo=false;const t=setTimeout(()=>{vyshlo=true;ne(new Error('долго'))},4000);
+ pr.then(r=>{clearTimeout(t);if(!vyshlo)return ok(r);if(room)try{r.connection.close()}catch{}else{pozdno(r);navesit(r);$('net').textContent='в сети'}},e=>{clearTimeout(t);if(!vyshlo)ne(e)})})}
+// сеть вернулась или вкладку снова открыли — пробуем сразу, не досиживая паузу 1→2→4→8 с
+let budilnik=null;addEventListener('online',()=>budilnik?.());document.addEventListener('visibilitychange',()=>{if(!document.hidden)budilnik?.()});
 async function perepodkluchit(){if(perepodkl)return;perepodkl=true;$('net').textContent='переподключаюсь…';
- for(let i=0;!room;i++){await new Promise(z=>setTimeout(z,1000*Math.min(8,2**i)));
+ for(let i=0;!room;i++){await new Promise(z=>{budilnik=z;setTimeout(z,1000*Math.min(8,2**i))});budilnik=null;
   // сначала — в своё место (сервер держит его 60 с), иначе — зрителем и снова в бой, если был пилотом
-  try{navesit(await client.reconnect(token))}catch{try{const r=await client.joinOrCreate('arena',{watch:true});slot=null;mirror.player=null;navesit(r);if(bylPilot)r.send('pilot',{name:params.get('name')||''})}catch{}}}
+  // запрос может повиснуть на мёртвом соединении — у каждой попытки свой срок; опоздавший успех тоже засчитывается
+  try{navesit(await sRokom(client.reconnect(token)))}catch{try{const r=await sRokom(client.joinOrCreate('arena',{watch:true,vernut:token?.split(':')[1]||''}),z=>{slot=null;mirror.player=null});if(room!==r){slot=null;mirror.player=null;navesit(r)}if(bylPilot)r.send('pilot',{name:params.get('name')||''})}catch{}}}
  perepodkl=false;$('net').textContent=watchOnly?'в сети · зритель':'в сети';window.__arena.perepodklyucheniy=(window.__arena.perepodklyucheniy||0)+1}
 async function connect(){try{navesit(await client.joinOrCreate('arena',{name:params.get('name')||'',watch:true}));
   $('net').textContent=watchOnly?'в сети · зритель':'в сети';if(watchOnly)sait.zritel();if(!watchOnly){$('card').hidden=false;document.body.classList.add('card-open');sait.kartochka()}}
  catch(e){$('net').textContent='сервер недоступен — повторяю…';perepodkluchit()}}
 connect();
 // «ЕЩЁ РЕЖИМЫ» — только локально (на сайте у одиночной игры нет своей обвязки)
+// и только если одиночная игра открыта (при IGRA=0 сервер её не отдаёт — ссылка вела бы на 404)
 if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))$('more').remove();
+else fetch('igra/index.html',{method:'HEAD'}).then(r=>{if(!r.ok)$('more')?.remove()},()=>$('more')?.remove());
 $('go').addEventListener('click',()=>{sait.vBoy();if(room)room.send('pilot',{name:params.get('name')||''})});
 sait.knopkaNaSait($('toSite'),()=>slot!=null);
 const ctxS=()=>({slot,me:mirror.player,t:mirror.t,rankOf:id=>flyStats[id]?.rank||'МУХА',hero:rez.geroy(),vKadre,dist:p=>{const m=mirror.player;return m?Math.hypot(p[0]-m.p[0],p[1]-m.p[1],p[2]-m.p[2]):1e9}});
@@ -146,4 +156,4 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  const dead=me&&!me.alive&&me.crashed;$('dead').hidden=!dead;if(dead)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__arena={rez:rez.sostoyanie,vKadre,mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},keys,touch};
+window.__arena={rez:rez.sostoyanie,vKadre,mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},get roster(){return roster},get posled(){return posled},keys,touch};
