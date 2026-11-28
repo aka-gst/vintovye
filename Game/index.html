@@ -7,6 +7,9 @@
 <link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
+<!-- Телефон: раскладка v34 — для компьютера (правая панель 315–390 px). Честный экран вместо обрезанного интерфейса (решение 28.11). -->
+<div id="telefonEkran" role="dialog" aria-label="Одиночная игра — для компьютера"><div><b>ВИНТОВЫЕ</b><p>Одиночная игра — для компьютера: здесь панель настроек мозгов и боя, на телефоне она не помещается.</p><p>На телефоне играй в <strong>Арену мух</strong> — воздушный бой с мухами-пилотами.</p><a id="vArenu" href="https://aka-gst.ru/muha/arena/">▶ В АРЕНУ МУХ</a></div></div>
+<script>/* из сервера арены (/igra/) — в свою арену, в сборке для Mac — на сайт */if(location.pathname.includes('/igra/'))document.getElementById('vArenu').href='../'</script>
 <main class="shell">
   <section class="workspace">
     <section class="arena-card" id="arenaCard">

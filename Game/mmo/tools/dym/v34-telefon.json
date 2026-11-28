@@ -1,0 +1,25 @@
+{
+ "imya": "Винтовые v34 — телефон: честный экран со ссылкой в Арену мух",
+ "url": "http://127.0.0.1:18795/igra/index.html",
+ "knopka": [
+  "#vArenu",
+  "#go"
+ ],
+ "zhdatZagruzku": 5000,
+ "zhdatPosleKnopki": 5000,
+ "vvod": {
+  "derzhat": [
+   "KeyW"
+  ],
+  "povorot": [
+   "KeyA",
+   "KeyD"
+  ],
+  "period": 1500
+ },
+ "terpet": [
+  "pulse/script.js"
+ ],
+ "_terpet": "локально счётчика /pulse нет (на сайте есть) — только эта строка",
+ "_zachem": "на телефоне v34 закрыта экраном; путь человека: «В АРЕНУ МУХ» (из /igra/ — в ../, арену) → «В БОЙ»"
+}

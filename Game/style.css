@@ -274,3 +274,6 @@ body[data-game-mode="arena3d"] .kill-score{top:54px!important;background:rgba(8,
 .air3d-hud{pointer-events:none;z-index:3}
 .arena-stage[data-mode="arena3d"] .play-hint>span:not(#climbHint){display:none}
 .arena-stage[data-mode="arena3d"] .play-hint{bottom:8px;max-width:72%}
+/* телефон (узко или боком): v34 — для компьютера; экран со ссылкой в Арену мух */
+#telefonEkran{display:none}
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){#telefonEkran{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#071116}#telefonEkran>div{max-width:420px;text-align:center;color:#d8e8eb;font:15px/1.45 system-ui}#telefonEkran b{display:block;font:950 30px/1 system-ui;letter-spacing:-.05em;color:#fff5d7;margin-bottom:12px}#telefonEkran p{margin:0 0 10px}#telefonEkran strong{color:#8dffb0}#telefonEkran a{display:block;margin-top:14px;min-height:48px;padding:14px;border:1px solid #74eaff;background:#0c2229;color:#e7f8fa;font:900 15px ui-monospace,monospace;text-decoration:none}.shell{visibility:hidden}}
