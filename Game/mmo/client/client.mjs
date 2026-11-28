@@ -31,18 +31,20 @@ let room=null;
 const watchOnly=params.has('watch');
 // обработчики комнаты; обрыв без нашего ухода — автопереподключение (1→2→4→8 с, без перезагрузки страницы)
 let token=null,bylPilot=false,perepodkl=false,posled=0;
-function navesit(r){room=r;token=r.reconnectionToken;posled=performance.now();
-  r.onMessage('hello',m=>{slot=m.slot;mirror.player=slot==null?null:mirror.planes[slot];$('help').hidden=slot==null||isTouch;$('touch').hidden=slot==null||!isTouch;$('me').hidden=slot==null;if(slot!=null){$('card').hidden=true;document.body.classList.remove('card-open')}applyRoster(m.roster)});
-  r.onMessage('full',()=>{$('go').textContent='МЕСТ НЕТ — СМОТРИ';$('go').disabled=true});
+function navesit(r){room=r;token=r.reconnectionToken;posled=performance.now();tishina=0;
+  r.onMessage('hello',m=>{slot=m.slot;if(slot!=null)bylPilot=false;mirror.player=slot==null?null:mirror.planes[slot];$('help').hidden=slot==null||isTouch;$('touch').hidden=slot==null||!isTouch;$('me').hidden=slot==null;if(slot!=null){$('card').hidden=true;document.body.classList.remove('card-open')}applyRoster(m.roster)});
+  r.onMessage('full',()=>{bylPilot=false;$('go').textContent='МЕСТ НЕТ — СМОТРИ';$('go').disabled=true});
   r.onMessage('roster',applyRoster);
-  r.onMessage('s',m=>{posled=performance.now();onSnap(m)});
+  r.onMessage('s',m=>{posled=performance.now();tishina=0;onSnap(m)});
   r.onLeave(code=>{if(room!==r)return;room=null;bylPilot=bylPilot||slot!=null;if(code===4000)return;perepodkluchit()})}
 // полуоткрытая связь: сокет «открыт», но снимков (20 в секунду) нет 3 с — считаем оборванным, не ждём браузер
 // Если опоздал сам тик сторожа — стоял главный поток (медленный телефон, компиляция шейдеров, фоновая вкладка), а не сеть:
 // снимки лежат в очереди, отсчёт начинаем заново (иначе при 1 к/с сторож рвал живую связь и терял нажатие «В БОЙ»)
-let tikSt=performance.now();
-setInterval(()=>{const t=performance.now(),stoyal=t-tikSt>1500;tikSt=t;if(stoyal){posled=t;return}
- const r=room;if(!r||t-posled<3000)return;room=null;bylPilot=bylPilot||slot!=null;
+// Тишина копится отдельным счётчиком: за тик — не больше 1 с (тик опоздал — стоял поток, а не сеть), снимок обнуляет.
+// Так сторож и не рвёт живую связь на медленном кадре, и не слепнет, если поток стоит часто (кадры по 1,7 с — Fable 28.11).
+let tikSt=performance.now(),tishina=0;
+setInterval(()=>{const t=performance.now();tishina+=Math.min(1000,t-tikSt);tikSt=t;
+ const r=room;if(!r||tishina<3000)return;room=null;bylPilot=bylPilot||slot!=null;
  try{r.connection.transport.ws.close()}catch{}perepodkluchit()},500);
 // матчмейкер — отдельным веб-сокетом BASE/vkhod (у браузера это всегда новое TCP), не HTTP: за Caddy HTTP-запросы идут
 // в одну сессию HTTP/2, и молча умершая сессия держала переподключение ~18 с. Срок 3 с, на медленной сети растёт с попыткой.
@@ -77,8 +79,8 @@ connect();
 // и только если одиночная игра открыта (при IGRA=0 сервер её не отдаёт — ссылка вела бы на 404)
 if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))$('more').remove();
 else fetch('igra/index.html',{method:'HEAD'}).then(r=>{if(!r.ok)$('more')?.remove()},()=>$('more')?.remove());
-// без комнаты (идёт переподключение) нажатие не теряется: «был пилотом» — и после входа уйдёт pilot
-$('go').addEventListener('click',()=>{sait.vBoy();if(room)room.send('pilot',{name:params.get('name')||''});else bylPilot=true});
+// намерение «в бой» помнится до ответа сервера (hello с местом или full): ушло в мёртвый сокет — уйдёт снова после переподключения
+$('go').addEventListener('click',()=>{sait.vBoy();bylPilot=true;if(room)room.send('pilot',{name:params.get('name')||''})});
 sait.knopkaNaSait($('toSite'),()=>slot!=null);
 const ctxS=()=>({slot,me:mirror.player,t:mirror.t,rankOf:id=>flyStats[id]?.rank||'МУХА',hero:rez.geroy(),vKadre,dist:p=>{const m=mirror.player;return m?Math.hypot(p[0]-m.p[0],p[1]-m.p[1],p[2]-m.p[2]):1e9}});
 
