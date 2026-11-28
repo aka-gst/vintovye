@@ -36,9 +36,13 @@ function navesit(r){room=r;token=r.reconnectionToken;posled=performance.now();
   r.onMessage('full',()=>{$('go').textContent='МЕСТ НЕТ — СМОТРИ';$('go').disabled=true});
   r.onMessage('roster',applyRoster);
   r.onMessage('s',m=>{posled=performance.now();onSnap(m)});
-  r.onLeave(code=>{if(room!==r)return;room=null;bylPilot=slot!=null;if(code===4000)return;perepodkluchit()})}
+  r.onLeave(code=>{if(room!==r)return;room=null;bylPilot=bylPilot||slot!=null;if(code===4000)return;perepodkluchit()})}
 // полуоткрытая связь: сокет «открыт», но снимков (20 в секунду) нет 3 с — считаем оборванным, не ждём браузер
-setInterval(()=>{const r=room;if(!r||performance.now()-posled<3000)return;room=null;bylPilot=slot!=null;
+// Если опоздал сам тик сторожа — стоял главный поток (медленный телефон, компиляция шейдеров, фоновая вкладка), а не сеть:
+// снимки лежат в очереди, отсчёт начинаем заново (иначе при 1 к/с сторож рвал живую связь и терял нажатие «В БОЙ»)
+let tikSt=performance.now();
+setInterval(()=>{const t=performance.now(),stoyal=t-tikSt>1500;tikSt=t;if(stoyal){posled=t;return}
+ const r=room;if(!r||t-posled<3000)return;room=null;bylPilot=bylPilot||slot!=null;
  try{r.connection.transport.ws.close()}catch{}perepodkluchit()},500);
 // матчмейкер — отдельным веб-сокетом BASE/vkhod (у браузера это всегда новое TCP), не HTTP: за Caddy HTTP-запросы идут
 // в одну сессию HTTP/2, и молча умершая сессия держала переподключение ~18 с. Срок 3 с, на медленной сети растёт с попыткой.
@@ -58,8 +62,10 @@ let budilnik=null;addEventListener('online',()=>budilnik?.());document.addEventL
 async function perepodkluchit(){if(perepodkl)return;perepodkl=true;$('net').textContent='переподключаюсь…';
  for(let i=0;!room;i++){await new Promise(z=>{budilnik=z;setTimeout(z,1000*Math.min(8,2**i))});budilnik=null;if(room)break;srok=i;
   // сначала — в своё место (сервер держит его 60 с), иначе — зрителем и снова в бой, если был пилотом
-  try{navesit(await sRokom(client.reconnect(token)))}catch{try{const r=await sRokom(client.joinOrCreate('arena',{watch:true,vernut:token?.split(':')[1]||''}));slot=null;mirror.player=null;navesit(r);if(bylPilot)r.send('pilot',{name:params.get('name')||''})}catch{}}}
- perepodkl=false;srok=0;$('net').textContent=watchOnly?'в сети · зритель':'в сети';pokazatVkhod();window.__arena.perepodklyucheniy=(window.__arena.perepodklyucheniy||0)+1}
+  try{navesit(await sRokom(client.reconnect(token)))}catch{try{const r=await sRokom(client.joinOrCreate('arena',{watch:true,vernut:token?.split(':')[1]||''}));slot=null;mirror.player=null;navesit(r)}catch{}}}
+ perepodkl=false;srok=0;
+ // был пилотом или нажал «В БОЙ» без комнаты — в бой (сервер не даст второго места: уже пилот — pilot молча пропустит)
+ if(bylPilot)room.send('pilot',{name:params.get('name')||''});bylPilot=false;$('net').textContent=watchOnly?'в сети · зритель':'в сети';pokazatVkhod();window.__arena.perepodklyucheniy=(window.__arena.perepodklyucheniy||0)+1}
 // карточка «В БОЙ» (или режим зрителя) — после первого входа, даже если он удался только переподключением
 let vkhodPokazan=false;function pokazatVkhod(){if(vkhodPokazan)return;vkhodPokazan=true;
  if(watchOnly)sait.zritel();else if(slot==null){$('card').hidden=false;document.body.classList.add('card-open');sait.kartochka()}}
@@ -71,7 +77,8 @@ connect();
 // и только если одиночная игра открыта (при IGRA=0 сервер её не отдаёт — ссылка вела бы на 404)
 if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))$('more').remove();
 else fetch('igra/index.html',{method:'HEAD'}).then(r=>{if(!r.ok)$('more')?.remove()},()=>$('more')?.remove());
-$('go').addEventListener('click',()=>{sait.vBoy();if(room)room.send('pilot',{name:params.get('name')||''})});
+// без комнаты (идёт переподключение) нажатие не теряется: «был пилотом» — и после входа уйдёт pilot
+$('go').addEventListener('click',()=>{sait.vBoy();if(room)room.send('pilot',{name:params.get('name')||''});else bylPilot=true});
 sait.knopkaNaSait($('toSite'),()=>slot!=null);
 const ctxS=()=>({slot,me:mirror.player,t:mirror.t,rankOf:id=>flyStats[id]?.rank||'МУХА',hero:rez.geroy(),vKadre,dist:p=>{const m=mirror.player;return m?Math.hypot(p[0]-m.p[0],p[1]-m.p[1],p[2]-m.p[2]):1e9}});
 

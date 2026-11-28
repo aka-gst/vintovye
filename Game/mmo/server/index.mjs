@@ -27,7 +27,8 @@ for(const d of['modules','vendor','assets'])app.use('/'+d,express.static(here('.
 const IGRA_VKL=process.env.IGRA!=='0',IGRA=new Set(['/','/index.html','/app.js','/core.js','/style.css','/renderer3d.js']);
 app.use('/igra',(q,r,next)=>{const p=q.path;if(IGRA_VKL&&(IGRA.has(p)||/^\/(modules|vendor|assets)\//.test(p)))return next();r.status(404).end()},express.static(here('../..')));
 // маскот Мухи локально (на сайте он у Мухи по /muha/art/): web/art проекта Муха только на чтение, только картинки
-const MUHA_WEB=process.env.MUHA_WEB??(existsSync(homedir()+'/dev/_games/muha/web/art')?homedir()+'/dev/_games/muha/web':'');
+// Муха переехала в ___START + Game/ (28.11): сначала новый путь, потом старый
+const MUHA_WEB=process.env.MUHA_WEB??(['/dev/_games/muha/Game/web','/dev/_games/muha/web'].map(p=>homedir()+p).find(p=>existsSync(p+'/art'))||'');
 if(MUHA_WEB)app.use('/muha-web/art',(q,r,next)=>/\.(png|jpg|webp)$/.test(q.path)?next():r.status(404).end(),express.static(MUHA_WEB+'/art'));
 app.get('/health',(q,r)=>r.json({ok:true,arena:'muhi'}));
 // стенд моделей — инструмент приёмки, на сайте (IGRA=0) закрыт
