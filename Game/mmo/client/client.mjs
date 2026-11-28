@@ -40,27 +40,31 @@ function navesit(r){room=r;token=r.reconnectionToken;posled=performance.now();
 // полуоткрытая связь: сокет «открыт», но снимков (20 в секунду) нет 3 с — считаем оборванным, не ждём браузер
 setInterval(()=>{const r=room;if(!r||performance.now()-posled<3000)return;room=null;bylPilot=slot!=null;
  try{r.connection.transport.ws.close()}catch{}perepodkluchit()},500);
-// запросы матчмейкера — с отменой: брошенный, но не отменённый запрос держит соединение браузера и забивает его пул
-client.http.request=(method,path,o={})=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),3000);
- return fetch(client.getHttpEndpoint(path),{method:method==='del'?'DELETE':method.toUpperCase(),headers:o.headers,body:o.body,signal:ac.signal,credentials:'include',cache:'no-store'})
-  .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.statusText||'ошибка '+r.status);return {data:d}}).finally(()=>clearTimeout(t))};
-// у каждой попытки срок 4 с; опоздавший успех НЕ принимается (иначе два места) — закрывается без согласия, сервер держит место,
+// матчмейкер — отдельным веб-сокетом BASE/vkhod (у браузера это всегда новое TCP), не HTTP: за Caddy HTTP-запросы идут
+// в одну сессию HTTP/2, и молча умершая сессия держала переподключение ~18 с. Срок 3 с, на медленной сети растёт с попыткой.
+let srok=0;// номер попытки: сроки растут, иначе при постоянной задержке сети каждая попытка опаздывает и вход не удаётся никогда
+const WS_BASE=`${location.protocol==='https:'?'wss':'ws'}://${location.host}${BASE_PATH}`;
+client.http.request=(method,path,o={})=>new Promise((ok,ne)=>{let ws;try{ws=new WebSocket(WS_BASE+'/vkhod')}catch(e){return ne(e)}
+ const t=setTimeout(()=>{ne(new Error('вход: долго'));try{ws.close()}catch{}},3000+1500*Math.min(srok,4));
+ ws.onopen=()=>ws.send(JSON.stringify({path,body:o.body?JSON.parse(o.body):{}}));
+ ws.onmessage=e=>{clearTimeout(t);let d;try{d=JSON.parse(e.data)}catch(x){return ne(x)}try{ws.close()}catch{}d.error?ne(new Error(d.error)):ok({data:d})};
+ ws.onerror=()=>{clearTimeout(t);ne(new Error('вход: нет связи'))};ws.onclose=()=>{clearTimeout(t);ne(new Error('вход: закрыт'))}});
+// у каждой попытки срок 4 с (растёт с попыткой до 12 с); опоздавший успех НЕ принимается (иначе два места) — закрывается без согласия, сервер держит место,
 // а его токен запоминается для следующей попытки, если своего соединения ещё нет
-function sRokom(pr){return new Promise((ok,ne)=>{let vyshlo=false;const t=setTimeout(()=>{vyshlo=true;ne(new Error('долго'))},4000);
+function sRokom(pr){return new Promise((ok,ne)=>{let vyshlo=false;const t=setTimeout(()=>{vyshlo=true;ne(new Error('долго'))},4000+2000*Math.min(srok,4));
  pr.then(r=>{clearTimeout(t);if(!vyshlo)return ok(r);if(!room)token=r.reconnectionToken;try{r.connection.close()}catch{}},e=>{clearTimeout(t);if(!vyshlo)ne(e)})})}
 // сеть вернулась или вкладку снова открыли — пробуем сразу, не досиживая паузу 1→2→4→8 с
 let budilnik=null;addEventListener('online',()=>budilnik?.());document.addEventListener('visibilitychange',()=>{if(!document.hidden)budilnik?.()});
-// промывка пула: 6 параллельных коротких запросов разбирают все простаивающие соединения браузера с хостом;
-// мёртвые (умерший NAT, смена маршрута) отменяются через 1,5 с и закрываются — reconnect идёт уже по живому
-const promyt=()=>Promise.all(Array.from({length:6},(_,i)=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),1500);
- return fetch(`health?p=${Date.now()}-${i}`,{cache:'no-store',signal:ac.signal}).then(r=>r.text()).catch(()=>{}).finally(()=>clearTimeout(t))}));
-async function perepodkluchit(){if(perepodkl)return;perepodkl=true;$('net').textContent='переподключаюсь…';const prom=promyt();
- for(let i=0;!room;i++){await Promise.all([new Promise(z=>{budilnik=z;setTimeout(z,1000*Math.min(8,2**i))}),i?0:prom]);budilnik=null;if(room)break;
+async function perepodkluchit(){if(perepodkl)return;perepodkl=true;$('net').textContent='переподключаюсь…';
+ for(let i=0;!room;i++){await new Promise(z=>{budilnik=z;setTimeout(z,1000*Math.min(8,2**i))});budilnik=null;if(room)break;srok=i;
   // сначала — в своё место (сервер держит его 60 с), иначе — зрителем и снова в бой, если был пилотом
   try{navesit(await sRokom(client.reconnect(token)))}catch{try{const r=await sRokom(client.joinOrCreate('arena',{watch:true,vernut:token?.split(':')[1]||''}));slot=null;mirror.player=null;navesit(r);if(bylPilot)r.send('pilot',{name:params.get('name')||''})}catch{}}}
- perepodkl=false;$('net').textContent=watchOnly?'в сети · зритель':'в сети';window.__arena.perepodklyucheniy=(window.__arena.perepodklyucheniy||0)+1}
+ perepodkl=false;srok=0;$('net').textContent=watchOnly?'в сети · зритель':'в сети';pokazatVkhod();window.__arena.perepodklyucheniy=(window.__arena.perepodklyucheniy||0)+1}
+// карточка «В БОЙ» (или режим зрителя) — после первого входа, даже если он удался только переподключением
+let vkhodPokazan=false;function pokazatVkhod(){if(vkhodPokazan)return;vkhodPokazan=true;
+ if(watchOnly)sait.zritel();else if(slot==null){$('card').hidden=false;document.body.classList.add('card-open');sait.kartochka()}}
 async function connect(){try{navesit(await client.joinOrCreate('arena',{name:params.get('name')||'',watch:true}));
-  $('net').textContent=watchOnly?'в сети · зритель':'в сети';if(watchOnly)sait.zritel();if(!watchOnly){$('card').hidden=false;document.body.classList.add('card-open');sait.kartochka()}}
+  $('net').textContent=watchOnly?'в сети · зритель':'в сети';pokazatVkhod()}
  catch(e){$('net').textContent='сервер недоступен — повторяю…';perepodkluchit()}}
 connect();
 // «ЕЩЁ РЕЖИМЫ» — только локально (на сайте у одиночной игры нет своей обвязки)

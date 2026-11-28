@@ -52,7 +52,7 @@ export class ArenaRoom extends Room{
  perekhvat(client,vz){if(typeof vz!=='string'||!vz)return false;let sid=null,pl=null;
   for(const [s,p] of this.byClient)if(s!==client.sessionId&&p.tokeny?.has(vz)){sid=s;pl=p;break}
   if(!pl)return false;const old=this.clients.find(c=>c!==client&&c.sessionId===sid),zhdyot=Object.values(this._reconnections||{}).find(z=>z[0]===sid);
-  this.byClient.delete(sid);this.byClient.set(client.sessionId,pl);pl.input={};pl.tokeny=new Set([client.reconnectionToken]);
+  this.byClient.delete(sid);this.byClient.set(client.sessionId,pl);pl.input={};pl.tokeny.add(client.reconnectionToken);// копятся: клиент мог уйти со старым, пока узнавал новый
   if(old){try{old.leave(4001)}catch{}}if(zhdyot)zhdyot[1].reject(new Error('место забрано новым соединением'));
   client.send('hello',{slot:pl.id,roster:this.roster()});console.log(`↻ ${pl.id}: место забрано новым соединением`);return true}
  onDispose(){clearInterval(this.saveTimer);this.save();KOMNATY.delete(this)}
