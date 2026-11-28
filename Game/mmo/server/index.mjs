@@ -51,6 +51,7 @@ for(const ev of['request','upgrade']){server.removeListener(ev,strip);server.pre
 // Ответ — тот же JSON, что у POST matchmake/<метод>/<комната>; дальше клиент сам садится в комнату (consumeSeatReservation).
 const vkhod=new WebSocketServer({noServer:true,maxPayload:8192});
 vkhod.on('connection',(ws,req)=>{const t=setTimeout(()=>ws.terminate(),10000);
+ ws.on('error',()=>{clearTimeout(t);ws.terminate()});// длиннее 8 КБ, битый кадр, RST: без слушателя error — необработанное исключение и падение сервера
  ws.once('message',async raw=>{let otv;try{const {path,body}=JSON.parse(raw),m=/^matchmake\/(\w+)\/([^/?]+)$/.exec(String(path));
    if(!m)throw Object.assign(new Error('нет такого входа'),{code:4210});
    otv=await matchMaker.controller.invokeMethod(m[1],decodeURIComponent(m[2]),body&&typeof body==='object'?body:{},{token:undefined,headers:req.headers,ip:req.headers['x-real-ip']??req.headers['x-forwarded-for']??req.socket.remoteAddress,req})}
