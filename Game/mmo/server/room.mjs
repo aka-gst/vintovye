@@ -36,7 +36,7 @@ export class ArenaRoom extends Room{
   this.onMessage('pilot',(client,m)=>{if(this.byClient.has(client.sessionId))return;this.seat(client,m?.name)});
   this.saveTimer=setInterval(()=>this.save(),30000);KOMNATY.add(this)}
  seat(client,raw){const name=String(raw||'').replace(/[^\p{L}\p{N} -]/gu,'').slice(0,12).toUpperCase()||`ПИЛОТ-${this.byClient.size+1}`;
-  const pl=this.sim.join(name);if(!pl){client.send('full',{});return false}this.byClient.set(client.sessionId,pl);
+  const pl=this.sim.join(name);if(!pl){client.send('full',{});return false}this.byClient.set(client.sessionId,pl);pl.tokeny=new Set([client.reconnectionToken]);
   client.send('hello',{slot:pl.id,roster:this.roster()});this.broadcast('roster',this.roster());console.log(`+ ${name} в месте ${pl.id}`);return true}
  onJoin(client,opts){const name=String(opts?.name||'').replace(/[^\p{L}\p{N} -]/gu,'').slice(0,12).toUpperCase()||`ПИЛОТ-${this.byClient.size+1}`;
   if(this.perekhvat(client,opts?.vernut))return;
@@ -44,14 +44,16 @@ export class ArenaRoom extends Room{
   if(!this.seat(client,name))throw new Error('мест пилотов нет — откройте адрес с ?watch=1, чтобы смотреть')}
  // обрыв без согласия (вкладка в фоне, экран заблокирован, сеть моргнула): место пилота держится 60 с, самолёт летит прямо
  async onLeave(client,consented){const pl=this.byClient.get(client.sessionId);if(!pl)return;
-  if(!consented){pl.input={};try{await this.allowReconnection(client,60);console.log(`~ ${pl.id} вернулся`);return}catch{}}
+  if(!consented){pl.input={};try{const nov=await this.allowReconnection(client,60);pl.tokeny?.add(nov.reconnectionToken);console.log(`~ ${pl.id} вернулся`);return}catch{}}
   if(this.byClient.get(client.sessionId)===pl){this.sim.leave(pl);this.byClient.delete(client.sessionId);this.broadcast('roster',this.roster());console.log(`- ${pl.id}`)}}
  // полуоткрытая связь (сменилась сеть, проснулся ноутбук): старый сокет сервер ещё считает живым (пинг 10 с × 6), reconnect по токену
  // ему не положен — клиент входит заново с прежним токеном (секрет знает только он) и забирает своё место сразу
- perekhvat(client,vz){if(typeof vz!=='string'||!vz)return false;
-  const old=[...this.clients].find(c=>c!==client&&c.reconnectionToken===vz),zhdyot=this._reconnections?.[vz],sid=old?.sessionId??zhdyot?.[0],pl=sid&&this.byClient.get(sid);
-  if(!pl)return false;this.byClient.delete(sid);this.byClient.set(client.sessionId,pl);pl.input={};
-  if(old){try{old.leave(4001)}catch{}}else zhdyot[1].reject(new Error('место забрано новым соединением'));
+ // место узнаётся по любому токену владельца (токен меняется при каждом reconnect — клиент мог не успеть узнать новый)
+ perekhvat(client,vz){if(typeof vz!=='string'||!vz)return false;let sid=null,pl=null;
+  for(const [s,p] of this.byClient)if(s!==client.sessionId&&p.tokeny?.has(vz)){sid=s;pl=p;break}
+  if(!pl)return false;const old=this.clients.find(c=>c!==client&&c.sessionId===sid),zhdyot=Object.values(this._reconnections||{}).find(z=>z[0]===sid);
+  this.byClient.delete(sid);this.byClient.set(client.sessionId,pl);pl.input={};pl.tokeny=new Set([client.reconnectionToken]);
+  if(old){try{old.leave(4001)}catch{}}if(zhdyot)zhdyot[1].reject(new Error('место забрано новым соединением'));
   client.send('hello',{slot:pl.id,roster:this.roster()});console.log(`↻ ${pl.id}: место забрано новым соединением`);return true}
  onDispose(){clearInterval(this.saveTimer);this.save();KOMNATY.delete(this)}
  roster(){return this.sim.planes.map(p=>({id:p.id,team:p.team,kind:p.kind,callsign:p.callsign}))}

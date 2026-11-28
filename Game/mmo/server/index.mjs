@@ -36,14 +36,16 @@ const server=http.createServer();
 // срезать BASE до всех обработчиков (express, матчмейкер Colyseus, WebSocket)
 // BASE без слэша — 301 на слэш (иначе относительные пути страницы уходят мимо); остальное — срезать префикс
 const strip=req=>{if(!BASE)return;const q=req.url.indexOf('?'),path=q<0?req.url:req.url.slice(0,q);if(path===BASE){req.bezSlesha=q<0?'':req.url.slice(q);req.url='/';return}if(req.url===BASE)req.url='/';else if(req.url.startsWith(BASE+'/')||req.url.startsWith(BASE+'?'))req.url=req.url.slice(BASE.length)||'/'};
-server.prependListener('request',strip);server.prependListener('upgrade',strip);
+// без keep-alive: простаивающее соединение браузера с умершим путём (NAT, смена маршрута) иначе съедает запросы переподключения
+const bezKeepAlive=(q,r)=>{r.shouldKeepAlive=false};
+server.prependListener('request',bezKeepAlive);server.prependListener('request',strip);server.prependListener('upgrade',strip);
 server.on('request',app);
 // пинг раз в 10 с, 6 пропусков — ~60–70 с на подвисшую вкладку (было 3 с × 2: молчание 8 с уже обрывало связь)
 const game=new Server({transport:new WebSocketTransport({server,pingInterval:10000,pingMaxRetries:6}),greet:false});
 game.define('arena',ArenaRoom);
 await game.listen(PORT);
 // Colyseus при запуске забирает обработчики и ставит свой маршрутизатор матчмейкера первым — срезание префикса снова вперёд
-for(const ev of['request','upgrade']){server.removeListener(ev,strip);server.prependListener(ev,strip)}
+for(const ev of['request','upgrade']){server.removeListener(ev,strip);server.prependListener(ev,strip)}server.removeListener('request',bezKeepAlive);server.prependListener('request',bezKeepAlive);
 console.log(`АРЕНА МУХ: http://localhost:${PORT}${BASE}/`);
 // остановка: сначала веса мух на диск (иначе теряется до 30 с учёбы), потом выход
 for(const sig of['SIGTERM','SIGINT'])process.prependListener(sig,()=>{for(const r of KOMNATY)r.save();console.log(`${sig}: веса мух сохранены (${KOMNATY.size} комн.)`);process.exit(0)});
