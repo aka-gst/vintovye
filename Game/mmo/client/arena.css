@@ -45,5 +45,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1a12;color:#8dffb0;
 .zritel:not(.tablo-polnoe) #board .fly,.zritel:not(.tablo-polnoe) #board .lyudi,.zritel:not(.tablo-polnoe) #board #people{display:none}
 .zritel:not(.tablo-polnoe) #board{width:auto;max-width:420px;cursor:pointer}
 .kadr-ubiystva #board{display:none!important}
-/* телефон боком: строки HUD по центру сверху (y=64 счёт, y=82 «ЗРИТЕЛЬ · МУХА-N») — табло под ними, не поверх (Fable 28.11, 844×390) */
-@media (max-height:500px){.v-polete #board,.zritel #board{top:92px;max-width:290px}}
+/* телефон боком: строки HUD по центру сверху (y=64 счёт, y=82 «ЗРИТЕЛЬ · МУХА-N») — свёрнутое табло под ними; полное (по касанию) — сверху, иначе 8 мух не влезают по высоте (Fable 28.11, 844×390) */
+@media (max-height:500px){.v-polete #board,.zritel:not(.tablo-polnoe) #board{top:92px;max-width:290px}}
