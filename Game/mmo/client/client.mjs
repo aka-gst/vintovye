@@ -102,7 +102,7 @@ function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==nul
  if(m.S){flyStats=m.S;pickAce()}
  // целевые и «медленные» поля — сразу из последнего снимка
  for(const r of m.P){const pl=mirror.planes[r[0]];pl.hp=r[3];pl.firing=!!r[12];pl.locked=!!r[13];pl.lockT=r[14];pl.targetId=r[15]>=0?r[15]:null;pl.targetKind=r[15]>=0?'plane':null;
-  pl.missiles=r[16];pl.flares=r[17];pl.warn={missile:!!(r[18]&1),lockedOn:!!(r[18]&2),ground:!!(r[18]&4),bounds:!!(r[18]&8)};pl.av=[r[19],0,0];pl.kills=r[20];pl.deaths=r[21];pl.missileCool=r[22];pl.throttle=r[23]}
+  pl.missiles=r[16];pl.flares=r[17];pl.warn={missile:!!(r[18]&1),lockedOn:!!(r[18]&2),ground:r[18]&16?'skala':!!(r[18]&4),bounds:!!(r[18]&8)};pl.av=[r[19],0,0];pl.kills=r[20];pl.deaths=r[21];pl.missileCool=r[22];pl.throttle=r[23]}
  // табло — после свежих kills из снимка; на сбитие — сразу, а не раз в секунду (счёт отставал от ленты)
  if(m.S||m.E.some(e=>e.type==='kill'))drawBoard();
  mirror.flares=m.F.map(f=>({owner:f[0],p:[f[1],f[2],f[3]],v:[0,0,0]}))}

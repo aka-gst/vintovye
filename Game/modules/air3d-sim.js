@@ -184,8 +184,9 @@ class Air3D{
    n=pl.p[1]>b.h-8?[0,1,0]:px<pz?[Math.sign(dx)||1,0,0]:[0,0,Math.sign(dz)||1]}
   else{const e=4,hx=terrainHeight(pl.p[0]+e,pl.p[2])-terrainHeight(pl.p[0]-e,pl.p[2]),hz=terrainHeight(pl.p[0],pl.p[2]+e)-terrainHeight(pl.p[0],pl.p[2]-e);n=norm([-hx/(2*e),1,-hz/(2*e)])}
   const f=this.fwd(pl),lob=-dot(f,n);
-  if(lob>.77||this.t-(pl.skolzT??-99)<3||pl.hp<=7)return false;
-  pl.skolzT=this.t;pl.hp-=7;
+  /* смерть — только почти лобовой удар или второе касание за 1,5 с; само касание не добивает (уход к скале от ракеты на малом HP) */
+  if(lob>.9||this.t-(pl.skolzT??-99)<1.5)return false;
+  pl.skolzT=this.t;pl.hp-=Math.min(7,Math.max(0,pl.hp-1));
   if(b){if(n[1]>0)pl.p[1]=b.h+6;else{pl.p[0]+=n[0]*6;pl.p[2]+=n[2]*6}}else pl.p[1]=gh+8;
   pl.q=qLook(norm(add(sub(f,mul(n,dot(f,n)*1.8)),mul(n,.15))));pl.speed*=.82;
   this.events.push({type:'skolz',t:this.t,plane:pl.id,p:pl.p.slice()});this.events.push({type:'explosion',t:this.t,p:pl.p.slice(),size:.5});
@@ -321,7 +322,8 @@ class Air3D{
   pl.warn.lockedOn=this.planes.some(o=>o.alive&&o.team!==pl.team&&o.locked&&o.lockKind==='plane'&&o.lockId===pl.id);
   const vy=this.fwd(pl)[1]*pl.speed,alt=this.altitude(pl);pl.warn.ground=alt<90||(vy<-5&&alt/(-vy)<3.5);
   // арена летает низко нарочно: предупреждать по времени до удара (снижение и рельеф впереди), а не по высоте
-  if(this.ukrytie){const q=add(pl.p,mul(this.fwd(pl),pl.speed*1.5));pl.warn.ground=(vy<-3&&alt/(-vy)<2.5)||q[1]-Math.max(terrainHeight(q[0],q[2]),this.cityHeightAt(q[0],q[2]))<25}
+  /* раньше: скала на 1 / 2 / 2,5 с впереди ближе 40 м — успеть отвернуть */
+  if(this.ukrytie){const ff=this.fwd(pl),skala=[1,2,2.5].some(tt=>{const q=add(pl.p,mul(ff,pl.speed*tt));return q[1]-Math.max(terrainHeight(q[0],q[2]),this.cityHeightAt(q[0],q[2]))<40});pl.warn.ground=skala?'skala':(vy<-3&&alt/(-vy)<2.5)}
   pl.warn.bounds=Math.hypot(pl.p[0],pl.p[2])>WORLD.radius-1300}}
 
  // ---------- игрок ----------
