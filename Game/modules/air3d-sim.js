@@ -276,7 +276,7 @@ class Air3D{
    if(this.tick%3===0){m.trail.push(m.p.slice());if(m.trail.length>40)m.trail.shift()}
    let boom=false,res='miss';
    // взрыватель: ближайшая вражеская цель на отрезке пролёта
-   for(const o of this.planes){if(!o.alive||o.team===m.team)continue;if(segDist(prev,m.p,o.p)<P.missileFuse){this.damagePlane(o,P.missileDamage,m.owner,'missile');boom=true;res=o.alive?'hit':'kill';break}}
+   for(const o of this.planes){if(!o.alive||o.team===m.team)continue;if(segDist(prev,m.p,o.p)<P.missileFuse){this.damagePlane(o,this.rk?.missileDamage??P.missileDamage,m.owner,'missile');boom=true;res=o.alive?'hit':'kill';break}}
    if(!boom)for(const g of this.ground){if(!g.alive||g.team===m.team)continue;if(segDist(prev,m.p,[g.x,g.y+4,g.z])<g.r+6){this.damageGround(g,P.missileDamage,m.owner,'missile');boom=true;res=g.alive?'hit':'kill';break}}
    if(!boom&&m.target?.kind==='flare'){const f=this.flares.find(x=>x.id===m.target.id);if(f&&len(sub(f.p,m.p))<12){boom=true;f.life=0}res='decoyed'}
    if(!boom&&m.p[1]<terrainHeight(m.p[0],m.p[2]))boom=true;

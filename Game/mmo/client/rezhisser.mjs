@@ -10,7 +10,10 @@ export const sostoyanie={perekhodov:0,killcam:0,kadrUbiystva:false};
 function zhar(m,p){if(!p.alive)return-1;const t=p.targetId!=null?m.planes[p.targetId]:null;let s=0;
  if(t&&t.alive){const d=Math.hypot(t.p[0]-p.p[0],t.p[1]-p.p[1],t.p[2]-p.p[2]);if(d<1800)s+=(1800-d)/450;if(d<4000)s+=(4000-d)/4000;// близость пары — даже без «жара»
   const f=m.fwd(t),to=[p.p[0]-t.p[0],p.p[1]-t.p[1],p.p[2]-t.p[2]],dd=Math.hypot(...to)||1;if((f[0]*to[0]+f[1]*to[1]+f[2]*to[2])/dd<-.5)s+=1.2}
- if(p.locked)s+=1.5;else if(p.lockT>0)s+=.6;if(p.warn?.missile)s+=2;return s}
+ if(p.locked)s+=1.5;else if(p.lockT>0)s+=.6;if(p.warn?.missile)s+=2;
+ /* погоня низко — у скал и над городом: трасса в кадре (PASPORT п.3) */
+ if(t&&t.alive&&m.altitude(p)<250)s+=1.5;
+ return s}
 
 // каждый кадр (только у зрителя): кого держит камера; возвращает id для view.render({followId})
 export function vybrat(m,dt){clock+=dt;
@@ -20,9 +23,12 @@ export function vybrat(m,dt){clock+=dt;
  if(ruchnoy!=null&&clock-ruchnoyT<20&&m.planes[ruchnoy]?.alive)return ruchnoy;ruchnoy=null;
  const cur=hero!=null?m.planes[hero]:null,zc=cur?zhar(m,cur):-1;pustoT=zc>1.2?0:pustoT+dt;
  // держать героя не меньше DERZHAT с; раньше — только если он сбит (после короткого облёта) или сцена пуста дольше PUSTO с
- const mozhno=clock-heroT>=DERZHAT||(cur&&!cur.alive&&cur.crashed)||pustoT>PUSTO;
+ /* план не короче 2,5 с (Сергей: один герой 3–6 с): пустая сцена режет план только после 3,1 с; смерть героя — сразу */
+ const mozhno=clock-heroT>=DERZHAT||(cur&&!cur.alive&&cur.crashed)||(pustoT>PUSTO&&clock-heroT>=3.1);
+ /* после 6,5 с бонус удержания снимается — камера уходит к равной паре, план не тянется */
+ const bonus=clock-heroT>6.5?0:.8;
  // пустая сцена — смена обязательна: прежнего героя не брать
- if(mozhno){const pust=pustoT>PUSTO;let best=null,bs=-1;for(const p of m.planes){if(pust&&p.id===hero)continue;const s=zhar(m,p)+(p.id===hero?.8:0);if(s>bs){bs=s;best=p}}
+ if(mozhno){const pust=pustoT>PUSTO;let best=null,bs=-1;for(const p of m.planes){if(pust&&p.id===hero)continue;const s=zhar(m,p)+(p.id===hero?bonus:0);if(s>bs){bs=s;best=p}}
   if(best&&best.id!==hero){hero=best.id;heroT=clock;pustoT=0;sostoyanie.perekhodov++}}
  return hero}
 
@@ -38,7 +44,7 @@ export function sobytie(e,{m,view,lenta,vKadre,zritel}){
  const p=e.p||v.p,svoe=e.by===hero||e.plane===hero;
  if(!(zritel&&(svoe||vKadre(p)))){lenta(text,k?.team);return}
  // в кадре или у героя: замедление, камера режется на жертву, подпись по центру (в ленту не дублируем)
- if(k)view.say(text,k.team?'#ff8a7a':'#8dffb0',2);slowUntil=clock+KILLCAM;sostoyanie.killcam++;sostoyanie.perekhodov++;kadrNa=v.id;kadrDo=clock+1.8;posle=k?.id??null;{
+ if(k)view.say(text,k.team?'#ff8a7a':'#8dffb0',2);slowUntil=clock+KILLCAM;sostoyanie.killcam++;sostoyanie.perekhodov++;kadrNa=v.id;kadrDo=clock+3.1;posle=k?.id??null;{
   for(let i=0;i<16;i++)view.smoke.add(p,[(Math.random()-.5)*90,Math.random()*40,(Math.random()-.5)*90],2.4,2.2,1.4,[.16,.14,.12],.95,.25,-28)}}
 export const geroy=()=>hero;
 
