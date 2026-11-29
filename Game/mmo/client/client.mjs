@@ -23,6 +23,7 @@ const applyRoster=r=>{roster=r;for(const x of r){const pl=mirror.planes[x.id];co
 
 // ---------- сеть ----------
 const params=new URLSearchParams(location.search);
+const POTOLOK=380;// как POTOLOK в server/arena-sim.mjs: надпись в HUD выше него
 // сервер — там же, где страница: на сайте /muha/arena/, локально — корень
 const BASE_PATH=location.pathname.replace(/[^/]*$/,'').replace(/\/$/,'');
 const client=new Colyseus.Client(`${location.protocol==='https:'?'wss':'ws'}://${location.host}${BASE_PATH}`);
@@ -97,7 +98,7 @@ function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==nul
  if(m.S){flyStats=m.S;pickAce();drawBoard()}
  // целевые и «медленные» поля — сразу из последнего снимка
  for(const r of m.P){const pl=mirror.planes[r[0]];pl.hp=r[3];pl.firing=!!r[12];pl.locked=!!r[13];pl.lockT=r[14];pl.targetId=r[15]>=0?r[15]:null;pl.targetKind=r[15]>=0?'plane':null;
-  pl.missiles=r[16];pl.flares=r[17];pl.warn={missile:!!(r[18]&1),lockedOn:!!(r[18]&2),ground:!!(r[18]&4),bounds:!!(r[18]&8)};pl.av=[r[19],0,0];pl.kills=r[20];pl.deaths=r[21];pl.missileCool=r[22];pl.throttle=r[23]}
+  pl.missiles=r[16];pl.flares=r[17];pl.warn={missile:!!(r[18]&1),lockedOn:!!(r[18]&2),ground:!!(r[18]&4),bounds:!!(r[18]&8),potolok:!!(r[18]&16)};pl.av=[r[19],0,0];pl.kills=r[20];pl.deaths=r[21];pl.missileCool=r[22];pl.throttle=r[23]}
  mirror.flares=m.F.map(f=>({owner:f[0],p:[f[1],f[2],f[3]],v:[0,0,0]}))}
 
 const lerp=(a,b,k)=>a+(b-a)*k;
@@ -172,7 +173,7 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  // зритель: табло свёрнуто до счёта (полное — T или касание табло), в кадре-убийстве скрыто совсем
  document.body.classList.toggle('zritel',slot==null);document.body.classList.toggle('kadr-ubiystva',slot==null&&rez.sostoyanie.kadrUbiystva);
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
- view.render(mirror,{dt:wdt,followId,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
+ view.render(mirror,{dt:wdt,followId,potolok:POTOLOK,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
  if(me)$('me').innerHTML=`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
  // «ВЫ СБИТЫ» пишет HUD вида; здесь — только возврат, когда обломки уже упали
  const dead=me&&!me.alive&&me.crashed;$('dead').hidden=!dead;if(dead)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';

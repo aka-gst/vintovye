@@ -234,6 +234,7 @@ export class Air3DView{
   else if(me.alive&&me.warn.lockedOn){txt('ВАС ЗАХВАТИЛИ',W/2,wy,HUD_AMBER,'center','900 15px system-ui');wy+=24}
   if(me.alive&&me.warn.ground&&player&&blink){txt('ВЫСОТА! ТЯНИ ВВЕРХ',W/2,wy,HUD_RED,'center','900 16px system-ui');wy+=24}
   if(me.alive&&me.warn.bounds&&player)txt('ВЕРНИТЕСЬ В ЗОНУ БОЯ',W/2,wy,HUD_AMBER,'center','900 15px system-ui');
+  if(me.alive&&me.warn.potolok&&player)txt(`ПОТОЛОК ${opts.potolok||''} М — НИЖЕ: МОТОР СЛАБЕЕТ`,W/2,wy+22,HUD_AMBER,'center','900 15px system-ui');
   // крупные сообщения: ПОПАДАНИЕ / ПРОМАХ / УНИЧТОЖЕН
   let my=H*.5+70;for(const m of this.messages){m.life-=1/60;const a=Math.min(1,m.life/.4);c.globalAlpha=a;txt(m.text,W/2,my,m.color,'center','900 20px system-ui');my+=26;c.globalAlpha=1}this.messages=this.messages.filter(m=>m.life>0)}
  box(x,y,w,h){const c=this.hctx;c.strokeStyle=HUD_GREEN;c.strokeRect(x,y,w,h)}

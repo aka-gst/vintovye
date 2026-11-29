@@ -130,7 +130,8 @@ class Air3D{
   pl.throttle=cmd.throttle==='boost'?1:cmd.throttle==='brake'?.15:.6;
   if(Polyot)pl.speed=this.energy(pl,f,cmd,dt);
   else{pl.speed+=clamp(target-pl.speed,-P.accel*dt*1.4,P.accel*dt);pl.speed-=P.gravity*f[1]*dt*1.6}
-  if(pl.p[1]>WORLD.ceiling)pl.speed-=(pl.p[1]-WORLD.ceiling)*.02*dt;
+  // потолок: выше него мотор не тянет (свой потолок и сила — у арены мух, по умолчанию общий 3000 м)
+  const ceil=this.ceiling??WORLD.ceiling;if(pl.p[1]>ceil)pl.speed-=(pl.p[1]-ceil)*(this.ceilingK??.02)*dt;
   pl.speed=clamp(pl.speed,P.stall*.8,P.boost*1.45);
   // управляемость падает на малой скорости, тормоз усиливает разворот
   // лучшая поворотливость около 95 м/с: тормоз ниже неё не отнимает управляемость, а даёт рывок (high-G разворот)
@@ -279,7 +280,8 @@ class Air3D{
   pl.warn.missile=this.missiles.some(m=>m.target?.kind==='plane'&&m.target.id===pl.id&&len(sub(m.p,pl.p))<3000);
   pl.warn.lockedOn=this.planes.some(o=>o.alive&&o.team!==pl.team&&o.locked&&o.lockKind==='plane'&&o.lockId===pl.id);
   const vy=this.fwd(pl)[1]*pl.speed,alt=this.altitude(pl);pl.warn.ground=alt<90||(vy<-5&&alt/(-vy)<3.5);
-  pl.warn.bounds=Math.hypot(pl.p[0],pl.p[2])>WORLD.radius-1300}}
+  pl.warn.bounds=Math.hypot(pl.p[0],pl.p[2])>WORLD.radius-1300;
+  pl.warn.potolok=this.ceiling!=null&&pl.p[1]>this.ceiling}}// только у арены (свой потолок); у v34 ceiling не задан
 
  // ---------- игрок ----------
  playerCommand(pl,inp){
