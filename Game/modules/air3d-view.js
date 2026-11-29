@@ -54,10 +54,17 @@ export class Air3DView{
   fragmentShader:'uniform vec3 top;uniform vec3 hor;uniform vec3 sun;varying vec3 vD;void main(){float h=clamp(vD.y,0.0,1.0);vec3 c=mix(hor,top,pow(h,0.55));float s=max(dot(vD,sun),0.0);c+=vec3(1.0,0.92,0.75)*pow(s,180.0)*1.4+vec3(1.0,0.85,0.6)*pow(s,8.0)*0.18;if(vD.y<0.0)c=hor*0.92;gl_FragColor=vec4(c,1.0);}'});
   this.sky=new THREE.Mesh(g,m);this.scene.add(this.sky);this.scene.fog=new THREE.Fog('#cfe2ee',3500,15000)}
  buildLights(){this.scene.add(new THREE.HemisphereLight('#dceeff','#55684a',1.15));const sun=new THREE.DirectionalLight('#fff1d6',2.1);sun.position.set(4500,5500,-6500);this.scene.add(sun)}
- // кольца (склады арены): светящиеся тор и столб-маяк, чтобы найти издалека
- addRings(list){for(const k of list){const y=terrainHeight(k.x,k.z)+k.y,m=new THREE.Mesh(new THREE.TorusGeometry(k.r,4,8,40),new THREE.MeshBasicMaterial({color:'#ffd25a'}));
-  m.position.set(k.x,y,k.z);m.rotation.y=Math.PI/2;this.scene.add(m);
-  const b=new THREE.Mesh(new THREE.CylinderGeometry(2,2,600,6),new THREE.MeshBasicMaterial({color:'#ffd25a',transparent:true,opacity:.35}));b.position.set(k.x,y+300,k.z);this.scene.add(b)}}
+ // склады арены — площадка из готовых моделей Kenney (цистерны, контейнеры; CC0) и тонкий световой столб, чтобы найти издалека
+ addRings(list){const L=new GLTFLoader(),get=u=>L.loadAsync(new URL('../'+u,import.meta.url).href);
+  Promise.all([get('assets/3d/kenney/detail_tank_large.glb'),get('assets/3d/kenney/shipping_container_a.glb')]).then(([tank,box])=>{
+   for(const k of list){const y=terrainHeight(k.x,k.z);
+    [[-14,-10,tank,7],[14,-10,tank,7],[-12,14,box,6],[12,14,box,6]].forEach(([dx,dz,g,s],i)=>{const m=g.scene.clone();m.scale.setScalar(s);m.position.set(k.x+dx,y,k.z+dz);m.rotation.y=i*.7;this.scene.add(m)});
+    const b=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,500,6),new THREE.MeshBasicMaterial({color:'#ffd25a',transparent:true,opacity:.28}));b.position.set(k.x,y+250,k.z);this.scene.add(b)}}).catch(e=>console.warn('склад: модели не загрузились',e))}
+ // скальные столбы арены — готовая low-poly скала Quaternius (Ultimate Fantasy RTS, CC0) по месту каждого столба рельефа
+ addStolby(list){new GLTFLoader().loadAsync(new URL('../assets/3d/quaternius-rts/MountainLarge_Single.gltf',import.meta.url).href).then(g=>{
+   for(const [i,c] of list.entries()){const m=g.scene.clone(),k=c.r*1.75/.52,base=Math.min(...[0,1,2,3].map(a=>terrainHeight(c.x+Math.cos(a*1.57)*c.r*2.2,c.z+Math.sin(a*1.57)*c.r*2.2)));
+    const top=terrainHeight(c.x,c.z)-base;// вершина столба над основанием; скала чуть выше рельефа, чтобы его не было видно
+    m.scale.set(k,top*1.06/1.64,k);m.position.set(c.x,base,c.z);m.rotation.y=i*2.39;this.scene.add(m)}}).catch(e=>console.warn('скалы: модель не загрузилась',e))}
  buildTerrain(){const size=WORLD.radius*2.6,seg=220,g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);const pos=g.attributes.position,col=new Float32Array(pos.count*3),c=new THREE.Color();
   const fields=['#7fa65a','#93b562','#a9b864','#c7bd6a','#6f9a4e','#b9a55c','#86a95d'].map(h=>new THREE.Color(h));
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=terrainHeight(x,z);pos.setY(i,h);

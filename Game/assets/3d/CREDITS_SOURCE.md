@@ -27,3 +27,5 @@ audio assets are bundled.
 
 The contribution towers themselves are procedural geometry (their height encodes real
 commit counts), textured with a procedurally generated window facade.
+
+- quaternius-rts/MountainLarge_Single.gltf — Quaternius «Ultimate Fantasy RTS» (Aug 2022), CC0 1.0 (License.txt рядом). Скальные столбы Арены мух. Источник: ~/dev/___biblio/_3d_2d_Ani/Здания и интерьер/Ultimate Fantasy RTS Aug 2022.zip

@@ -13,7 +13,7 @@ const DELAY=.11;// показываем мир на 110 мс в прошлом �
 const mirror=new SIM.Air3D();mirror.start({seed:1,scale:1,control:'watch',timeLimit:1e12});mirror.running=false;mirror.ground=[];mirror.planes=[];
 for(let i=0;i<8;i++){const pl=mirror.makePlane(i,i<4?0:1,[0,-500,0],[1,0,0],'fighter',i);pl.alive=false;pl.crashed=true;pl.kind=i<4?'bot':'fly';mirror.planes.push(pl)}
 mirror.player=null;mirror.events=[];
-const view=new Air3DView($('stage'));view.show(true);view.addRings(SIM.SKLADY);
+const view=new Air3DView($('stage'));view.show(true);view.addRings(SIM.SKLADY);view.addStolby(SIM.ARENA_STOLBY);
 // мухи — мухами (процедурная модель modules/muha-3d.js), люди — самолётами; ?vid=samolet — прежний вид для сравнения
 const VID_MUHI=new URLSearchParams(location.search).get('vid')!=='samolet';view.vidMuhi=id=>VID_MUHI&&mirror.planes[id]?.kind!=='human';maskot.emblema(view);maskot.vKartochku($('maskot'));
 
