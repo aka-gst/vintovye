@@ -196,14 +196,17 @@ export class Air3DView{
   const h=this.hero;if(!h)return;const f=SIM.qrot(h.q,SIM.FWD),u=SIM.qrot(h.q,SIM.UP),P=new THREE.Vector3(...h.p);
   const isPlayer=h===sim.player,back=isPlayer?19:30,upOff=isPlayer?4.6:9;
   // камера погони: расстояние до самолёта постоянное, запаздывает только поворот — на развороте видно самолёт в ракурсе
-  const F=new THREE.Vector3(...f),U=new THREE.Vector3(...u);if(!this.camF||this.heroId!==h.id){this.camF=F.clone();this.camU=U.clone();this.heroId=h.id}
+  const F=new THREE.Vector3(...f),U=new THREE.Vector3(...u);if(!this.camF||this.heroId!==h.id){this.camF=F.clone();this.camU=U.clone();this.heroId=h.id;this.camAway=null}/* новый герой — и сторона «от цели» новая: иначе 1–2 с снимали со стороны прежней пары, герой вне кадра */
   const kr=1-Math.exp(-(isPlayer?7:4)*dt);this.camF.lerp(F,kr).normalize();this.camU.lerp(U,kr).normalize();
   let want=P.clone().addScaledVector(this.camF,-back).addScaledVector(this.camU,upOff);
   let look=P.clone().addScaledVector(this.camF,45).addScaledVector(this.camU,isPlayer?2:0);
   // режиссёр держит в кадре и героя, и его цель
-  if(!isPlayer&&h.alive){const tg=sim.targetPosVel(h.targetKind?{id:h.targetId,kind:h.targetKind}:null);if(tg){const T=new THREE.Vector3(...tg.p),d=T.distanceTo(P);if(d<1800){this.paraD=d;look=P.clone().lerp(T,opts.zritel?.2:.12).add(new THREE.Vector3(0,3,0));const away=P.clone().sub(T).normalize();if(!this.camAway)this.camAway=away.clone();this.camAway.lerp(away,kr).normalize();want=P.clone().addScaledVector(this.camAway,back*1.1).add(new THREE.Vector3(0,upOff*1.4,0))}else this.camAway=null}}
+  if(!isPlayer&&h.alive){const tg=sim.targetPosVel(h.targetKind?{id:h.targetId,kind:h.targetKind}:null);if(tg){const T=new THREE.Vector3(...tg.p),d=T.distanceTo(P);if(d<1800){this.paraD=d;look=P.clone().lerp(T,opts.zritel?.2:.12).add(new THREE.Vector3(0,3,0));const away=P.clone().sub(T).normalize();if(!this.camAway)this.camAway=away.clone();this.camAway.lerp(away,opts.zritel?1-Math.exp(-10*dt):kr).normalize();want=P.clone().addScaledVector(this.camAway,back*1.1).add(new THREE.Vector3(0,upOff*1.4,0))}else this.camAway=null}}
   // зритель арены: кадр-убийство — облёт обломков вплотную (Ace Combat режет кадр на жертву)
   if(!h.alive){want=P.clone().add(opts.zritel?new THREE.Vector3(26,14,26):new THREE.Vector3(60,35,60));look=P.clone()}
+  /* камера ушла в склон (скалы, холмы): сначала ближе к самолёту по той же линии, и только потом вверх —
+     иначе её подбрасывало высоко над низко летящим героем, и он выпадал из кадра (пустая сцена 6,9–7,6 с) */
+  if(want.y<terrainHeight(want.x,want.z)+4){for(const k of[.75,.55,.4,.28,.18]){const c=P.clone().lerp(want,k);if(c.y>=terrainHeight(c.x,c.z)+4){want=c;break}}}
   const minY=terrainHeight(want.x,want.z)+4;if(want.y<minY)want.y=minY;
   if(!this.camPos||this.camPos.distanceTo(want)>600)this.camPos=want.clone();
   // живой герой: расстояние точное, плавность только в ракурсе; сбитый — облёт с мягким догоном
