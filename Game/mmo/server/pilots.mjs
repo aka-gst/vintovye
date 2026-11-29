@@ -132,12 +132,18 @@ export class Pilot{
    else if(alt>75)nyrok=norm([f[0],-Math.min(.55,(alt-70)/400+.15),f[2]])}
   if(this.think<=0){this.think=DECIDE;const r=this.reward(pl)+(this.aimed?.03:0);this.head.feedback(r,false);
    const list=ACTIONS.map((_,a)=>channelsAfter(sim,pl,obs,a));this.action=this.head.decide({list,pl},obs);this.man=list[this.action].m}
+  // без карусели (USER_PREFERENCES: «разрыв дистанции, reposition, повторная атака»): 7 с в паре <900 м без стрельбы —
+  // 3 с разрыв на форсаже под 60° от цели с набором, потом снова атака с разгона
+  const blizko=obs.tgt&&len(sub(obs.tgt.p,pl.p))<900;this.tishe=blizko&&!pl.firing?(this.tishe||0)+dt:0;
+  if(this.razryv>0)this.razryv-=dt;else if(this.tishe>7){const a=sub(pl.p,obs.tgt.p),h=Math.hypot(a[0],a[2])||1,c=.5,sn=(pl.id%2?1:-1)*.866;
+   this.razDir=norm([(a[0]*c-a[2]*sn)/h,.18,(a[0]*sn+a[2]*c)/h]);this.razryv=3;this.tishe=0}
+  if(!nyrok&&this.razryv>0&&!obs.threat)nyrok=this.razDir;
   // ракет мало и угрозы нет — к ближайшему складу у земли (кольцо в коридоре)
   if(!nyrok&&pl.missiles<=2&&!obs.threat){let k=null,kd=1e9;for(const c of SIM.SKLADY){const d=Math.hypot(c.x-pl.p[0],c.z-pl.p[2]);if(d<kd){kd=d;k=c}}
    if(k)nyrok=norm(sub([k.x,SIM.terrainHeight(k.x,k.z)+k.y,k.z],pl.p))}
   // как ИИ в Ace Combat: без цели рядом и без угрозы — вниз, к трассе (столбы и город), а не висеть в пустом небе
   if(!nyrok&&sim.ukrytie&&alt>420&&!obs.threat&&!(obs.tgt&&len(sub(obs.tgt.p,pl.p))<700)){const md=maneuver(sim,pl,obs,this.action??0).dir;nyrok=norm([md[0],Math.min(md[1],-.18),md[2]])}
-  const m=maneuver(sim,pl,obs,this.action??0),cmd={...sim.steer(pl,nyrok||m.dir,1.2),throttle:nyrok&&obs.threat?'boost':m.thr,fire:false,missile:false,flare:false};
+  const m=maneuver(sim,pl,obs,this.action??0),cmd={...sim.steer(pl,nyrok||m.dir,1.2),throttle:nyrok&&(obs.threat||this.razryv>0)?'boost':m.thr,fire:false,missile:false,flare:false};
   // оружие — рефлекс: стрелять по упреждению, ракета при захвате, ловушки под ракетой
   this.aimed=false;
   if(obs.tgt){const lead=sim.leadPoint(pl,obs.tgt.p,obs.tgt.v),d=len(sub(obs.tgt.p,pl.p)),a=ang(f,norm(sub(lead,pl.p)));
