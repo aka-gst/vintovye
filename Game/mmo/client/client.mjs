@@ -94,6 +94,7 @@ function pickAce(){let best=null,bs=-1e9;const ok=s=>s&&(s.rank==='АС'||s.rank
  for(const x of roster){const pl=mirror.planes[x.id];pl.callsign=x.id===aceId?`${x.callsign} ★`:x.callsign}}
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
  for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});
+  if(e.type==='skolz'&&e.plane===slot)view.say('СКОЛЬЗНУЛ — ЕЩЁ РАЗ ЗА 3 С БУДЕТ СМЕРТЬ','#ffb36b',2);
   if(e.type==='sklad'&&e.plane===slot)view.say('ПОПОЛНЕНИЕ: РАКЕТЫ И ЛОВУШКИ','#ffd25a',2);
   // укрытие сработало — сказать тому, кого спасло, и тому, у кого сорвалось
   if(e.type==='ukrylsya'&&slot!=null){if(e.plane===slot)view.say('УКРЫЛСЯ — РАКЕТА ПОТЕРЯЛА ЦЕЛЬ','#8dffb0',2);else if(e.owner===slot)view.say('ЦЕЛЬ УШЛА В УКРЫТИЕ','#ffb36b',2)}

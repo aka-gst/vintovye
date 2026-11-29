@@ -23,7 +23,7 @@ export class ArenaSim extends Air3D{
   this.potolok=potolok;if(potolok!=null){this.ceiling=potolok;this.ceilingK=.05}
   this.ukrytie=true;// рельеф и дома рвут захват и головку ракеты
   // ракета в открытом небе смертельна: ловушка уводит реже, головка шире и вертка; спасает скала или дом (vidno)
-  this.rk={flareDecoy:.25,missileTurn:2.2,missileSeeker:1.1,bezRyvka:true,ten:{alt:180,range:350}};// тень: ниже 180 м — захват только с 350 м// без срыва рывком: от ракеты спасают скала, дом, ловушка
+  this.rk={flareDecoy:.25,missileTurn:2.2,missileSeeker:1.1,bezRyvka:true,ten:{alt:180,range:350},skolz:true};// тень: ниже 180 м — захват только с 350 м// без срыва рывком: от ракеты спасают скала, дом, ловушка
   this.ground=[];this.skill=[botSkill,.6];this.planes=[];
   for(let i=0;i<SLOTS_HUMAN+SLOTS_FLY;i++){const team=i<SLOTS_HUMAN?0:1;
    const pl=this.makePlane(i,team,[0,700,0],[1,0,0],'fighter',i%SLOTS_HUMAN);
@@ -76,7 +76,10 @@ export class ArenaSim extends Air3D{
  // фора: пока есть фора новичок получает половину урона и бьёт вдвое сильнее (муха — 20 HP, пуля — 1)
  damagePlane(o,dmg,ownerId,kind){const own=this.planes[ownerId];let k=1-.5*this.fora(o);if(own)k*=1+this.fora(own);super.damagePlane(o,dmg*k,ownerId,kind)}
  // доводка прицела новичка: цель в конусе 0,4 рад ближе 1000 м — нос сам подтягивается к упреждению
- playerCommand(pl,inp){const cmd=super.playerCommand(pl,inp),F=this.fora(pl);if(!F)return cmd;
+ playerCommand(pl,inp){const cmd=super.playerCommand(pl,inp),F=this.fora(pl);
+  // форсаж отпускается сам, если склон или дом ближе 2 с (Fable 29.11: на форсаже склон вырастал быстрее, чем доворачивал нос)
+  if(cmd.throttle==='boost'){const f=this.fwd(pl);for(const tt of[.7,1.4,2]){const q=add(pl.p,mul(f,pl.speed*tt));if(q[1]-Math.max(SIM.terrainHeight(q[0],q[2]),this.cityHeightAt(q[0],q[2]))<20){cmd.throttle=null;break}}}
+  if(!F)return cmd;
   const t=this.findTarget(pl.targetId,pl.targetKind);if(!t||t.kind!=='plane')return cmd;
   const lead=this.leadPoint(pl,t.p,this.vel(t.ref)),to=sub(lead,pl.p),d=len(to),f=this.fwd(pl),a=Math.acos(clamp(dot(norm(to),f),-1,1));
   if(d<1000&&a<.4){const s=this.steer(pl,norm(to),1),k=.75*F;cmd.pitch=cmd.pitch*(1-k)+s.pitch*k;cmd.yaw=cmd.yaw*(1-k)+s.yaw*k;pl.assist=true}else pl.assist=false;

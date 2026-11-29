@@ -172,10 +172,24 @@ class Air3D{
  turnToward(q,dir,maxAng){const f=qrot(q,FWD),c=clamp(dot(f,dir),-1,1),ang=Math.acos(c);if(ang<1e-5)return q;const ax=norm(cross(f,dir));if(len(ax)<1e-6)return q;const r=qaxis(ax,Math.min(ang,maxAng));return qnorm(qmul(r,q))}
 
  collide(pl){const gh=terrainHeight(pl.p[0],pl.p[2]);
-  if(pl.p[1]<gh+3){this.killPlane(pl,null,'ground');return}
-  for(const b of this.city){if(pl.p[1]>b.h+2)continue;if(Math.abs(pl.p[0]-b.x)<b.w/2+2&&Math.abs(pl.p[2]-b.z)<b.d/2+2){this.killPlane(pl,null,'building');return}}
+  if(pl.p[1]<gh+3){if(!this.skolzit(pl,gh,null))this.killPlane(pl,null,'ground');return}
+  for(const b of this.city){if(pl.p[1]>b.h+2)continue;if(Math.abs(pl.p[0]-b.x)<b.w/2+2&&Math.abs(pl.p[2]-b.z)<b.d/2+2){if(!this.skolzit(pl,null,b))this.killPlane(pl,null,'building');return}}
   // столкновение самолётов — редкое и смертельное для обоих
   for(const o of this.planes){if(o===pl||!o.alive||o.id<pl.id||o.team===pl.team)continue;if(len(sub(o.p,pl.p))<P.radius*1.4){this.killPlane(pl,null,'collision');this.killPlane(o,null,'collision');return}}}
+
+ // Скользящий удар (арена, rk.skolz; слово Сергея «самолёты не должны самоубиваться об землю»):
+ // касание склона или дома — урон 7 и отскок по нормали; смерть только при лобовом (>~50° к поверхности) или втором касании за 3 с.
+ skolzit(pl,gh,b){if(!this.rk?.skolz)return false;let n;
+  if(b){const dx=pl.p[0]-b.x,dz=pl.p[2]-b.z,px=b.w/2+2-Math.abs(dx),pz=b.d/2+2-Math.abs(dz);
+   n=pl.p[1]>b.h-8?[0,1,0]:px<pz?[Math.sign(dx)||1,0,0]:[0,0,Math.sign(dz)||1]}
+  else{const e=4,hx=terrainHeight(pl.p[0]+e,pl.p[2])-terrainHeight(pl.p[0]-e,pl.p[2]),hz=terrainHeight(pl.p[0],pl.p[2]+e)-terrainHeight(pl.p[0],pl.p[2]-e);n=norm([-hx/(2*e),1,-hz/(2*e)])}
+  const f=this.fwd(pl),lob=-dot(f,n);
+  if(lob>.77||this.t-(pl.skolzT??-99)<3||pl.hp<=7)return false;
+  pl.skolzT=this.t;pl.hp-=7;
+  if(b){if(n[1]>0)pl.p[1]=b.h+6;else{pl.p[0]+=n[0]*6;pl.p[2]+=n[2]*6}}else pl.p[1]=gh+8;
+  pl.q=qLook(norm(add(sub(f,mul(n,dot(f,n)*1.8)),mul(n,.15))));pl.speed*=.82;
+  this.events.push({type:'skolz',t:this.t,plane:pl.id,p:pl.p.slice()});this.events.push({type:'explosion',t:this.t,p:pl.p.slice(),size:.5});
+  return true}
 
  killPlane(pl,by,reason){if(!pl.alive)return;pl.alive=false;pl.hp=0;pl.wreckT=0;pl.deathReason=reason;pl.spin=(this.rng()-.5)*5;
   const killer=by??(this.t-pl.lastHitT<6?pl.lastHitBy:null),kp=killer!=null?this.planes.find(x=>x.id===killer):null;
