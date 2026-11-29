@@ -81,8 +81,8 @@ export class ArenaSim extends Air3D{
   if(cmd.throttle==='boost'){const f=this.fwd(pl);for(const tt of[.7,1.4,2]){const q=add(pl.p,mul(f,pl.speed*tt));if(q[1]-Math.max(SIM.terrainHeight(q[0],q[2]),this.cityHeightAt(q[0],q[2]))<20){cmd.throttle=null;break}}}
   const t=this.findTarget(pl.targetId,pl.targetKind);if(!t||t.kind!=='plane'){pl.assist=false;return cmd}
   const lead=this.leadPoint(pl,t.p,this.vel(t.ref)),to=sub(lead,pl.p),d=len(to),f=this.fwd(pl),a=Math.acos(clamp(dot(norm(to),f),-1,1));
-  /* доводка носа к упреждению: новичку с форой — сильная (до 0,75), всем людям — мягкая пушечная, как в Ace Combat (ближе 700 м, до ~7°) */
-  const k=pl.warn?.ground?0:F&&d<1000&&a<.4?.75*F:d<700&&a<.12?.35:0;/* у земли/скалы доводка молчит — не тянуть в склон */
+  /* доводка носа к упреждению: новичку с форой — сильная (до 0,75), всем людям — пушечная, как в Ace Combat (ближе 700 м, до ~14°, сила 0,6) */
+  const k=pl.warn?.ground?0:F&&d<1000&&a<.4?.75*F:d<700&&a<.25?.6:0;/* у земли/скалы доводка молчит — не тянуть в склон */
   if(k){const s=this.steer(pl,norm(to),1);cmd.pitch=cmd.pitch*(1-k)+s.pitch*k;cmd.yaw=cmd.yaw*(1-k)+s.yaw*k;pl.assist=true}else pl.assist=false;
   return cmd}
  autoTarget(pl){if(pl.kind!=='human')return super.autoTarget(pl);
@@ -91,8 +91,10 @@ export class ArenaSim extends Air3D{
  // пули новичка цепляют в радиусе 9 м вместо 4,6 (фора пока есть фора); попадания по-прежнему считает сервер
  weapons(pl,cmd,dt){const n=this.bullets.length;super.weapons(pl,cmd,dt);const F=this.fora(pl);if(F)for(let i=n;i<this.bullets.length;i++)this.bullets[i].r=P.hitRadius+(9-P.hitRadius)*F}
  stepBullets(dt){const keep=[];
-  for(const b of this.bullets){const prev=b.p;b.p=add(b.p,mul(b.v,dt));b.life-=dt;let hit=false;const R=b.r||this.rk?.gunR||P.hitRadius;
-   for(const o of this.planes){if(!o.alive||o.team===b.team)continue;if(segDist(prev,b.p,o.p)<R){this.damagePlane(o,b.dmg*(b.kind==='gun'?this.rk?.gunMul??1:1),b.owner,b.kind);hit=true;break}}
+  for(const b of this.bullets){const prev=b.p;b.p=add(b.p,mul(b.v,dt));b.life-=dt;let hit=false;
+   /* пушечный бонус (7 м, ×1,5) — только пулям человека: мухи целятся точно, им бонус давал мгновенное убийство (Fable 29.11) */
+   const chel=b.kind==='gun'&&this.planes[b.owner]?.kind==='human',R=b.r||(chel?this.rk?.gunR:0)||P.hitRadius;
+   for(const o of this.planes){if(!o.alive||o.team===b.team)continue;if(segDist(prev,b.p,o.p)<R){this.damagePlane(o,b.dmg*(chel?this.rk?.gunMul??1:1),b.owner,b.kind);hit=true;break}}
    if(!hit&&b.p[1]<SIM.terrainHeight(b.p[0],b.p[2]))hit=true;
    if(!hit&&b.life>0)keep.push(b)}
   this.bullets=keep}

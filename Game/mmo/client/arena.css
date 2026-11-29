@@ -49,3 +49,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1a12;color:#8dffb0;
 .kadr-ubiystva #board{display:none!important}
 /* телефон боком: строки HUD по центру сверху (y=64 счёт, y=82 «ЗРИТЕЛЬ · МУХА-N») — свёрнутое табло под ними; полное (по касанию) — сверху, иначе 8 мух не влезают по высоте (Fable 28.11, 844×390) */
 @media (max-height:500px){.v-polete #board,.zritel:not(.tablo-polnoe) #board{top:92px;max-width:290px}}
+/* указатель попадания пушки: по краю экрана в сторону стрелявшего */
+#udar{position:fixed;transform:translate(-50%,-50%);z-index:20;pointer-events:none;color:#ff6b5a;font:900 15px ui-monospace,Menlo,monospace;text-shadow:0 0 6px #000,0 1px 2px #000;white-space:nowrap}
+#udar[hidden]{display:none}

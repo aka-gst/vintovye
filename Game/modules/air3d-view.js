@@ -245,7 +245,7 @@ export class Air3DView{
   // предупреждения
   const blink=Math.floor(this.clock*6)%2===0;let wy=H*.5-110;
   if(me.alive&&me.warn.missile&&blink){txt('⚠ РАКЕТА!',W/2,wy,HUD_RED,'center','900 22px system-ui');wy+=28}
-  else if(me.alive&&me.warn.lockedOn&&player){txt('ВАС ЗАХВАТИЛИ',W/2,wy,HUD_AMBER,'center','900 15px system-ui');wy+=24}
+  else if(me.alive&&me.warn.lockedOn&&player&&!(performance.now()<(me.obstrelDo||0))){txt('ВАС ЗАХВАТИЛИ',W/2,wy,HUD_AMBER,'center','900 15px system-ui');wy+=24}
   if(me.alive&&me.warn.ground&&player&&blink){txt(me.warn.ground==='skala'?'СКАЛА! ОТВОРАЧИВАЙ':'ВЫСОТА! ТЯНИ ВВЕРХ',W/2,wy,HUD_RED,'center','900 16px system-ui');wy+=24}
   if(me.alive&&me.warn.bounds&&player)txt('ВЕРНИТЕСЬ В ЗОНУ БОЯ',W/2,wy,HUD_AMBER,'center','900 15px system-ui');
   // крупные сообщения: ПОПАДАНИЕ / ПРОМАХ / УНИЧТОЖЕН
