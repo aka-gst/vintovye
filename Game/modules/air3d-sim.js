@@ -48,9 +48,11 @@ function terrainHeight(x,z){const r=Math.hypot(x,z);let h=0;
 // у одиночной v34 рельеф прежний. Коридор между командами, мимо города (|x|<960,|z|<760), реки (z≈1150) и полосы рождения.
 let STOLBY=null;
 const ARENA_STOLBY=(()=>{const rng=makeRng(2911),out=[];
- for(let n=0;n<200&&out.length<16;n++){const x=(rng()-.5)*2700,z=(rng()-.5)*3600,r=90+rng()*70,h=160+rng()*220;
+ for(let n=0;n<200&&out.length<16;n++){const x=(rng()-.5)*3000,z=(rng()-.5)*3600,r=80+rng()*60,h=160+rng()*220;
   if(Math.abs(x)<960+r&&Math.abs(z)<760+r)continue;if(Math.abs(z-1150)<r+90)continue;
-  if(Math.abs(x)>850-r&&Math.abs(z)<1050+r)continue;// полоса рождения (x ±1100, z ±900) и путь к бою — чистыеif(out.some(c=>Math.hypot(c.x-x,c.z-z)<(c.r+r)*2+150))continue;
+  // точки рождения (x ±1700, z ±600) — чистые; между ними и городом — коридор со столбами (подлёт к бою)
+  if(Math.abs(x)>1520-2*r&&Math.abs(z)<800)continue;
+  if(out.some(c=>Math.hypot(c.x-x,c.z-z)<(c.r+r)*2+150))continue;
   out.push({x,z,r,h})}return out})();
 function setRelief(list){STOLBY=list}
 
@@ -249,7 +251,7 @@ class Air3D{
     // цель ушла за хребет или между домами дольше 0,25 с — головка теряет её (арена)
     else if(this.ukrytie&&m.target.kind==='plane'&&d>40&&(m.skryt=this.vidno(m.p,tv.p)?0:(m.skryt||0)+dt)>.25){this.events.push({type:'ukrylsya',t:this.t,plane:m.target.id,missile:m.id,owner:m.owner});m.target=null}
     // правило Ace Combat: рывок на себя в последнюю секунду срывает ракету; крутиться заранее бесполезно
-    else if(m.target.kind==='plane'&&tv.ref.pullStart!=null&&this.t-tv.ref.pullStart<P.dodgeFresh){const closing=Math.max(60,dot(sub(mul(m.dir,m.speed),tv.v),norm(to)));
+    else if(!this.rk?.bezRyvka&&m.target.kind==='plane'&&tv.ref.pullStart!=null&&this.t-tv.ref.pullStart<P.dodgeFresh){const closing=Math.max(60,dot(sub(mul(m.dir,m.speed),tv.v),norm(to)));
      if(d/closing<P.dodgeWindow){m.target=null;this.events.push({type:'dodge',t:this.t,missile:m.id,plane:tv.ref.id})}}
     if(m.target&&ang>1e-4){const ax=cross(m.dir,aim);if(len(ax)>1e-6)m.dir=norm(qrot(qaxis(norm(ax),Math.min(ang,(this.rk?.missileTurn??P.missileTurn)*dt)),m.dir))}}
    const prev=m.p;m.p=add(m.p,mul(m.dir,m.speed*dt));

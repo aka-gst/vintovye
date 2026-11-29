@@ -23,7 +23,7 @@ export class ArenaSim extends Air3D{
   this.potolok=potolok;if(potolok!=null){this.ceiling=potolok;this.ceilingK=.05}
   this.ukrytie=true;// рельеф и дома рвут захват и головку ракеты
   // ракета в открытом небе смертельна: ловушка уводит реже, головка шире и вертка; спасает скала или дом (vidno)
-  this.rk={flareDecoy:.25,missileTurn:2.2,missileSeeker:1.1};
+  this.rk={flareDecoy:.25,missileTurn:2.2,missileSeeker:1.1,bezRyvka:true};// без срыва рывком: от ракеты спасают скала, дом, ловушка
   this.ground=[];this.skill=[botSkill,.6];this.planes=[];
   for(let i=0;i<SLOTS_HUMAN+SLOTS_FLY;i++){const team=i<SLOTS_HUMAN?0:1;
    const pl=this.makePlane(i,team,[0,700,0],[1,0,0],'fighter',i%SLOTS_HUMAN);
@@ -34,7 +34,7 @@ export class ArenaSim extends Air3D{
  // точка входа: люди с запада, мухи с востока, по кругу с разбросом
  respawn(pl){const side=pl.team===0?-1:1,k=pl.id%4,a=(k-1.5)*.35+(this.rng()-.5)*.2;
   // ближе к бою: до первого контакта ~5 с, а не 17 (приёмка Fable 27.11)
-  const pos=[side*1100+Math.cos(a)*side*120,0,Math.sin(a)*900];
+  const pos=[side*1700+Math.cos(a)*side*120,0,Math.sin(a)*600];// за коридором столбов
   // над рельефом (под точкой рождения может стоять скальный столб), а не от нуля
   pos[1]=SIM.terrainHeight(pos[0],pos[2])+(this.potolok!=null?190+k*25:600+k*60)+this.rng()*(this.potolok!=null?40:80);
   Object.assign(pl,{p:pos,q:qLook([-side,0,(this.rng()-.5)*.3]),speed:P.cruise,av:[0,0,0],hp:P.hp,alive:true,crashed:false,wreckT:0,

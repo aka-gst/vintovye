@@ -115,7 +115,8 @@ export class Pilot{
   // земля: рефлекс на 55 м (было 130 — ниже домов муха не опускалась, и укрытия у неё не было).
   // Впереди смотрим на 0,8 / 1,6 / 2,6 с; стена (склон столба, дом) — отворот в сторону, где ниже, а не только вверх
   let stena=null;for(const tt of[.8,1.6,2.6]){const q=add(pl.p,mul(f,pl.speed*tt)),gh=Math.max(SIM.terrainHeight(q[0],q[2]),sim.cityHeightAt(q[0],q[2]));if(q[1]-gh<60){stena=gh;break}}
-  if(stena!=null&&stena-SIM.terrainHeight(pl.p[0],pl.p[2])>80){const rx=-f[2],rz=f[0],vy2=(sx,sz)=>SIM.terrainHeight(pl.p[0]+f[0]*250+sx*220,pl.p[2]+f[2]*250+sz*220),side=vy2(rx,rz)<vy2(-rx,-rz)?1:-1;
+  // впереди рельеф выше нас — вверх не успеть, отворот в сторону, где ниже
+  if(stena!=null&&stena>pl.p[1]-30){const rx=-f[2],rz=f[0],vy2=(sx,sz)=>SIM.terrainHeight(pl.p[0]+f[0]*250+sx*220,pl.p[2]+f[2]*250+sz*220),side=vy2(rx,rz)<vy2(-rx,-rz)?1:-1;
    return{...sim.steer(pl,norm([f[0]*.4+side*rx,.35,f[2]*.4+side*rz]),1.4),throttle:'boost'}}
   if(alt<55||stena!=null||(vy<-8&&alt/(-vy)<3)){return{...sim.steer(pl,norm([f[0],.75,f[2]]),1.3),throttle:'boost'}}
   if(Math.hypot(pl.p[0],pl.p[2])>SIM.WORLD.radius-1400)return{...sim.steer(pl,norm([-pl.p[0],.05,-pl.p[2]])),throttle:null};
