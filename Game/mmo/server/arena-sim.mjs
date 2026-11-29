@@ -57,6 +57,11 @@ export class ArenaSim extends Air3D{
    if(pl.kind==='human'){cmd=this.playerCommand(pl,pl.input);pl.input={...pl.input,missile:false,flare:false,cycleTarget:false}}
    else if(pl.pilot)cmd=pl.pilot.command(this,pl,dt);
    else cmd=this.aiCommand(pl,dt);
+   /* муха по человеку: очередь не дольше 0,5 с, затем пауза 1,5 с — указатель успевает подсказать, откуда, а отворот спасает (Fable 29.11) */
+   if(pl.kind!=='human'&&pl.targetKind==='plane'&&this.planes[pl.targetId]?.kind==='human'){
+    if(this.t<(pl.pauzaDo||0))cmd.fire=false;
+    else if(cmd.fire){pl.ochered=(pl.ochered||0)+dt;if(pl.ochered>.5){pl.pauzaDo=this.t+1.5;pl.ochered=0;cmd.fire=false}}
+    else pl.ochered=Math.max(0,(pl.ochered||0)-dt)}
    pl.firing=!!cmd.fire;this.fly(pl,cmd,dt);this.weapons(pl,cmd,dt);this.collide(pl);if(pl.alive)this.sklad(pl)}
   this.stepBullets(dt);this.stepMissiles(dt);this.stepFlares(dt);this.updateWarnings()}
  // склад: пролёт через кольцо у земли — ракеты и ловушки до полного, не чаще раза в 8 с

@@ -96,8 +96,13 @@ let udarT=0;
 function pokazatUdar(kto){const me=mirror.player;if(!me||!kto)return;const d=[kto.p[0]-me.p[0],kto.p[1]-me.p[1],kto.p[2]-me.p[2]],L=Math.hypot(...d)||1;
  const f=mirror.fwd(me),r=mirror.right(me),u=mirror.up(me),x=(d[0]*r[0]+d[1]*r[1]+d[2]*r[2])/L,y=(d[0]*u[0]+d[1]*u[1]+d[2]*u[2])/L,z=(d[0]*f[0]+d[1]*f[1]+d[2]*f[2])/L;
  const slovo=z<-.5?'СЗАДИ':z>.7?'СПЕРЕДИ':Math.abs(x)>=Math.abs(y)?(x>0?'СПРАВА':'СЛЕВА'):(y>0?'СВЕРХУ':'СНИЗУ');
- const el=$('udar'),a=Math.atan2(-y,x||1e-6),k=Math.hypot(x,y)<.15?(z<0?Math.PI/2:-Math.PI/2):a;
- el.textContent=`◀ ПУШКА ${slovo}`;el.style.left=`${50+Math.cos(k)*40}%`;el.style.top=`${50+Math.sin(k)*38}%`;el.style.setProperty('--ugol',`${k}rad`);el.hidden=false;
+ /* место по краю: сзади — низ, спереди — верх, иначе по стороне; стрелка — к стрелку; у бокового края прижато к краю (390 px в экране) */
+ const el=$('udar'),k=slovo==='СЗАДИ'?Math.atan2(1,x*.6):slovo==='СПЕРЕДИ'?Math.atan2(-1,x*.6):Math.atan2(-y,x||1e-6);
+ const strelka={СЗАДИ:'▼',СПЕРЕДИ:'▲',СВЕРХУ:'▲',СНИЗУ:'▼',СПРАВА:'▶',СЛЕВА:'◀'}[slovo],cx=Math.cos(k),sy=Math.sin(k);
+ el.textContent=slovo==='СПРАВА'?`ПУШКА ${slovo} ${strelka}`:`${strelka} ПУШКА ${slovo}`;
+ el.style.top=`${50+sy*40}%`;el.style.left=el.style.right='';
+ if(cx>.55){el.style.right='8px';el.style.transform='translateY(-50%)'}else if(cx<-.55){el.style.left='8px';el.style.transform='translateY(-50%)'}else{el.style.left=`${50+cx*40}%`;el.style.transform='translate(-50%,-50%)'}
+ el.hidden=false;
  me.obstrelDo=performance.now()+1200;clearTimeout(udarT);udarT=setTimeout(()=>{el.hidden=true},1200)}
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
  for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});

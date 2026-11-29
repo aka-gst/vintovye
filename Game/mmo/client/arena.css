@@ -50,5 +50,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1a12;color:#8dffb0;
 /* телефон боком: строки HUD по центру сверху (y=64 счёт, y=82 «ЗРИТЕЛЬ · МУХА-N») — свёрнутое табло под ними; полное (по касанию) — сверху, иначе 8 мух не влезают по высоте (Fable 28.11, 844×390) */
 @media (max-height:500px){.v-polete #board,.zritel:not(.tablo-polnoe) #board{top:92px;max-width:290px}}
 /* указатель попадания пушки: по краю экрана в сторону стрелявшего */
-#udar{position:fixed;transform:translate(-50%,-50%);z-index:20;pointer-events:none;color:#ff6b5a;font:900 15px ui-monospace,Menlo,monospace;text-shadow:0 0 6px #000,0 1px 2px #000;white-space:nowrap}
+#udar{position:fixed;transform:translate(-50%,-50%);z-index:20;pointer-events:none;color:#ff6b5a;font:900 19px ui-monospace,Menlo,monospace;text-shadow:0 0 6px #000,0 1px 2px #000;white-space:nowrap;background:rgba(10,0,0,.55);padding:4px 10px;border-radius:6px;max-width:calc(100vw - 16px);overflow:hidden}
+@media (max-width:500px){#udar{font-size:16px}}
 #udar[hidden]{display:none}
