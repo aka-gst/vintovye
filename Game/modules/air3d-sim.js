@@ -55,6 +55,8 @@ const ARENA_STOLBY=(()=>{const rng=makeRng(2911),out=[];
   if(out.some(c=>Math.hypot(c.x-x,c.z-z)<(c.r+r)*2+150))continue;
   out.push({x,z,r,h})}return out})();
 function setRelief(list){STOLBY=list}
+// Склады арены: кольца у земли в коридорах подлёта — пролёт пополняет ракеты и ловушки (низ платит). y — над рельефом.
+const SKLADY=[[-1450,-550],[-1450,400],[1300,-380],[1300,380]].map(([x,z])=>({x,z,y:60,r:70}));
 
 function makeRng(seed){let x=(seed>>>0)||1;return()=>((x=(1664525*x+1013904223)>>>0)/4294967296)}
 
@@ -221,7 +223,9 @@ class Air3D{
   const to=sub(tgt.p,pl.p),d=len(to),ang=Math.acos(clamp(dot(norm(to),this.fwd(pl)),-1,1));
   const range=tgt.kind==='ground'?P.lockGroundRange:P.lockRange;
   // за рельефом или домом захват не набирается и гаснет — укрытие как тактика (арена)
-  if(d<range&&ang<P.lockCone&&(!this.ukrytie||this.vidno(pl.p,tgt.p))){if(pl.lockId!==tgt.id){pl.lockId=tgt.id;pl.lockKind=tgt.kind;pl.lockT=0}pl.lockT+=dt}
+  // радарная тень (арена): цель ниже вершин столбов захватывается только вплотную
+  const ten=this.rk?.ten,vTeni=ten&&tgt.kind==='plane'&&this.altitude(tgt.ref)<ten.alt&&d>ten.range;
+  if(d<range&&ang<P.lockCone&&!vTeni&&(!this.ukrytie||this.vidno(pl.p,tgt.p))){if(pl.lockId!==tgt.id){pl.lockId=tgt.id;pl.lockKind=tgt.kind;pl.lockT=0}pl.lockT+=dt}
   else pl.lockT=Math.max(0,pl.lockT-dt*2);
   const was=pl.locked;pl.locked=pl.lockT>=P.lockTime&&pl.lockId===tgt.id;
   if(pl.locked&&!was){this.events.push({type:'lock',t:this.t,plane:pl.id,target:tgt.id,kind:tgt.kind});if(tgt.kind==='plane')tgt.ref.lockedBy=pl.id}}
@@ -302,6 +306,8 @@ class Air3D{
   pl.warn.missile=this.missiles.some(m=>m.target?.kind==='plane'&&m.target.id===pl.id&&len(sub(m.p,pl.p))<3000);
   pl.warn.lockedOn=this.planes.some(o=>o.alive&&o.team!==pl.team&&o.locked&&o.lockKind==='plane'&&o.lockId===pl.id);
   const vy=this.fwd(pl)[1]*pl.speed,alt=this.altitude(pl);pl.warn.ground=alt<90||(vy<-5&&alt/(-vy)<3.5);
+  // арена летает низко нарочно: предупреждать по времени до удара (снижение и рельеф впереди), а не по высоте
+  if(this.ukrytie){const q=add(pl.p,mul(this.fwd(pl),pl.speed*1.5));pl.warn.ground=(vy<-3&&alt/(-vy)<2.5)||q[1]-Math.max(terrainHeight(q[0],q[2]),this.cityHeightAt(q[0],q[2]))<25}
   pl.warn.bounds=Math.hypot(pl.p[0],pl.p[2])>WORLD.radius-1300}}
 
  // ---------- игрок ----------
@@ -433,7 +439,7 @@ class Air3D{
 // расстояние от точки c до отрезка ab
 function segDist(a,b,c){const ab=sub(b,a),t=clamp(dot(sub(c,a),ab)/(dot(ab,ab)||1),0,1);return len(sub(add(a,mul(ab,t)),c))}
 
-const api={Air3D,terrainHeight,setRelief,ARENA_STOLBY,WORLD,GROUND_KINDS,P,qrot,qLook,FWD,UP,RIGHT,math:{add,sub,mul,dot,cross,len,norm,clamp,qmul,qaxis,qconj}};
+const api={Air3D,terrainHeight,setRelief,ARENA_STOLBY,SKLADY,WORLD,GROUND_KINDS,P,qrot,qLook,FWD,UP,RIGHT,math:{add,sub,mul,dot,cross,len,norm,clamp,qmul,qaxis,qconj}};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.VintovyeAir3D=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

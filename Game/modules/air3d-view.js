@@ -54,6 +54,10 @@ export class Air3DView{
   fragmentShader:'uniform vec3 top;uniform vec3 hor;uniform vec3 sun;varying vec3 vD;void main(){float h=clamp(vD.y,0.0,1.0);vec3 c=mix(hor,top,pow(h,0.55));float s=max(dot(vD,sun),0.0);c+=vec3(1.0,0.92,0.75)*pow(s,180.0)*1.4+vec3(1.0,0.85,0.6)*pow(s,8.0)*0.18;if(vD.y<0.0)c=hor*0.92;gl_FragColor=vec4(c,1.0);}'});
   this.sky=new THREE.Mesh(g,m);this.scene.add(this.sky);this.scene.fog=new THREE.Fog('#cfe2ee',3500,15000)}
  buildLights(){this.scene.add(new THREE.HemisphereLight('#dceeff','#55684a',1.15));const sun=new THREE.DirectionalLight('#fff1d6',2.1);sun.position.set(4500,5500,-6500);this.scene.add(sun)}
+ // кольца (склады арены): светящиеся тор и столб-маяк, чтобы найти издалека
+ addRings(list){for(const k of list){const y=terrainHeight(k.x,k.z)+k.y,m=new THREE.Mesh(new THREE.TorusGeometry(k.r,4,8,40),new THREE.MeshBasicMaterial({color:'#ffd25a'}));
+  m.position.set(k.x,y,k.z);m.rotation.y=Math.PI/2;this.scene.add(m);
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(2,2,600,6),new THREE.MeshBasicMaterial({color:'#ffd25a',transparent:true,opacity:.35}));b.position.set(k.x,y+300,k.z);this.scene.add(b)}}
  buildTerrain(){const size=WORLD.radius*2.6,seg=220,g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);const pos=g.attributes.position,col=new Float32Array(pos.count*3),c=new THREE.Color();
   const fields=['#7fa65a','#93b562','#a9b864','#c7bd6a','#6f9a4e','#b9a55c','#86a95d'].map(h=>new THREE.Color(h));
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=terrainHeight(x,z);pos.setY(i,h);

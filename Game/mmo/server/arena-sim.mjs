@@ -23,7 +23,7 @@ export class ArenaSim extends Air3D{
   this.potolok=potolok;if(potolok!=null){this.ceiling=potolok;this.ceilingK=.05}
   this.ukrytie=true;// рельеф и дома рвут захват и головку ракеты
   // ракета в открытом небе смертельна: ловушка уводит реже, головка шире и вертка; спасает скала или дом (vidno)
-  this.rk={flareDecoy:.25,missileTurn:2.2,missileSeeker:1.1,bezRyvka:true};// без срыва рывком: от ракеты спасают скала, дом, ловушка
+  this.rk={flareDecoy:.25,missileTurn:2.2,missileSeeker:1.1,bezRyvka:true,ten:{alt:180,range:350}};// тень: ниже 180 м — захват только с 350 м// без срыва рывком: от ракеты спасают скала, дом, ловушка
   this.ground=[];this.skill=[botSkill,.6];this.planes=[];
   for(let i=0;i<SLOTS_HUMAN+SLOTS_FLY;i++){const team=i<SLOTS_HUMAN?0:1;
    const pl=this.makePlane(i,team,[0,700,0],[1,0,0],'fighter',i%SLOTS_HUMAN);
@@ -57,8 +57,12 @@ export class ArenaSim extends Air3D{
    if(pl.kind==='human'){cmd=this.playerCommand(pl,pl.input);pl.input={...pl.input,missile:false,flare:false,cycleTarget:false}}
    else if(pl.pilot)cmd=pl.pilot.command(this,pl,dt);
    else cmd=this.aiCommand(pl,dt);
-   pl.firing=!!cmd.fire;this.fly(pl,cmd,dt);this.weapons(pl,cmd,dt);this.collide(pl)}
+   pl.firing=!!cmd.fire;this.fly(pl,cmd,dt);this.weapons(pl,cmd,dt);this.collide(pl);if(pl.alive)this.sklad(pl)}
   this.stepBullets(dt);this.stepMissiles(dt);this.stepFlares(dt);this.updateWarnings()}
+ // склад: пролёт через кольцо у земли — ракеты и ловушки до полного, не чаще раза в 8 с
+ sklad(pl){if(this.t-(pl.skladT??-99)<8||(pl.missiles>=LOAD.missiles&&pl.flares>=LOAD.flares))return;
+  for(const k of SIM.SKLADY){const ky=SIM.terrainHeight(k.x,k.z)+k.y;if(Math.hypot(pl.p[0]-k.x,pl.p[1]-ky,pl.p[2]-k.z)<k.r){
+   pl.missiles=LOAD.missiles;pl.flares=LOAD.flares;pl.skladT=this.t;this.events.push({type:'sklad',t:this.t,plane:pl.id});return}}}
  // Фора новичка: 1 первые 30 с после входа, к 150-й секунде плавно сходит к 0 (не ступенькой — приёмка Fable 27.11).
  fora(pl){if(pl.joinT==null||pl.kind!=='human')return 0;const t=this.t-pl.joinT;return t<FORA_FULL?1:t>=FORA_END?0:1-(t-FORA_FULL)/(FORA_END-FORA_FULL)}
  // Новичок с форой: ни одна муха не выбирает его целью, пока есть кого ещё бить (боты его крыла),

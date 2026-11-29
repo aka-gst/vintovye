@@ -132,6 +132,9 @@ export class Pilot{
    else if(alt>75)nyrok=norm([f[0],-Math.min(.55,(alt-70)/400+.15),f[2]])}
   if(this.think<=0){this.think=DECIDE;const r=this.reward(pl)+(this.aimed?.03:0);this.head.feedback(r,false);
    const list=ACTIONS.map((_,a)=>channelsAfter(sim,pl,obs,a));this.action=this.head.decide({list,pl},obs);this.man=list[this.action].m}
+  // ракет мало и угрозы нет — к ближайшему складу у земли (кольцо в коридоре)
+  if(!nyrok&&pl.missiles<=2&&!obs.threat){let k=null,kd=1e9;for(const c of SIM.SKLADY){const d=Math.hypot(c.x-pl.p[0],c.z-pl.p[2]);if(d<kd){kd=d;k=c}}
+   if(k)nyrok=norm(sub([k.x,SIM.terrainHeight(k.x,k.z)+k.y,k.z],pl.p))}
   // как ИИ в Ace Combat: без цели рядом и без угрозы — вниз, к трассе (столбы и город), а не висеть в пустом небе
   if(!nyrok&&sim.ukrytie&&alt>420&&!obs.threat&&!(obs.tgt&&len(sub(obs.tgt.p,pl.p))<700)){const md=maneuver(sim,pl,obs,this.action??0).dir;nyrok=norm([md[0],Math.min(md[1],-.18),md[2]])}
   const m=maneuver(sim,pl,obs,this.action??0),cmd={...sim.steer(pl,nyrok||m.dir,1.2),throttle:nyrok&&obs.threat?'boost':m.thr,fire:false,missile:false,flare:false};
