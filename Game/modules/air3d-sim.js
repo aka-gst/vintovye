@@ -42,14 +42,15 @@ const WORLD={radius:6200,flatRadius:2000,cityX:900,cityZ:700,ceiling:3000};
 function terrainHeight(x,z){const r=Math.hypot(x,z);let h=0;
  if(r>=WORLD.flatRadius){const hills=smooth(WORLD.flatRadius,3200,r)*Math.max(0,110+85*Math.sin(x*.0011+.7)+65*Math.cos(z*.0013)+38*Math.sin((x+z)*.0023));
   const ridge=smooth(4300,6200,r)*(620+140*Math.sin(Math.atan2(z,x)*5));h=hills+ridge}
- if(STOLBY)for(const c of STOLBY){const d=Math.hypot(x-c.x,z-c.z);if(d<c.r*1.4)h+=c.h*smooth(c.r*1.4,c.r*.55,d)}
+ if(STOLBY)for(const c of STOLBY){const d=Math.hypot(x-c.x,z-c.z);if(d<c.r*2)h+=c.h*smooth(c.r*2,c.r*.4,d)}// основание шире вершины: склон, который можно облететь
  return h}
 // Скальные столбы — трасса арены мух (как в Ace Combat: слалом и укрытие от ракеты). Включает только арена (setRelief);
-// у одиночной v34 рельеф прежний. Коридор между командами, мимо города (|x|<960,|z|<760) и реки (z≈1150).
+// у одиночной v34 рельеф прежний. Коридор между командами, мимо города (|x|<960,|z|<760), реки (z≈1150) и полосы рождения.
 let STOLBY=null;
 const ARENA_STOLBY=(()=>{const rng=makeRng(2911),out=[];
  for(let n=0;n<200&&out.length<16;n++){const x=(rng()-.5)*2700,z=(rng()-.5)*3600,r=90+rng()*70,h=160+rng()*220;
-  if(Math.abs(x)<960+r&&Math.abs(z)<760+r)continue;if(Math.abs(z-1150)<r+90)continue;if(out.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+r+180))continue;
+  if(Math.abs(x)<960+r&&Math.abs(z)<760+r)continue;if(Math.abs(z-1150)<r+90)continue;
+  if(Math.abs(x)>850-r&&Math.abs(z)<1050+r)continue;// полоса рождения (x ±1100, z ±900) и путь к бою — чистыеif(out.some(c=>Math.hypot(c.x-x,c.z-z)<(c.r+r)*2+150))continue;
   out.push({x,z,r,h})}return out})();
 function setRelief(list){STOLBY=list}
 
@@ -228,7 +229,7 @@ class Air3D{
   this.events.push({type:'flare',t:this.t,plane:pl.id});
   // ракеты, ведущие этот самолёт, клюют на ловушку с вероятностью flareDecoy
   for(const m of this.missiles){if(m.target?.kind!=='plane'||m.target.id!==pl.id)continue;if(len(sub(m.p,pl.p))>2600)continue;
-   if(this.rng()<P.flareDecoy){const fl=this.flares[this.flares.length-1-Math.floor(this.rng()*3)];m.target={id:fl.id,kind:'flare'};this.events.push({type:'decoyed',t:this.t,missile:m.id,plane:pl.id})}}}
+   if(this.rng()<(this.rk?.flareDecoy??P.flareDecoy)){const fl=this.flares[this.flares.length-1-Math.floor(this.rng()*3)];m.target={id:fl.id,kind:'flare'};this.events.push({type:'decoyed',t:this.t,missile:m.id,plane:pl.id})}}}
 
  targetPosVel(t){if(!t)return null;
   if(t.kind==='plane'){const o=this.planes.find(x=>x.id===t.id);if(!o||!o.alive)return null;return{p:o.p,v:this.vel(o),ref:o}}
@@ -244,13 +245,13 @@ class Air3D{
     const c=clamp(dot(m.dir,aim),-1,1),ang=Math.acos(c);
     // узкий «глаз» ракеты: цель, ушедшая из конуса резким разворотом, потеряна — ракета пролетает мимо
     const los=Math.acos(clamp(dot(m.dir,norm(to)),-1,1));
-    if(los>P.missileSeeker&&d>25)m.target=null;
+    if(los>(this.rk?.missileSeeker??P.missileSeeker)&&d>25)m.target=null;
     // цель ушла за хребет или между домами дольше 0,25 с — головка теряет её (арена)
     else if(this.ukrytie&&m.target.kind==='plane'&&d>40&&(m.skryt=this.vidno(m.p,tv.p)?0:(m.skryt||0)+dt)>.25){this.events.push({type:'ukrylsya',t:this.t,plane:m.target.id,missile:m.id,owner:m.owner});m.target=null}
     // правило Ace Combat: рывок на себя в последнюю секунду срывает ракету; крутиться заранее бесполезно
     else if(m.target.kind==='plane'&&tv.ref.pullStart!=null&&this.t-tv.ref.pullStart<P.dodgeFresh){const closing=Math.max(60,dot(sub(mul(m.dir,m.speed),tv.v),norm(to)));
      if(d/closing<P.dodgeWindow){m.target=null;this.events.push({type:'dodge',t:this.t,missile:m.id,plane:tv.ref.id})}}
-    if(m.target&&ang>1e-4){const ax=cross(m.dir,aim);if(len(ax)>1e-6)m.dir=norm(qrot(qaxis(norm(ax),Math.min(ang,P.missileTurn*dt)),m.dir))}}
+    if(m.target&&ang>1e-4){const ax=cross(m.dir,aim);if(len(ax)>1e-6)m.dir=norm(qrot(qaxis(norm(ax),Math.min(ang,(this.rk?.missileTurn??P.missileTurn)*dt)),m.dir))}}
    const prev=m.p;m.p=add(m.p,mul(m.dir,m.speed*dt));
    if(this.tick%3===0){m.trail.push(m.p.slice());if(m.trail.length>40)m.trail.shift()}
    let boom=false,res='miss';

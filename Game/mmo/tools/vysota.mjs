@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {ArenaSim,SLOTS_HUMAN} from '../server/arena-sim.mjs';
 import {Pilot,BrainHead} from '../server/pilots.mjs';
 const MIN=+(process.argv[2]||4),pt=process.argv[3];const uk=process.argv[4];
-const sim=new ArenaSim({seed:4242,...(pt?{potolok:pt==='net'?null:+pt}:{})});
+const sim=new ArenaSim({seed:+(process.env.SEED||4242),...(pt?{potolok:pt==='net'?null:+pt}:{})});
 if(uk!=null)sim.ukrytie=uk==='1';
 const DATA=new URL('../data/flies.json',import.meta.url);const saved=existsSync(DATA)?JSON.parse(readFileSync(DATA)):null;
 [...sim.planes.slice(SLOTS_HUMAN),...sim.planes.slice(0,SLOTS_HUMAN)].forEach((pl,i)=>{const h=new BrainHead({seed:100+i});pl.pilot=new Pilot(h);

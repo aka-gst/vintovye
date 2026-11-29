@@ -22,6 +22,8 @@ export class ArenaSim extends Air3D{
   // бой — в долине, у города и холмов: там укрытие от ракет (vidno в air3d-sim); потолок мягкий, не стена
   this.potolok=potolok;if(potolok!=null){this.ceiling=potolok;this.ceilingK=.05}
   this.ukrytie=true;// рельеф и дома рвут захват и головку ракеты
+  // ракета в открытом небе смертельна: ловушка уводит реже, головка шире и вертка; спасает скала или дом (vidno)
+  this.rk={flareDecoy:.25,missileTurn:2.2,missileSeeker:1.1};
   this.ground=[];this.skill=[botSkill,.6];this.planes=[];
   for(let i=0;i<SLOTS_HUMAN+SLOTS_FLY;i++){const team=i<SLOTS_HUMAN?0:1;
    const pl=this.makePlane(i,team,[0,700,0],[1,0,0],'fighter',i%SLOTS_HUMAN);
