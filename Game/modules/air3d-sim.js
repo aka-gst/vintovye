@@ -39,10 +39,19 @@ const Polyot=root.Polyot||(typeof require==='function'?require('../vendor/polyot
 const WORLD={radius:6200,flatRadius:2000,cityX:900,cityZ:700,ceiling:3000};
 // Рельеф: ровная долина с городом и двумя базами, холмы дальше, горы по краю —
 // край карты сделан рельефом, а не стеной.
-function terrainHeight(x,z){const r=Math.hypot(x,z);if(r<WORLD.flatRadius)return 0;
- const hills=smooth(WORLD.flatRadius,3200,r)*Math.max(0,110+85*Math.sin(x*.0011+.7)+65*Math.cos(z*.0013)+38*Math.sin((x+z)*.0023));
- const ridge=smooth(4300,6200,r)*(620+140*Math.sin(Math.atan2(z,x)*5));
- return hills+ridge}
+function terrainHeight(x,z){const r=Math.hypot(x,z);let h=0;
+ if(r>=WORLD.flatRadius){const hills=smooth(WORLD.flatRadius,3200,r)*Math.max(0,110+85*Math.sin(x*.0011+.7)+65*Math.cos(z*.0013)+38*Math.sin((x+z)*.0023));
+  const ridge=smooth(4300,6200,r)*(620+140*Math.sin(Math.atan2(z,x)*5));h=hills+ridge}
+ if(STOLBY)for(const c of STOLBY){const d=Math.hypot(x-c.x,z-c.z);if(d<c.r*1.4)h+=c.h*smooth(c.r*1.4,c.r*.55,d)}
+ return h}
+// Скальные столбы — трасса арены мух (как в Ace Combat: слалом и укрытие от ракеты). Включает только арена (setRelief);
+// у одиночной v34 рельеф прежний. Коридор между командами, мимо города (|x|<960,|z|<760) и реки (z≈1150).
+let STOLBY=null;
+const ARENA_STOLBY=(()=>{const rng=makeRng(2911),out=[];
+ for(let n=0;n<200&&out.length<16;n++){const x=(rng()-.5)*2700,z=(rng()-.5)*3600,r=90+rng()*70,h=160+rng()*220;
+  if(Math.abs(x)<960+r&&Math.abs(z)<760+r)continue;if(Math.abs(z-1150)<r+90)continue;if(out.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+r+180))continue;
+  out.push({x,z,r,h})}return out})();
+function setRelief(list){STOLBY=list}
 
 function makeRng(seed){let x=(seed>>>0)||1;return()=>((x=(1664525*x+1013904223)>>>0)/4294967296)}
 
@@ -197,11 +206,19 @@ class Air3D{
  findTarget(id,kind){if(id==null)return null;if(kind==='plane'){const o=this.planes.find(x=>x.id===id);return o&&o.alive?{id,kind,p:o.p,ref:o}:null}
   const g=this.ground.find(x=>x.id===id);return g&&g.alive?{id,kind,p:[g.x,g.y+6,g.z],ref:g}:null}
 
+ // Прямая видимость a→b: рельеф и дома города (только если включено укрытие — у арены мух; v34 без него).
+ // Шаг 25 м: дом 30–58 м не проскочит. Дома проверяются только у земли (ниже 125 м) и в квадрате города.
+ vidno(a,b){const d=sub(b,a),L=len(d),n=Math.max(1,Math.ceil(L/25));
+  for(let i=1;i<n;i++){const k=i/n,x=a[0]+d[0]*k,y=a[1]+d[1]*k,z=a[2]+d[2]*k;
+   if(y<terrainHeight(x,z)+2)return false;
+   if(y<125&&Math.abs(x)<WORLD.cityX+60&&Math.abs(z)<WORLD.cityZ+60)for(const c of this.city)if(y<c.h&&Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2)return false}
+  return true}
  updateLock(pl,dt){const tgt=this.findTarget(pl.targetId,pl.targetKind);
   if(!tgt){pl.lockT=0;pl.locked=false;pl.lockId=null;return}
   const to=sub(tgt.p,pl.p),d=len(to),ang=Math.acos(clamp(dot(norm(to),this.fwd(pl)),-1,1));
   const range=tgt.kind==='ground'?P.lockGroundRange:P.lockRange;
-  if(d<range&&ang<P.lockCone){if(pl.lockId!==tgt.id){pl.lockId=tgt.id;pl.lockKind=tgt.kind;pl.lockT=0}pl.lockT+=dt}
+  // за рельефом или домом захват не набирается и гаснет — укрытие как тактика (арена)
+  if(d<range&&ang<P.lockCone&&(!this.ukrytie||this.vidno(pl.p,tgt.p))){if(pl.lockId!==tgt.id){pl.lockId=tgt.id;pl.lockKind=tgt.kind;pl.lockT=0}pl.lockT+=dt}
   else pl.lockT=Math.max(0,pl.lockT-dt*2);
   const was=pl.locked;pl.locked=pl.lockT>=P.lockTime&&pl.lockId===tgt.id;
   if(pl.locked&&!was){this.events.push({type:'lock',t:this.t,plane:pl.id,target:tgt.id,kind:tgt.kind});if(tgt.kind==='plane')tgt.ref.lockedBy=pl.id}}
@@ -228,6 +245,8 @@ class Air3D{
     // узкий «глаз» ракеты: цель, ушедшая из конуса резким разворотом, потеряна — ракета пролетает мимо
     const los=Math.acos(clamp(dot(m.dir,norm(to)),-1,1));
     if(los>P.missileSeeker&&d>25)m.target=null;
+    // цель ушла за хребет или между домами дольше 0,25 с — головка теряет её (арена)
+    else if(this.ukrytie&&m.target.kind==='plane'&&d>40&&(m.skryt=this.vidno(m.p,tv.p)?0:(m.skryt||0)+dt)>.25){this.events.push({type:'ukrylsya',t:this.t,plane:m.target.id,missile:m.id,owner:m.owner});m.target=null}
     // правило Ace Combat: рывок на себя в последнюю секунду срывает ракету; крутиться заранее бесполезно
     else if(m.target.kind==='plane'&&tv.ref.pullStart!=null&&this.t-tv.ref.pullStart<P.dodgeFresh){const closing=Math.max(60,dot(sub(mul(m.dir,m.speed),tv.v),norm(to)));
      if(d/closing<P.dodgeWindow){m.target=null;this.events.push({type:'dodge',t:this.t,missile:m.id,plane:tv.ref.id})}}
@@ -280,8 +299,7 @@ class Air3D{
   pl.warn.missile=this.missiles.some(m=>m.target?.kind==='plane'&&m.target.id===pl.id&&len(sub(m.p,pl.p))<3000);
   pl.warn.lockedOn=this.planes.some(o=>o.alive&&o.team!==pl.team&&o.locked&&o.lockKind==='plane'&&o.lockId===pl.id);
   const vy=this.fwd(pl)[1]*pl.speed,alt=this.altitude(pl);pl.warn.ground=alt<90||(vy<-5&&alt/(-vy)<3.5);
-  pl.warn.bounds=Math.hypot(pl.p[0],pl.p[2])>WORLD.radius-1300;
-  pl.warn.potolok=this.ceiling!=null&&pl.p[1]>this.ceiling}}// только у арены (свой потолок); у v34 ceiling не задан
+  pl.warn.bounds=Math.hypot(pl.p[0],pl.p[2])>WORLD.radius-1300}}
 
  // ---------- игрок ----------
  playerCommand(pl,inp){
@@ -412,7 +430,7 @@ class Air3D{
 // расстояние от точки c до отрезка ab
 function segDist(a,b,c){const ab=sub(b,a),t=clamp(dot(sub(c,a),ab)/(dot(ab,ab)||1),0,1);return len(sub(add(a,mul(ab,t)),c))}
 
-const api={Air3D,terrainHeight,WORLD,GROUND_KINDS,P,qrot,qLook,FWD,UP,RIGHT,math:{add,sub,mul,dot,cross,len,norm,clamp,qmul,qaxis,qconj}};
+const api={Air3D,terrainHeight,setRelief,ARENA_STOLBY,WORLD,GROUND_KINDS,P,qrot,qLook,FWD,UP,RIGHT,math:{add,sub,mul,dot,cross,len,norm,clamp,qmul,qaxis,qconj}};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.VintovyeAir3D=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

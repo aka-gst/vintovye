@@ -5,6 +5,8 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const SIM=require('../../modules/air3d-sim.js');
 const {Air3D,P,qLook,math:{add,sub,mul,len,norm,dot,clamp}}=SIM;
+// рельеф арены: скальные столбы (трасса и укрытие); клиент включает тот же список до постройки вида
+if(process.env.STOLBY!=='0')SIM.setRelief(SIM.ARENA_STOLBY);
 
 // расстояние от точки c до отрезка ab
 const segDist=(a,b,c)=>{const ab=sub(b,a),t=clamp(dot(sub(c,a),ab)/(dot(ab,ab)||1),0,1);return len(sub(add(a,mul(ab,t)),c))};
@@ -12,13 +14,14 @@ export const zovut=id=>`МУХА-${id>=4?id-3:id+5}`;
 export const SLOTS_HUMAN=4,SLOTS_FLY=4,RESPAWN=3,FORA_FULL=30,FORA_END=150;
 const strong=pl=>pl.pilot&&['ОХОТНИК','АС'].includes(pl.pilot.stats.rank);
 const LOAD={missiles:8,flares:5};
-export const POTOLOK=380;// м: башни города до ~120, холмы до ~300 — погоня между ними
+export const POTOLOK=500;// м, мягкий: выше мотор понемногу слабеет; низко летают ради укрытия, а не из-за потолка
 
 export class ArenaSim extends Air3D{
  constructor({seed=1,botSkill=.55,potolok=POTOLOK}={}){super();
   this.start({seed,scale:1,control:'watch',timeLimit:1e12});
-  // бой — в долине, у города и холмов, а не в пустом небе: свой низкий потолок, выше мотор быстро слабеет
-  this.potolok=potolok;if(potolok!=null){this.ceiling=potolok;this.ceilingK=.25}
+  // бой — в долине, у города и холмов: там укрытие от ракет (vidno в air3d-sim); потолок мягкий, не стена
+  this.potolok=potolok;if(potolok!=null){this.ceiling=potolok;this.ceilingK=.05}
+  this.ukrytie=true;// рельеф и дома рвут захват и головку ракеты
   this.ground=[];this.skill=[botSkill,.6];this.planes=[];
   for(let i=0;i<SLOTS_HUMAN+SLOTS_FLY;i++){const team=i<SLOTS_HUMAN?0:1;
    const pl=this.makePlane(i,team,[0,700,0],[1,0,0],'fighter',i%SLOTS_HUMAN);
@@ -29,7 +32,9 @@ export class ArenaSim extends Air3D{
  // точка входа: люди с запада, мухи с востока, по кругу с разбросом
  respawn(pl){const side=pl.team===0?-1:1,k=pl.id%4,a=(k-1.5)*.35+(this.rng()-.5)*.2;
   // ближе к бою: до первого контакта ~5 с, а не 17 (приёмка Fable 27.11)
-  const pos=[side*1100+Math.cos(a)*side*120,(this.potolok!=null?190+k*25:600+k*60)+this.rng()*(this.potolok!=null?40:80),Math.sin(a)*900];
+  const pos=[side*1100+Math.cos(a)*side*120,0,Math.sin(a)*900];
+  // над рельефом (под точкой рождения может стоять скальный столб), а не от нуля
+  pos[1]=SIM.terrainHeight(pos[0],pos[2])+(this.potolok!=null?190+k*25:600+k*60)+this.rng()*(this.potolok!=null?40:80);
   Object.assign(pl,{p:pos,q:qLook([-side,0,(this.rng()-.5)*.3]),speed:P.cruise,av:[0,0,0],hp:P.hp,alive:true,crashed:false,wreckT:0,
    gunCool:0,missileCool:0,flareCool:0,missiles:LOAD.missiles,flares:LOAD.flares,lockId:null,lockKind:null,lockT:0,locked:false,targetId:null,targetKind:null,targetHold:0,pullStart:null,lastHitBy:null,lastHitT:-99,firing:false});
   pl.ai={think:0,cmd:{pitch:0,roll:0,yaw:0,throttle:null,fire:false},noise:[0,0,0],noiseT:0,lastMissile:-99,evading:0};

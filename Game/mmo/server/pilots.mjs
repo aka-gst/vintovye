@@ -113,12 +113,20 @@ export class Pilot{
   const f=sim.fwd(pl),alt=sim.altitude(pl),vy=f[1]*pl.speed,ahead=add(pl.p,mul(f,pl.speed*2.6));
   const aheadAlt=ahead[1]-Math.max(SIM.terrainHeight(ahead[0],ahead[2]),sim.cityHeightAt(ahead[0],ahead[2]));
   sim.aiChooseTarget(pl,dt);
-  if(alt<130||aheadAlt<100||(vy<-8&&alt/(-vy)<4)){return{...sim.steer(pl,norm([f[0],.75,f[2]]),1.3),throttle:'boost'}}
+  // земля: рефлекс на 55 м (было 130 — ниже домов муха не опускалась, и укрытия у неё не было)
+  if(alt<55||aheadAlt<45||(vy<-8&&alt/(-vy)<3)){return{...sim.steer(pl,norm([f[0],.75,f[2]]),1.3),throttle:'boost'}}
   if(Math.hypot(pl.p[0],pl.p[2])>SIM.WORLD.radius-1400)return{...sim.steer(pl,norm([-pl.p[0],.05,-pl.p[2]])),throttle:null};
   const obs=observe(sim,pl);
+  // ракета на хвосте — нырок к земле, за дома и рельеф (укрытие рвёт головку, vidno в air3d-sim); ловушки — ниже, как раньше
+  let nyrok=null;if(sim.ukrytie&&obs.threat&&obs.threat.d<1600){
+   // ближайший скальный столб — за него, чтобы скала встала между мухой и ракетой (сторона, дальняя от ракеты, на половине высоты)
+   let st=null,sd=1200;for(const c of SIM.ARENA_STOLBY){const d=Math.hypot(c.x-pl.p[0],c.z-pl.p[2]);if(d<sd){sd=d;st=c}}
+   if(st){const ox=st.x-obs.threat.p[0],oz=st.z-obs.threat.p[2],ol=Math.hypot(ox,oz)||1,R=st.r*1.4+50;
+    nyrok=norm(sub([st.x+ox/ol*R,st.h*.45,st.z+oz/ol*R],pl.p))}
+   else if(alt>75)nyrok=norm([f[0],-Math.min(.55,(alt-70)/400+.15),f[2]])}
   if(this.think<=0){this.think=DECIDE;const r=this.reward(pl)+(this.aimed?.03:0);this.head.feedback(r,false);
    const list=ACTIONS.map((_,a)=>channelsAfter(sim,pl,obs,a));this.action=this.head.decide({list,pl},obs);this.man=list[this.action].m}
-  const m=maneuver(sim,pl,obs,this.action??0),cmd={...sim.steer(pl,m.dir,1.2),throttle:m.thr,fire:false,missile:false,flare:false};
+  const m=maneuver(sim,pl,obs,this.action??0),cmd={...sim.steer(pl,nyrok||m.dir,1.2),throttle:nyrok?'boost':m.thr,fire:false,missile:false,flare:false};
   // оружие — рефлекс: стрелять по упреждению, ракета при захвате, ловушки под ракетой
   this.aimed=false;
   if(obs.tgt){const lead=sim.leadPoint(pl,obs.tgt.p,obs.tgt.v),d=len(sub(obs.tgt.p,pl.p)),a=ang(f,norm(sub(lead,pl.p)));

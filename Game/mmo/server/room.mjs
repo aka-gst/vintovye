@@ -65,7 +65,7 @@ export class ArenaRoom extends Room{
    if(this.tickN%3===0)this.send()}}
  send(){const s=this.sim,ev=s.drain().filter(e=>e.type!=='gun'&&e.type!=='start');
   const P=s.planes.map(p=>[p.id,p.alive?1:0,p.crashed?1:0,r1(p.hp),r1(p.p[0]),r1(p.p[1]),r1(p.p[2]),r3(p.q[0]),r3(p.q[1]),r3(p.q[2]),r3(p.q[3]),r1(p.speed),
-   p.firing?1:0,p.locked?1:0,r3(p.lockT),p.targetKind==='plane'?p.targetId:-1,p.missiles,p.flares,(p.warn.missile?1:0)|(p.warn.lockedOn?2:0)|(p.warn.ground?4:0)|(p.warn.bounds?8:0)|(p.warn.potolok?16:0),r3(p.av[0]),p.kills,p.deaths,r3(Math.max(0,p.missileCool)),r1(p.throttle)]);
+   p.firing?1:0,p.locked?1:0,r3(p.lockT),p.targetKind==='plane'?p.targetId:-1,p.missiles,p.flares,(p.warn.missile?1:0)|(p.warn.lockedOn?2:0)|(p.warn.ground?4:0)|(p.warn.bounds?8:0),r3(p.av[0]),p.kills,p.deaths,r3(Math.max(0,p.missileCool)),r1(p.throttle)]);
   const M=s.missiles.map(m=>[m.id,r1(m.p[0]),r1(m.p[1]),r1(m.p[2]),r3(m.dir[0]),r3(m.dir[1]),r3(m.dir[2]),m.team]);
   const F=s.flares.map(f=>[f.owner,r1(f.p[0]),r1(f.p[1]),r1(f.p[2])]);
   const msg={t:r3(s.t),P,M,F,E:ev};
