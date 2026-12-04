@@ -1,9 +1,11 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
-import {Air3DView} from './modules/air3d-view.js?v=34m';
+import {Air3DView} from './modules/air3d-view.js?v=34n';
 import * as sait from './sait.mjs?v=1';
 import * as rez from './rezhisser.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
+import * as vyletM from './vylet.mjs?v=2';
+const vylet=vyletM.sozdat();let upalV=null;
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 SIM.setRelief(SIM.ARENA_STOLBY);// скальные столбы арены — тот же рельеф, что у сервера (до постройки вида)
 const $=id=>document.getElementById(id);
@@ -105,7 +107,8 @@ function pokazatUdar(kto){const me=mirror.player;if(!me||!kto)return;const d=[kt
  el.hidden=false;
  me.obstrelDo=performance.now()+1200;clearTimeout(udarT);udarT=setTimeout(()=>{el.hidden=true},1200)}
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
- for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});
+ for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());
+  {const c=ctxS(),pl=vylet.sobytie(e,{slot,t:mirror.t,rankOf:c.rankOf,aceId});if(pl)view.say(`+${pl.plus} ${pl.r}${pl.zv?' ★':''}`,'#ffd25a',1.8)}rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});
   if(e.type==='skolz'&&e.plane===slot)view.say('СКОЛЬЗНУЛ — ЕЩЁ РАЗ ЗА 1,5 С БУДЕТ СМЕРТЬ','#ffb36b',2);
   /* обстрел пушкой: откуда — по краю экрана и словом («ПУШКА СЗАДИ»), а не «ЗАХВАТИЛИ» (Fable 29.11: половина обстрелов из-за кадра) */
   if(e.type==='hit'&&e.kind==='gun'&&slot!=null&&e.plane===slot&&e.by!=null)pokazatUdar(mirror.planes[e.by]);
@@ -193,10 +196,13 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  // зритель: табло свёрнуто до счёта (полное — T или касание табло), в кадре-убийстве скрыто совсем
  document.body.classList.toggle('zritel',slot==null);document.body.classList.toggle('kadr-ubiystva',slot==null&&rez.sostoyanie.kadrUbiystva);
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
- view.render(mirror,{dt:wdt,followId,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
- if(me)$('me').innerHTML=`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
+ view.render(mirror,{dt:wdt,followId,arena:true,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
+ if(me)$('me').innerHTML=vylet.stroka()||`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
  // «ВЫ СБИТЫ» пишет HUD вида; здесь — только возврат, когда обломки уже упали
- const dead=me&&!me.alive&&me.crashed;$('dead').hidden=!dead;if(dead)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';
+ /* разбор вылета: с гибели до возврата; отсчёт — с падения обломков (сервер ждёт 3 с) */
+ const pogib=me&&!me.alive;if(!pogib)upalV=null;else if(me.crashed&&upalV==null)upalV=performance.now();
+ const razb=pogib&&vylet.itog;$('dead').hidden=!(razb||(pogib&&me.crashed));$('dead').classList.toggle('razbor',!!razb);
+ if(razb)$('dead').innerHTML=vylet.razbor(upalV==null?null:Math.max(1,Math.ceil(3-(performance.now()-upalV)/1000)));else if(pogib&&me.crashed)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__arena={rez:rez.sostoyanie,vKadre,mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},get roster(){return roster},get posled(){return posled},keys,touch};
+window.__arena={rez:rez.sostoyanie,vKadre,mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},get roster(){return roster},get posled(){return posled},vylet,keys,touch};

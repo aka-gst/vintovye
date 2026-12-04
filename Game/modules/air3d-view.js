@@ -137,7 +137,7 @@ export class Air3DView{
   // дымовые трубы и водонапорки на базах — ориентиры, не цели
   for(const side of[-1,1])for(const [k,dx,dz,s] of[['chimney',-120,-260,22],['tower',140,250,16],['chimney',160,-200,18]]){const src=this.models[k];if(!src)continue;const o=src.clone(true);o.scale.setScalar(s);o.position.set(side*1450+dx*side,0,dz);this.dynamic.add(o)}}
 
- render(sim,opts={}){if(this.failed)return;this.resize();if(!this.ready){this.load();const c=this.hctx;c.clearRect(0,0,this.w,this.h);c.fillStyle='rgba(5,25,15,.6)';c.fillRect(this.w/2-150,this.h/2-24,300,48);c.fillStyle='#8dffb0';c.font='900 16px ui-monospace,Menlo,monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('ЗАГРУЗКА 3D…',this.w/2,this.h/2);return}const dt=Math.min(.05,opts.dt||1/60);this.clock+=dt;if(sim!==this.sim)this.attach(sim);
+ render(sim,opts={}){if(this.failed)return;this.ro=opts;this.resize();if(!this.ready){this.load();const c=this.hctx;c.clearRect(0,0,this.w,this.h);c.fillStyle='rgba(5,25,15,.6)';c.fillRect(this.w/2-150,this.h/2-24,300,48);c.fillStyle='#8dffb0';c.font='900 16px ui-monospace,Menlo,monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('ЗАГРУЗКА 3D…',this.w/2,this.h/2);return}const dt=Math.min(.05,opts.dt||1/60);this.clock+=dt;if(sim!==this.sim)this.attach(sim);
   this.consumeEvents(sim);this.syncPlanes(sim,dt);this.syncGround(sim,dt);this.syncMissiles(sim,dt);this.syncTracers(sim);
   this.smoke.update(dt);this.fire.update(dt);this.updateCamera(sim,opts,dt);
   this.sky.position.copy(this.camera.position);this.renderer.render(this.scene,this.camera);this.drawHud(sim,opts)}
@@ -147,6 +147,8 @@ export class Air3DView{
   else if(e.type==='flare'){const pl=sim.planes[e.plane];if(pl)for(const f of sim.flares.filter(x=>x.owner===pl.id))this.fire.add(f.p,f.v,.3,10,6,[1,.9,.6],1)}
   else if(e.type==='hit'&&e.kind!=='aa'){const p=sim.planes[e.plane]?.p;if(p){this.fire.add(p,null,.25,e.kind==='missile'?30:7,e.kind==='missile'?45:12,[1,.75,.35],1);for(let k=0;k<(e.kind==='missile'?6:2);k++)this.smoke.add(p,[(Math.random()-.5)*20,(Math.random()-.5)*20,(Math.random()-.5)*20],1.2,6,16,[.3,.3,.3],.7,1.5)}}
   if(!me)continue;
+  /* арена: моё попадание — метка у цели (Ace Combat: попадание видно на цели, не только звуком) */
+  if(this.ro?.arena&&e.type==='hit'&&e.by===me.id&&e.plane!=null)(this.udary??=new Map).set(e.plane,{t:this.clock});
   if(e.type==='missileEnd'&&e.owner===me.id)this.say(e.result==='kill'?'УНИЧТОЖЕН':e.result==='hit'?'ПОПАДАНИЕ':e.result==='decoyed'?'УВЕЛ ЛОВУШКОЙ':'ПРОМАХ',e.result==='miss'||e.result==='decoyed'?HUD_AMBER:HUD_GREEN);
   else if(e.type==='kill'&&e.by===me.id&&!(sim.events.slice(Math.max(0,this.eventIndex-3),this.eventIndex).some(x=>x.type==='missileEnd'&&x.owner===me.id)))this.say('УНИЧТОЖЕН',HUD_GREEN);
   else if(e.type==='groundKill'&&e.by===me.id)this.say(`${e.label} УНИЧТОЖЕНА`.replace('ЗАВОД УНИЧТОЖЕНА','ЗАВОД УНИЧТОЖЕН').replace('СКЛАД УНИЧТОЖЕНА','СКЛАД УНИЧТОЖЕН'),HUD_GREEN);
@@ -261,6 +263,10 @@ export class Air3DView{
    else{c.moveTo(A.x,A.y);c.lineTo(A.x+(B.x-A.x)*.38,A.y+(B.y-A.y)*.38);c.moveTo(A.x+(B.x-A.x)*.62,A.y+(B.y-A.y)*.62);c.lineTo(B.x,B.y)}
    c.stroke();c.setLineDash([]);if(a!==0)txt(String(Math.abs(a)),B.x+6,B.y,'rgba(141,255,176,.7)','left','700 9px ui-monospace,Menlo,monospace')}}
 
+ /* арена: крестик попадания 0,3 с (растёт наружу) и полоска прочности у выбранной или только что задетой цели */
+ metkaUdara(c,s,sz,it,isSel){const u=this.udary?.get(it.id),age=u?this.clock-u.t:9;
+  if(age<.3){const k=1-age/.3,a=sz+4,b=sz+6+12*k;c.strokeStyle='#ffffff';c.lineWidth=2.6;c.beginPath();for(const[sx,sy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){c.moveTo(s.x+sx*a,s.y+sy*a);c.lineTo(s.x+sx*b,s.y+sy*b)}c.stroke();c.lineWidth=1.6}
+  if(isSel||age<2){const w=sz*2,f=Math.max(0,Math.min(1,it.ref.hp/(it.ref.maxHp||1)));c.fillStyle='rgba(0,0,0,.6)';c.fillRect(s.x-sz,s.y+sz+3,w,5);c.fillStyle=f>.5?HUD_GREEN:f>.25?HUD_AMBER:HUD_RED;c.fillRect(s.x-sz,s.y+sz+3,w*f,5)}}
  drawTargets(sim,me,player,txt){const c=this.hctx,W=this.w,H=this.h;const sel=sim.findTarget(me.targetId,me.targetKind);
   const items=[];for(const p of sim.planes)if(p.alive&&p!==me)items.push({kind:'plane',id:p.id,p:p.p,enemy:p.team!==me.team,ref:p});
   for(const g of sim.ground)if(g.alive)items.push({kind:'ground',id:g.id,p:[g.x,g.y+6,g.z],enemy:g.team!==me.team,ref:g});
@@ -269,6 +275,7 @@ export class Air3DView{
    if(!it.enemy){if(it.kind==='plane'){c.strokeStyle=HUD_ALLY;c.beginPath();c.moveTo(s.x,s.y-7);c.lineTo(s.x+7,s.y);c.lineTo(s.x,s.y+7);c.lineTo(s.x-7,s.y);c.closePath();c.stroke();if(d<2500)txt(it.ref.callsign,s.x+10,s.y-8,HUD_ALLY,'left','700 9px ui-monospace,Menlo,monospace')}continue}
    const locked=isSel&&me.locked,col=locked?HUD_RED:it.kind==='ground'?HUD_AMBER:HUD_GREEN,sz=isSel?15:10;
    c.strokeStyle=col;c.lineWidth=isSel?2.2:1.4;c.strokeRect(s.x-sz,s.y-sz,sz*2,sz*2);c.lineWidth=1.6;
+   if(this.ro?.arena&&it.kind==='plane')this.metkaUdara(c,s,sz,it,isSel);
    if(it.kind==='ground'&&!isSel)txt('ЦЕЛЬ',s.x,s.y+sz+8,col,'center','700 8px ui-monospace,Menlo,monospace');
    if(isSel){txt(`${it.kind==='plane'?it.ref.callsign:it.ref.label}`,s.x+sz+5,s.y-8,col,'left','800 10px ui-monospace,Menlo,monospace');txt(`${Math.round(d)}`,s.x+sz+5,s.y+6,col,'left','700 9px ui-monospace,Menlo,monospace');
     if(locked)txt('ЗАХВАТ',s.x,s.y-sz-9,HUD_RED,'center','900 10px ui-monospace,Menlo,monospace');
