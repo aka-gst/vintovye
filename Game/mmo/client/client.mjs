@@ -5,7 +5,7 @@ import * as sait from './sait.mjs?v=1';
 import * as rez from './rezhisser.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=6';
-const vylet=vyletM.sozdat();let zaklinBylo=false;let upalV=null,smertV=null;
+const vylet=vyletM.sozdat();let zaklinBylo=false,zaklinT=0,greetsyaBylo=false;let upalV=null,smertV=null;
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 SIM.setRelief(SIM.ARENA_STOLBY);// скальные столбы арены — тот же рельеф, что у сервера (до постройки вида)
 const $=id=>document.getElementById(id);
@@ -132,7 +132,7 @@ function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==nul
   if(e.type==='ukrylsya'&&slot!=null){if(e.plane===slot)view.say('УКРЫЛСЯ — РАКЕТА ПОТЕРЯЛА ЦЕЛЬ','#8dffb0',2);else if(e.owner===slot)view.say('ЦЕЛЬ УШЛА В УКРЫТИЕ','#ffb36b',2)}
   if(e.type==='as')asSobytie(e);
   if(e.type==='as-priem')priemSobytie(e);
-  if(e.type==='zaklin'&&e.plane===slot){view.say('ПУШКУ ЗАКЛИНИЛО — ОТПУСТИ ОГОНЬ','#ff8a3a',1.4);if(!zaklinBylo){zaklinBylo=true;lenta('Короткие очереди точнее: длинная греет ствол, разброс растёт, на 100% — клин')}}
+  if(e.type==='zaklin'&&e.plane===slot){if(performance.now()-(zaklinT||0)>8000){zaklinT=performance.now();view.say('ПУШКУ ЗАКЛИНИЛО — 2 С БЕЗ ПУШКИ','#ff8a3a',1.2)}if(!zaklinBylo){zaklinBylo=true;lenta('Короткие очереди точнее: длинная греет ствол, разброс растёт, на 100% — клин')}}
   if(e.type==='kill'&&slot!=null&&e.by===slot&&e.plane>=4){me0.flies++;if(e.plane===aceId)me0.aces++}}
  if(m.S)flyStats=m.S;
  {const a=m.A||null,smena=(a?.[0]??null)!==aceId||a?.[2]!==asInfo?.[2]||a?.[6]!==asInfo?.[6];asInfo=a;if(smena)pickAce()}
@@ -168,7 +168,7 @@ addEventListener('keydown',e=>{if(e.code==='Tab'||e.code==='Space'||e.code.start
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 const touch={x:0,y:0,fire:false,boost:false,missile:false,flare:false};
 const isTouch=matchMedia('(pointer:coarse)').matches;
-$('help').hidden=$('touch').hidden=true;if(isTouch)$('cardKeys').textContent='Слева — ручка: нос и крен. Справа — огонь, ракета, ловушки, форсаж.';
+$('help').hidden=$('touch').hidden=true;if(isTouch)$('cardKeys').textContent='Слева — ручка: нос и крен. Справа — огонь (короткими: длинная очередь греет ствол и мажет), ракета, ловушки, форсаж.';
 if(isTouch){
  const st=$('stick'),kn=$('knob');let id=null;
  const move=e=>{const r=st.getBoundingClientRect(),R=r.width/2,dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R,l=Math.max(1,Math.hypot(dx,dy));touch.x=dx/l;touch.y=dy/l;kn.style.transform=`translate(${touch.x*R*.6}px,${touch.y*R*.6}px)`};
@@ -217,7 +217,9 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
  view.render(mirror,{dt:wdt,followId,arena:true,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
  /* шкала нагрева пушки под прицелом: зелёная — точно, жёлтая — разброс, красная — клин */
- {const n=$('nagrev'),v=me&&me.alive&&slot!=null;n.hidden=!v;if(v){const k=me.nagrev||0;n.firstChild.style.width=`${Math.round(k*100)}%`;n.firstChild.style.background=me.zaklin?'#ff4b3e':k>.6?'#ffb36b':'#8dffb0';n.classList.toggle('klin',!!me.zaklin)}}
+ {const n=$('nagrev'),v=me&&me.alive&&slot!=null;n.hidden=!v;if(v){const k=me.nagrev||0;n.firstChild.style.width=`${Math.round(k*100)}%`;n.firstChild.style.background=me.zaklin?'#ff4b3e':k>.6?'#ffb36b':'#8dffb0';n.classList.toggle('klin',!!me.zaklin);
+  /* до первого клина: ствол горячий — предупредить один раз (приёмка: правило узнавали только после клина) */
+  if(k>.6&&!me.zaklin&&!greetsyaBylo&&!zaklinBylo){greetsyaBylo=true;view.say('СТВОЛ ГРЕЕТСЯ — КОРОЧЕ ОЧЕРЕДЬ, ТОЧНЕЕ','#ffb36b',1.6)}}}
  /* первый вылет: событие рождения могло прийти раньше, чем стал известен номер места — начать вылет по живому самолёту */
 /* только самый первый: после гибели живой me из интерполяции отстаёт от события kill — иначе ложный «новый вылет» (приёмка 04.12) */
  if(me&&me.alive&&slot!=null&&!vylet.tek&&!vylet.nomer)vylet.sobytie({type:'spawn',plane:slot},{slot,t:mirror.t});

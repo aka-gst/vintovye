@@ -34,14 +34,14 @@ export class ArenaSim extends Air3D{
 
  /* Перегрев пушки человека — решение с ценой внутри боя (Swink «Game Feel»: у действия есть стоимость; Ace Combat — короткие очереди):
     нагрев растёт за 1,4 с непрерывной очереди, остывает за 1,4 с, разброс растёт как нагрев^1,5 (первые ~0,4 с точно), на 100% — заклинило,
-    пока не остынет до 30%. Держать рамку и жать огонь без перерыва — мажешь и клинишь; короткие очереди по точному прицелу — попадаешь. */
+    пока не остынет до нуля (2 с). Держать рамку и жать огонь без перерыва — мажешь и клинишь; короткие очереди по точному прицелу — попадаешь. */
  /* вызывается из weapons() ниже (там же фора новичка) */
  nagrevOruzhie(pl,cmd,dt){if(pl.kind!=='human'||process.env.NAGREV==='0')return super.weapons(pl,cmd,dt);/* NAGREV=0 — замер «до» */
   pl.nagrev=pl.nagrev||0;const strelyaet=cmd.fire&&!pl.zaklin;
   if(strelyaet)pl.nagrev=Math.min(1,pl.nagrev+dt/NAGREV_ZA);else pl.nagrev=Math.max(0,pl.nagrev-dt*(pl.zaklin?.5:OSTYV));
-  if(pl.nagrev>=1&&!pl.zaklin){pl.zaklin=true;this.events.push({type:'zaklin',t:this.t,plane:pl.id})}else if(pl.zaklin&&pl.nagrev<=.3)pl.zaklin=false;
+  if(pl.nagrev>=1&&!pl.zaklin){pl.zaklin=true;this.events.push({type:'zaklin',t:this.t,plane:pl.id})}else if(pl.zaklin&&pl.nagrev<=0)pl.zaklin=false;/* клин — до полного остывания, 2 с без пушки (приёмка: клин 1,4 с почти ничего не стоил) */
   const n0=this.bullets.length;super.weapons(pl,strelyaet?cmd:{...cmd,fire:false},dt);
-  const s=.055*pl.nagrev**1.5;/* 30% — 0,009 рад (точно), 60% — 0,026 (мимо на 400 м), 90% — 0,047 (веер) */if(s>0)for(let i=n0;i<this.bullets.length;i++){const b=this.bullets[i];if(b.owner!==pl.id||b.kind!=='gun')continue;const v=len(b.v);
+  const s=.08*pl.nagrev**1.5;/* 30% — 0,009 рад (точно), 60% — 0,026 (мимо на 400 м), 90% — 0,047 (веер) */if(s>0)for(let i=n0;i<this.bullets.length;i++){const b=this.bullets[i];if(b.owner!==pl.id||b.kind!=='gun')continue;const v=len(b.v);
    b.v=add(b.v,[(this.rng()-.5)*2*s*v,(this.rng()-.5)*2*s*v,(this.rng()-.5)*2*s*v])}
   /* замер: нагрев в момент выстрела — у пули, счёт по десяткам процентов (tools/nagrev-boty.mjs) */
   for(let i=n0;i<this.bullets.length;i++){const b=this.bullets[i];if(b.owner===pl.id&&b.kind==='gun'){b.nagrev=pl.nagrev;const k=Math.min(9,Math.floor(pl.nagrev*10));(this.statNag??={v:Array(10).fill(0),p:Array(10).fill(0)}).v[k]++}}
