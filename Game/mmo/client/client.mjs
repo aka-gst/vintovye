@@ -5,7 +5,7 @@ import * as sait from './sait.mjs?v=1';
 import * as rez from './rezhisser.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=6';
-const vylet=vyletM.sozdat();let upalV=null,smertV=null;
+const vylet=vyletM.sozdat();let zaklinBylo=false;let upalV=null,smertV=null;
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 SIM.setRelief(SIM.ARENA_STOLBY);// скальные столбы арены — тот же рельеф, что у сервера (до постройки вида)
 const $=id=>document.getElementById(id);
@@ -132,12 +132,13 @@ function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==nul
   if(e.type==='ukrylsya'&&slot!=null){if(e.plane===slot)view.say('УКРЫЛСЯ — РАКЕТА ПОТЕРЯЛА ЦЕЛЬ','#8dffb0',2);else if(e.owner===slot)view.say('ЦЕЛЬ УШЛА В УКРЫТИЕ','#ffb36b',2)}
   if(e.type==='as')asSobytie(e);
   if(e.type==='as-priem')priemSobytie(e);
+  if(e.type==='zaklin'&&e.plane===slot){view.say('ПУШКУ ЗАКЛИНИЛО — ОТПУСТИ ОГОНЬ','#ff8a3a',1.4);if(!zaklinBylo){zaklinBylo=true;lenta('Короткие очереди точнее: длинная греет ствол, разброс растёт, на 100% — клин')}}
   if(e.type==='kill'&&slot!=null&&e.by===slot&&e.plane>=4){me0.flies++;if(e.plane===aceId)me0.aces++}}
  if(m.S)flyStats=m.S;
  {const a=m.A||null,smena=(a?.[0]??null)!==aceId||a?.[2]!==asInfo?.[2]||a?.[6]!==asInfo?.[6];asInfo=a;if(smena)pickAce()}
  // целевые и «медленные» поля — сразу из последнего снимка
  for(const r of m.P){const pl=mirror.planes[r[0]];pl.hp=r[3];pl.firing=!!r[12];pl.locked=!!r[13];pl.lockT=r[14];pl.targetId=r[15]>=0?r[15]:null;pl.targetKind=r[15]>=0?'plane':null;
-  pl.missiles=r[16];pl.flares=r[17];pl.warn={missile:!!(r[18]&1),lockedOn:!!(r[18]&2),ground:r[18]&16?'skala':!!(r[18]&4),bounds:!!(r[18]&8)};pl.av=[r[19],0,0];pl.kills=r[20];pl.deaths=r[21];pl.missileCool=r[22];pl.throttle=r[23]}
+  pl.missiles=r[16];pl.flares=r[17];pl.warn={missile:!!(r[18]&1),lockedOn:!!(r[18]&2),ground:r[18]&16?'skala':!!(r[18]&4),bounds:!!(r[18]&8)};pl.av=[r[19],0,0];pl.kills=r[20];pl.deaths=r[21];pl.missileCool=r[22];pl.throttle=r[23];pl.nagrev=(r[24]||0)/100;pl.zaklin=!!r[25]}
  // табло — после свежих kills из снимка; на сбитие — сразу, а не раз в секунду (счёт отставал от ленты)
  if(m.S||m.E.some(e=>e.type==='kill'))drawBoard();
  mirror.flares=m.F.map(f=>({owner:f[0],p:[f[1],f[2],f[3]],v:[0,0,0]}))}
@@ -215,6 +216,8 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  document.body.classList.toggle('zritel',slot==null);document.body.classList.toggle('kadr-ubiystva',slot==null&&rez.sostoyanie.kadrUbiystva);
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
  view.render(mirror,{dt:wdt,followId,arena:true,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
+ /* шкала нагрева пушки под прицелом: зелёная — точно, жёлтая — разброс, красная — клин */
+ {const n=$('nagrev'),v=me&&me.alive&&slot!=null;n.hidden=!v;if(v){const k=me.nagrev||0;n.firstChild.style.width=`${Math.round(k*100)}%`;n.firstChild.style.background=me.zaklin?'#ff4b3e':k>.6?'#ffb36b':'#8dffb0';n.classList.toggle('klin',!!me.zaklin)}}
  /* первый вылет: событие рождения могло прийти раньше, чем стал известен номер места — начать вылет по живому самолёту */
 /* только самый первый: после гибели живой me из интерполяции отстаёт от события kill — иначе ложный «новый вылет» (приёмка 04.12) */
  if(me&&me.alive&&slot!=null&&!vylet.tek&&!vylet.nomer)vylet.sobytie({type:'spawn',plane:slot},{slot,t:mirror.t});

@@ -15,7 +15,7 @@ export const zovut=id=>`МУХА-${id>=4?id-3:id+5}`;
 export const SLOTS_HUMAN=4,SLOTS_FLY=4,RESPAWN=3,RAZBOR=5.6,FORA_FULL=30,FORA_END=150;
 const strong=pl=>pl.pilot&&['ОХОТНИК','АС'].includes(pl.pilot.stats.rank);
 const LOAD={missiles:8,flares:5};
-export const POTOLOK=500;// м, мягкий: выше мотор понемногу слабеет; низко летают ради укрытия, а не из-за потолка
+export const POTOLOK=500;export const NAGREV_ZA=1.4,OSTYV=.7;// м, мягкий: выше мотор понемногу слабеет; низко летают ради укрытия, а не из-за потолка
 
 export class ArenaSim extends Air3D{
  constructor({seed=1,botSkill=.55,potolok=POTOLOK,asDir=null}={}){super();this.as=new As(asDir);
@@ -32,6 +32,20 @@ export class ArenaSim extends Air3D{
    pl.kind='fly';pl.callsign=zovut(pl.id);
    pl.input={};pl.deaths=0;pl.respawnT=0;pl.firing=false;pl.active=true;this.respawn(pl);this.planes.push(pl)}}
 
+ /* Перегрев пушки человека — решение с ценой внутри боя (Swink «Game Feel»: у действия есть стоимость; Ace Combat — короткие очереди):
+    нагрев растёт за 1,4 с непрерывной очереди, остывает за 1,4 с, разброс растёт как нагрев^1,5 (первые ~0,4 с точно), на 100% — заклинило,
+    пока не остынет до 30%. Держать рамку и жать огонь без перерыва — мажешь и клинишь; короткие очереди по точному прицелу — попадаешь. */
+ /* вызывается из weapons() ниже (там же фора новичка) */
+ nagrevOruzhie(pl,cmd,dt){if(pl.kind!=='human'||process.env.NAGREV==='0')return super.weapons(pl,cmd,dt);/* NAGREV=0 — замер «до» */
+  pl.nagrev=pl.nagrev||0;const strelyaet=cmd.fire&&!pl.zaklin;
+  if(strelyaet)pl.nagrev=Math.min(1,pl.nagrev+dt/NAGREV_ZA);else pl.nagrev=Math.max(0,pl.nagrev-dt*(pl.zaklin?.5:OSTYV));
+  if(pl.nagrev>=1&&!pl.zaklin){pl.zaklin=true;this.events.push({type:'zaklin',t:this.t,plane:pl.id})}else if(pl.zaklin&&pl.nagrev<=.3)pl.zaklin=false;
+  const n0=this.bullets.length;super.weapons(pl,strelyaet?cmd:{...cmd,fire:false},dt);
+  const s=.055*pl.nagrev**1.5;/* 30% — 0,009 рад (точно), 60% — 0,026 (мимо на 400 м), 90% — 0,047 (веер) */if(s>0)for(let i=n0;i<this.bullets.length;i++){const b=this.bullets[i];if(b.owner!==pl.id||b.kind!=='gun')continue;const v=len(b.v);
+   b.v=add(b.v,[(this.rng()-.5)*2*s*v,(this.rng()-.5)*2*s*v,(this.rng()-.5)*2*s*v])}
+  /* замер: нагрев в момент выстрела — у пули, счёт по десяткам процентов (tools/nagrev-boty.mjs) */
+  for(let i=n0;i<this.bullets.length;i++){const b=this.bullets[i];if(b.owner===pl.id&&b.kind==='gun'){b.nagrev=pl.nagrev;const k=Math.min(9,Math.floor(pl.nagrev*10));(this.statNag??={v:Array(10).fill(0),p:Array(10).fill(0)}).v[k]++}}
+  if(strelyaet&&pl.gunCool===P.gunRate)pl.vystrelov=(pl.vystrelov||0)+2}
  /* ас: попал человек — значит, с асом дрались (уровень растёт только после боя) */
  damagePlane(o,dmg,owner,kind){if(this.as?.id===o.id&&this.planes[owner]?.kind==='human')this.as.boy=true;super.damagePlane(o,dmg,owner,kind)}
  /* ловушки человека уводят ракету в половине случаев, у мух — в четверти (приёмка 04.12: 14 из 15 смертей новичка от ракет, жизнь 23 с) */
@@ -105,13 +119,13 @@ export class ArenaSim extends Air3D{
   const flies=this.planes.filter(o=>o.alive&&o.team!==pl.team&&o.pilot);if(!flies.length)return super.autoTarget(pl);
   const w=o=>o.pilot.stats.smooth??o.pilot.stats.strength??0;flies.sort((a,b)=>w(a)-w(b));pl.targetId=flies[0].id;pl.targetKind='plane';pl.lockT=0}
  // пули новичка цепляют в радиусе 9 м вместо 4,6 (фора пока есть фора); попадания по-прежнему считает сервер
- weapons(pl,cmd,dt){const n=this.bullets.length;super.weapons(pl,cmd,dt);const F=this.fora(pl);if(F)for(let i=n;i<this.bullets.length;i++)this.bullets[i].r=P.hitRadius+(9-P.hitRadius)*F}
+ weapons(pl,cmd,dt){const n=this.bullets.length;this.nagrevOruzhie(pl,cmd,dt);const F=this.fora(pl);if(F)for(let i=n;i<this.bullets.length;i++)this.bullets[i].r=P.hitRadius+(9-P.hitRadius)*F}
  stepBullets(dt){const keep=[];
   for(const b of this.bullets){const prev=b.p;b.p=add(b.p,mul(b.v,dt));b.life-=dt;let hit=false;
    /* пушечный бонус (7 м, ×1,5) — только пулям человека: мухи целятся точно, им бонус давал мгновенное убийство (Fable 29.11) */
    const chel=b.kind==='gun'&&this.planes[b.owner]?.kind==='human',R=b.r||(chel?this.rk?.gunR:0)||P.hitRadius;
    /* по асу бонуса нет: он мелкий и вёрткий, его пушкой надо выцелить */
-   for(const o of this.planes){if(!o.alive||o.team===b.team)continue;const asO=this.as?.id===o.id;if(segDist(prev,b.p,o.p)<(asO?P.hitRadius:R)){this.damagePlane(o,b.dmg*(chel&&!asO?this.rk?.gunMul??1:1),b.owner,b.kind);hit=true;break}}
+   for(const o of this.planes){if(!o.alive||o.team===b.team)continue;const asO=this.as?.id===o.id;if(segDist(prev,b.p,o.p)<(asO?P.hitRadius:R)){this.damagePlane(o,b.dmg*(chel&&!asO?this.rk?.gunMul??1:1),b.owner,b.kind);if(b.nagrev!=null&&this.statNag)this.statNag.p[Math.min(9,Math.floor(b.nagrev*10))]++;hit=true;break}}
    if(!hit&&b.p[1]<SIM.terrainHeight(b.p[0],b.p[2]))hit=true;
    if(!hit&&b.life>0)keep.push(b)}
   this.bullets=keep}

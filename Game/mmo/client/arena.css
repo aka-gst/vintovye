@@ -60,3 +60,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1a12;color:#8dffb0;
 #dead.razbor .zag{font:900 19px system-ui;color:#fff}#dead.razbor .zag b{font-size:26px}
 #dead.razbor .rS{color:#ffd25a}#dead.razbor .rA{color:#8dffb0}#dead.razbor .rB{color:#9cd3ff}#dead.razbor .rC{color:#c9c9c9}
 #dead.razbor .rek{color:#ffd25a;font:900 16px system-ui;margin:4px 0}#dead.razbor .cel{color:#ffd25a;margin-top:6px}#dead.razbor .mal{opacity:.85}
+/* нагрев пушки — под прицелом; при клине мигает надпись */
+#nagrev{position:fixed;left:50%;top:calc(50% + 34px);transform:translateX(-50%);width:84px;height:5px;background:rgba(0,0,0,.45);border:1px solid rgba(141,255,176,.5);pointer-events:none}#nagrev i{display:block;height:100%;width:0}
+#nagrev.klin::after{content:'ПЕРЕГРЕВ';position:absolute;left:50%;top:8px;transform:translateX(-50%);font:900 11px ui-monospace,Menlo,monospace;color:#ff4b3e;text-shadow:0 1px 2px #000}
+#nagrev[hidden]{display:none}
