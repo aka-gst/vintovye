@@ -284,9 +284,9 @@ export class Air3DView{
  /* телеграф приёма аса, а ас вне кадра: стрелка у края экрана к нему, «★ !!» (приёмка 04.12: телеграф без аса в кадре в 3 из 6) */
  strelkaAsa(sim){const tg=this.asTelegraf;if(!tg||this.clock>=tg.do)return;const p=sim.planes[tg.id];if(!p||!p.alive)return;const c=this.hctx,W=this.w,H=this.h,s=this.project(p.p);
   if(s.front&&s.x>20&&s.x<W-20&&s.y>20&&s.y<H-20)return;let dx=s.x-W/2,dy=s.y-H/2;if(!s.front){dx=-dx;dy=-dy}const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
-  const k=Math.min((W/2-46)/Math.abs(dx||1e-6),(H/2-46)/Math.abs(dy||1e-6)),x=W/2+dx*k,y=H/2+dy*k,a=Math.atan2(dy,dx);
+  /* низ — выше строки подсказки клавиш (≈60 px) */const k=Math.min((W/2-46)/Math.abs(dx||1e-6),(dy>0?H/2-90:H/2-46)/Math.abs(dy||1e-6)),x=W/2+dx*k,y=H/2+dy*k,a=Math.atan2(dy,dx);
   c.save();c.translate(x,y);c.rotate(a);c.fillStyle=Math.floor(this.clock*8)%2?'#ffd25a':'#ff4b3e';c.beginPath();c.moveTo(22,0);c.lineTo(-6,-14);c.lineTo(-6,14);c.closePath();c.fill();c.restore();
-  c.fillStyle='#ffd25a';c.font='900 15px system-ui';c.textAlign='center';c.fillText(`${p.callsign||'★'} !!`,x-dx*34,y-dy*34+5)}
+  c.fillStyle='#ffd25a';c.font='900 15px system-ui';c.textAlign='center';/* подпись — по ту сторону стрелки, к центру, с отступом в полширины текста: стрелка не наезжает на буквы */const tx=`${p.callsign||'★'} !!`,tw=c.measureText(tx).width;c.fillText(tx,x-dx*(30+tw/2),y-dy*30+5)}
  metkaUdara(c,s,sz,it,isSel){if(String(it.ref.callsign||'').startsWith('★')&&!isSel){c.fillStyle='#ffd25a';c.font='800 11px ui-monospace,Menlo,monospace';c.textAlign='left';c.fillText(it.ref.callsign,s.x+sz+5,s.y-6)}
   {const u0=this.udary?.get(it.id);if(u0&&this.clock-u0.t<.4){c.fillStyle='#ffffff';c.font='900 12px ui-monospace,Menlo,monospace';c.textAlign='center';c.fillText('ПОПАЛ',s.x,s.y+sz+20)}}
 const tg=this.asTelegraf;if(tg&&tg.id===it.id&&this.clock<tg.do){c.fillStyle=Math.floor(this.clock*8)%2?'#ffd25a':'#ff4b3e';c.font='900 18px system-ui';c.textAlign='center';c.fillText('!!',s.x,s.y-sz-22)}

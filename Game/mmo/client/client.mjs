@@ -1,6 +1,6 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
-import {Air3DView} from './modules/air3d-view.js?v=34r';
+import {Air3DView} from './modules/air3d-view.js?v=34s';
 import * as sait from './sait.mjs?v=1';
 import * as rez from './rezhisser.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
