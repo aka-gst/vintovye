@@ -7,17 +7,18 @@ const SIM=require('../../modules/air3d-sim.js');
 const {Air3D,P,qLook,math:{add,sub,mul,len,norm,dot,clamp}}=SIM;
 // рельеф арены: скальные столбы (трасса и укрытие); клиент включает тот же список до постройки вида
 if(process.env.STOLBY!=='0')SIM.setRelief(SIM.ARENA_STOLBY);
+import {As,zadatBazu} from './as.mjs';zadatBazu(P.hp);
 
 // расстояние от точки c до отрезка ab
 const segDist=(a,b,c)=>{const ab=sub(b,a),t=clamp(dot(sub(c,a),ab)/(dot(ab,ab)||1),0,1);return len(sub(add(a,mul(ab,t)),c))};
 export const zovut=id=>`МУХА-${id>=4?id-3:id+5}`;
-export const SLOTS_HUMAN=4,SLOTS_FLY=4,RESPAWN=3,FORA_FULL=30,FORA_END=150;
+export const SLOTS_HUMAN=4,SLOTS_FLY=4,RESPAWN=3,RAZBOR=5.6,FORA_FULL=30,FORA_END=150;
 const strong=pl=>pl.pilot&&['ОХОТНИК','АС'].includes(pl.pilot.stats.rank);
 const LOAD={missiles:8,flares:5};
 export const POTOLOK=500;// м, мягкий: выше мотор понемногу слабеет; низко летают ради укрытия, а не из-за потолка
 
 export class ArenaSim extends Air3D{
- constructor({seed=1,botSkill=.55,potolok=POTOLOK}={}){super();
+ constructor({seed=1,botSkill=.55,potolok=POTOLOK,asDir=null}={}){super();this.as=new As(asDir);
   this.start({seed,scale:1,control:'watch',timeLimit:1e12});
   // бой — в долине, у города и холмов: там укрытие от ракет (vidno в air3d-sim); потолок мягкий, не стена
   this.potolok=potolok;if(potolok!=null){this.ceiling=potolok;this.ceilingK=.05}
@@ -31,6 +32,10 @@ export class ArenaSim extends Air3D{
    pl.kind='fly';pl.callsign=zovut(pl.id);
    pl.input={};pl.deaths=0;pl.respawnT=0;pl.firing=false;pl.active=true;this.respawn(pl);this.planes.push(pl)}}
 
+ // сбитие — и для аса (кто кого: человек сбил аса, ас сбил человека)
+ killPlane(pl,by,reason){const zhiv=pl.alive;super.killPlane(pl,by,reason);if(!zhiv||pl.alive)return;
+  const e=this.events.findLast(x=>x.type==='kill'&&x.plane===pl.id);this.as?.sbit(this,pl,e?.by??null)}
+
  // точка входа: люди с запада, мухи с востока, по кругу с разбросом
  respawn(pl){const side=pl.team===0?-1:1,k=pl.id%4,a=(k-1.5)*.35+(this.rng()-.5)*.2;
   // ближе к бою: до первого контакта ~5 с, а не 17 (приёмка Fable 27.11)
@@ -41,6 +46,7 @@ export class ArenaSim extends Air3D{
    gunCool:0,missileCool:0,flareCool:0,missiles:LOAD.missiles,flares:LOAD.flares,lockId:null,lockKind:null,lockT:0,locked:false,targetId:null,targetKind:null,targetHold:0,pullStart:null,lastHitBy:null,lastHitT:-99,firing:false});
   pl.ai={think:0,cmd:{pitch:0,roll:0,yaw:0,throttle:null,fire:false},noise:[0,0,0],noiseT:0,lastMissile:-99,evading:0};
   pl.spawnT=this.t;if(pl.pilot&&pl.kind!=='human')pl.pilot.spawn(this,pl);
+  if(this.as?.id===pl.id)this.as.usilit(pl);
   this.events.push({type:'spawn',t:this.t,plane:pl.id})}
 
  // человек занимает место зелёной мухи; её мозг на это время не учится (чужое управление — не её опыт)
@@ -49,10 +55,10 @@ export class ArenaSim extends Air3D{
   pl.kind='human';pl.callsign=name;pl.input={};pl.kills=0;pl.deaths=0;pl.joinT=this.t;this.respawn(pl);return pl}
  leave(pl){pl.kind='fly';pl.callsign=zovut(pl.id);pl.input={};pl.kills=0;pl.deaths=0;pl.joinT=null;if(pl.pilot&&pl.alive)pl.pilot.spawn(this,pl)}
 
- step(){const dt=this.dt;this.tick++;this.t+=dt;
+ step(){const dt=this.dt;this.tick++;this.t+=dt;this.as?.step(this);
   for(const pl of this.planes){const muha=pl.pilot&&pl.kind!=='human';if(muha)pl.pilot.clock(this,pl);
-   if(!pl.alive){if(!pl.deathSeen){pl.deathSeen=true;pl.deaths++;if(muha)pl.pilot.end(this,pl)}
-    this.stepWreck(pl,dt);if(pl.crashed){pl.respawnT+=dt;if(pl.respawnT>=RESPAWN){pl.respawnT=0;pl.deathSeen=false;this.respawn(pl)}}continue}
+   if(!pl.alive){if(!pl.deathSeen){pl.deathSeen=true;pl.smertT=this.t;pl.deaths++;if(muha)pl.pilot.end(this,pl)}
+    this.stepWreck(pl,dt);if(pl.crashed){pl.respawnT+=dt;/* человеку — не раньше 5 с после гибели: разбор вылета успевают прочесть */if(pl.respawnT>=RESPAWN&&(pl.kind!=='human'||this.t-pl.smertT>=RAZBOR)){pl.respawnT=0;pl.deathSeen=false;this.respawn(pl)}}continue}
    let cmd;
    if(pl.kind==='human'){cmd=this.playerCommand(pl,pl.input);pl.input={...pl.input,missile:false,flare:false,cycleTarget:false}}
    else if(pl.pilot)cmd=pl.pilot.command(this,pl,dt);

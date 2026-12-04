@@ -15,11 +15,14 @@ export function sozdat(){
  return{
   get tek(){return tek},get itog(){return itog},get rekord(){return rekord},
   // e — событие сервера; slot — моё место; t — время сервера; rankOf(id) — метка мухи; aceId — ★
-  sobytie(e,{slot,t,rankOf,aceId}){if(slot==null)return null;
+  sobytie(e,{slot,t,rankOf,aceId,asUroven=1}){if(slot==null)return null;
    if(e.type==='spawn'&&e.plane===slot){nomer++;tek={n:nomer,t0:t,o:0,sbil:[],popal:0};itog=null;return null}
-   if(!tek)return null;
+   /* ракета, пущенная до гибели, сбила уже после неё — засчитать в только что закончившийся вылет (ранг и рекорд пересчитать) */
+   if(!tek){if(itog&&e.type==='kill'&&e.by===slot&&e.plane>=4){const r=rankOf(e.plane),zv=e.plane===aceId,o=(OCHKI[r]??100)+(zv?ZVEZDA*asUroven:0);
+     itog.o+=o;itog.sbil.push({r,zv,o});itog.rang=rang(itog.o);itog.sled=sledRang(itog.o);
+     if(!rekord||itog.o>rekord.o){itog.novyi=true;rekord={o:itog.o,rang:itog.rang,sbil:itog.sbil.length};pisat(rekord)}return{plus:o,r,zv}}return null}
    if(e.type==='hit'&&e.by===slot)tek.popal++;
-   if(e.type==='kill'&&e.by===slot&&e.plane>=4){const r=rankOf(e.plane),zv=e.plane===aceId,o=(OCHKI[r]??100)+(zv?ZVEZDA:0);
+   if(e.type==='kill'&&e.by===slot&&e.plane>=4){const r=rankOf(e.plane),zv=e.plane===aceId,o=(OCHKI[r]??100)+(zv?ZVEZDA*asUroven:0);
     tek.o+=o;tek.sbil.push({r,zv,o});return{plus:o,r,zv}}
    if(e.type==='kill'&&e.plane===slot){const sek=t-tek.t0,byl=rekord,novyi=tek.o>0&&(!byl||tek.o>byl.o);
     itog={...tek,sek,rang:rang(tek.o),byl,novyi,sled:sledRang(tek.o)};
@@ -32,7 +35,7 @@ export function sozdat(){
    /* сбитые по меткам: «МУХА ×3 +300 · АС ★ +600» — восемь сбитых влезают в две строки на 390 px */
    const gr=new Map();for(const s of v.sbil){const k=s.r+(s.zv?' ★':''),g=gr.get(k)||{n:0,o:0};g.n++;g.o+=s.o;gr.set(k,g)}
    const sbity=gr.size?[...gr].map(([k,g])=>`${k}${g.n>1?' ×'+g.n:''} +${g.o}`).join(' · '):'никого';
-   const cel=v.sled?`до ранга ${v.sled.r} — ещё ${v.sled.nado} очк. (МУХА 100 · ОХОТНИК 250 · АС 400 · ★ +200)`:'высший ранг';
+   const cel=v.sled?`до ранга ${v.sled.r} — ещё ${v.sled.nado} очк. (МУХА 100 · ОХОТНИК 250 · АС 400 · ★ +200 за уровень)`:'высший ранг';
    const rek=v.novyi?'<div class="rek">НОВЫЙ РЕКОРД</div>':v.byl?`<div class="mal">лучший вылет: ${v.byl.o} (${v.byl.rang})</div>`:'';
    return`<div class="zag">ВЫЛЕТ ${v.n} · РАНГ <b class="r${v.rang}">${v.rang}</b> · ${v.o} очк.</div>`+
     `<div class="mal">сбил: ${sbity}</div><div class="mal">в бою ${mmss(v.sek)} · попаданий ${v.popal}</div>${rek}`+

@@ -20,7 +20,7 @@ const BOOT=!existsSync(DATA)&&HEAD!=='bot'?(()=>{const t0=Date.now(),f=pretrain(
 export const KOMNATY=new Set();
 export class ArenaRoom extends Room{
  maxClients=SLOTS_HUMAN+4;// до 4 пилотов и зрители
- onCreate(){const sim=this.sim=new ArenaSim({seed:Date.now()%1e6});
+ onCreate(){const sim=this.sim=new ArenaSim({seed:Date.now()%1e6,asDir:HEAD==='bot'?null:DIR});
   const saved=existsSync(DATA)?JSON.parse(readFileSync(DATA)):BOOT;
   // порядок в flies.json: 0–3 — красные (места 4–7), 4–7 — зелёные (места 0–3); старый файл на 4 мухи даёт зелёным копию того же возраста
   const order=[...sim.planes.slice(SLOTS_HUMAN),...sim.planes.slice(0,SLOTS_HUMAN)];this.order=order;
@@ -56,7 +56,7 @@ export class ArenaRoom extends Room{
   if(old){try{old.leave(4001)}catch{}}if(zhdyot)zhdyot[1].reject(new Error('место забрано новым соединением'));
   client.send('hello',{slot:pl.id,roster:this.roster()});console.log(`↻ ${pl.id}: место забрано новым соединением`);return true}
  onDispose(){clearInterval(this.saveTimer);this.save();KOMNATY.delete(this)}
- roster(){return this.sim.planes.map(p=>({id:p.id,team:p.team,kind:p.kind,callsign:p.callsign}))}
+ roster(){return this.sim.planes.map(p=>({id:p.id,team:p.team,kind:p.kind,callsign:p.callsignBez||p.callsign}))}
  save(){if(HEAD==='bot')return;try{mkdirSync(DIR,{recursive:true});
   writeFileSync(DATA+'.tmp',JSON.stringify({saved:new Date().toISOString(),flies:this.order.map(pl=>({w:pl.pilot.head.save(),stats:{...pl.pilot.stats,updates:pl.pilot.head.updates}}))}));renameSync(DATA+'.tmp',DATA)}catch(e){console.error('веса мух не записаны:',e.message)}}
 
@@ -68,7 +68,7 @@ export class ArenaRoom extends Room{
    p.firing?1:0,p.locked?1:0,r3(p.lockT),p.targetKind==='plane'?p.targetId:-1,p.missiles,p.flares,(p.warn.missile?1:0)|(p.warn.lockedOn?2:0)|(p.warn.ground?4:0)|(p.warn.bounds?8:0)|(p.warn.ground==='skala'?16:0),r3(p.av[0]),p.kills,p.deaths,r3(Math.max(0,p.missileCool)),r1(p.throttle)]);
   const M=s.missiles.map(m=>[m.id,r1(m.p[0]),r1(m.p[1]),r1(m.p[2]),r3(m.dir[0]),r3(m.dir[1]),r3(m.dir[2]),m.team]);
   const F=s.flares.map(f=>[f.owner,r1(f.p[0]),r1(f.p[1]),r1(f.p[2])]);
-  const msg={t:r3(s.t),P,M,F,E:ev};
+  const msg={t:r3(s.t),P,M,F,E:ev,A:s.as.info(s)};
   if(this.tickN%60===0)msg.S=s.planes.map(p=>p.pilot&&p.kind!=='human'?p.pilot.summary():null);// по номеру места
   this.broadcast('s',msg)}
 }

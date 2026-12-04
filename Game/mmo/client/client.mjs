@@ -1,11 +1,11 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
-import {Air3DView} from './modules/air3d-view.js?v=34n';
+import {Air3DView} from './modules/air3d-view.js?v=34p';
 import * as sait from './sait.mjs?v=1';
 import * as rez from './rezhisser.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
-import * as vyletM from './vylet.mjs?v=2';
-const vylet=vyletM.sozdat();let upalV=null;
+import * as vyletM from './vylet.mjs?v=4';
+const vylet=vyletM.sozdat();let upalV=null,smertV=null;
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 SIM.setRelief(SIM.ARENA_STOLBY);// скальные столбы арены — тот же рельеф, что у сервера (до постройки вида)
 const $=id=>document.getElementById(id);
@@ -87,13 +87,18 @@ $('go').addEventListener('click',()=>{sait.vBoy();bylPilot=true;if(room)room.sen
 sait.knopkaNaSait($('toSite'),()=>slot!=null);
 const ctxS=()=>({slot,me:mirror.player,t:mirror.t,rankOf:id=>flyStats[id]?.rank||'МУХА',hero:rez.geroy(),vKadre,dist:p=>{const m=mirror.player;return m?Math.hypot(p[0]-m.p[0],p[1]-m.p[1],p[2]-m.p[2]):1e9}});
 
-// ас — сильнейшая муха с меткой не ниже ОХОТНИКА; его сбить — цель игрока
-let aceId=null;const me0={flies:0,aces:0};
-function pickAce(){let best=null,bs=-1e9;const ok=s=>s&&(s.rank==='АС'||s.rank==='ОХОТНИК');flyStats.forEach((s,id)=>{if(id>=4&&ok(s)&&s.strength>bs){bs=s.strength;best=id}});// ас — среди красных: это цель игрока
- // ★ не прыгает: прежний ас держит звезду, пока сильный и не отстал больше чем на 3
- const cur=aceId!=null?flyStats[aceId]:null;if(ok(cur)&&cur.strength>=bs-3)best=aceId;aceId=best;
- $('goal').textContent=aceId!=null?'Цель: сбей аса ★, пока он не вырос.':'Цель: сбей муху, пока она не выросла в аса ★.';
- for(const x of roster){const pl=mirror.planes[x.id];pl.callsign=x.id===aceId?`${x.callsign} ★`:x.callsign}}
+// именной ас — назначает сервер (server/as.mjs): msg.A=[место, имя, уровень, секунд до ухода, прочность, сбил пилотов, уходил]
+let aceId=null,asInfo=null;const me0={flies:0,aces:0};
+const mmss=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function pickAce(){aceId=asInfo?asInfo[0]:null;
+ $('goal').textContent=asInfo?`В небе ас ★ ${asInfo[1]} (уровень ${asInfo[2]}${asInfo[6]?`, уходил от людей ${asInfo[6]} раз`:''}). Не собьёшь — уйдёт и вернётся сильнее.`:'Цель: сбей аса ★, пока он не ушёл и не вернулся сильнее.';
+ for(const x of roster){const pl=mirror.planes[x.id];pl.callsign=x.id===aceId?`★ ${asInfo[1]}`:x.callsign;pl.maxHp=x.id===aceId?asInfo[4]:P.hp}}
+// событие аса — крупно в HUD и строкой в ленте
+function asSobytie(e){const kto=e.chto==='sbit'?(e.by===slot?'ВЫ':e.kto):'';
+ if(e.chto==='poyavilsya'){view.say(`★ ${e.imya} В НЕБЕ`,'#ffd25a',2.6);lenta(`Ас ★ ${e.imya}: сбей за 100 с — иначе уйдёт и вернётся сильнее`)}
+ else if(e.chto==='vernulsya'){view.say(`★ ${e.imya} ВЕРНУЛСЯ · УРОВЕНЬ ${e.uroven}`,'#ffd25a',2.8);lenta(`★ ${e.imya}: уходил ${e.ukhodov} раз, сбил пилотов ${e.sbilPilotov}, прочность ×${(1+.25*(e.uroven-1)).toFixed(2)}`)}
+ else if(e.chto==='ushel'){view.say(`★ ${e.imya} УШЁЛ — ВЕРНЁТСЯ СИЛЬНЕЕ`,'#ffb36b',2.6);lenta(`★ ${e.imya} ушёл. Через 40 с вернётся: уровень ${e.uroven}`)}
+ else if(e.chto==='sbit'){view.say(`★ ${e.imya} СБИТ · ${kto}`,'#ffd25a',3.2);lenta(`${kto} сбил аса ★ ${e.imya} (уровень ${e.uroven}, сбил пилотов ${e.sbilPilotov}). Следующий ас — новый`,0)}}
 let udarT=0;
 function pokazatUdar(kto){const me=mirror.player;if(!me||!kto)return;const d=[kto.p[0]-me.p[0],kto.p[1]-me.p[1],kto.p[2]-me.p[2]],L=Math.hypot(...d)||1;
  const f=mirror.fwd(me),r=mirror.right(me),u=mirror.up(me),x=(d[0]*r[0]+d[1]*r[1]+d[2]*r[2])/L,y=(d[0]*u[0]+d[1]*u[1]+d[2]*u[2])/L,z=(d[0]*f[0]+d[1]*f[1]+d[2]*f[2])/L;
@@ -108,15 +113,17 @@ function pokazatUdar(kto){const me=mirror.player;if(!me||!kto)return;const d=[kt
  me.obstrelDo=performance.now()+1200;clearTimeout(udarT);udarT=setTimeout(()=>{el.hidden=true},1200)}
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
  for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());
-  {const c=ctxS(),pl=vylet.sobytie(e,{slot,t:mirror.t,rankOf:c.rankOf,aceId});if(pl)view.say(`+${pl.plus} ${pl.r}${pl.zv?' ★':''}`,'#ffd25a',1.8)}rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});
+  {const c=ctxS(),pl=vylet.sobytie(e,{slot,t:mirror.t,rankOf:c.rankOf,aceId,asUroven:asInfo?.[2]||1});if(pl)view.say(`+${pl.plus} ${pl.r}${pl.zv?' ★':''}`,'#ffd25a',1.8)}rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});
   if(e.type==='skolz'&&e.plane===slot)view.say('СКОЛЬЗНУЛ — ЕЩЁ РАЗ ЗА 1,5 С БУДЕТ СМЕРТЬ','#ffb36b',2);
   /* обстрел пушкой: откуда — по краю экрана и словом («ПУШКА СЗАДИ»), а не «ЗАХВАТИЛИ» (Fable 29.11: половина обстрелов из-за кадра) */
   if(e.type==='hit'&&e.kind==='gun'&&slot!=null&&e.plane===slot&&e.by!=null)pokazatUdar(mirror.planes[e.by]);
   if(e.type==='sklad'&&e.plane===slot)view.say('ПОПОЛНЕНИЕ: РАКЕТЫ И ЛОВУШКИ','#ffd25a',2);
   // укрытие сработало — сказать тому, кого спасло, и тому, у кого сорвалось
   if(e.type==='ukrylsya'&&slot!=null){if(e.plane===slot)view.say('УКРЫЛСЯ — РАКЕТА ПОТЕРЯЛА ЦЕЛЬ','#8dffb0',2);else if(e.owner===slot)view.say('ЦЕЛЬ УШЛА В УКРЫТИЕ','#ffb36b',2)}
-  if(e.type==='kill'&&slot!=null&&e.by===slot&&e.plane>=4){me0.flies++;if(e.plane===aceId){me0.aces++;view.say('АС СБИТ ★','#ffd25a',2.4)}}}
- if(m.S){flyStats=m.S;pickAce()}
+  if(e.type==='as')asSobytie(e);
+  if(e.type==='kill'&&slot!=null&&e.by===slot&&e.plane>=4){me0.flies++;if(e.plane===aceId)me0.aces++}}
+ if(m.S)flyStats=m.S;
+ {const a=m.A||null,smena=(a?.[0]??null)!==aceId||a?.[2]!==asInfo?.[2]||a?.[6]!==asInfo?.[6];asInfo=a;if(smena)pickAce()}
  // целевые и «медленные» поля — сразу из последнего снимка
  for(const r of m.P){const pl=mirror.planes[r[0]];pl.hp=r[3];pl.firing=!!r[12];pl.locked=!!r[13];pl.lockT=r[14];pl.targetId=r[15]>=0?r[15]:null;pl.targetKind=r[15]>=0?'plane':null;
   pl.missiles=r[16];pl.flares=r[17];pl.warn={missile:!!(r[18]&1),lockedOn:!!(r[18]&2),ground:r[18]&16?'skala':!!(r[18]&4),bounds:!!(r[18]&8)};pl.av=[r[19],0,0];pl.kills=r[20];pl.deaths=r[21];pl.missileCool=r[22];pl.throttle=r[23]}
@@ -178,7 +185,7 @@ $('stage').addEventListener('pointerdown',()=>{if(slot==null&&$('card').hidden)r
 const bars=a=>a.map(v=>'▁▂▃▄▅▆▇█'[Math.max(0,Math.min(7,Math.round((v+40)/80*7)))]).join('');
 // строка мухи; табло: счёт команд, кто учится лучше (средняя сила за 5 мин), красные, зелёные, люди
 const strokaMuhi=pl=>{const s=flyStats[pl.id];if(!s)return`<div class="fly"><span>${pl.callsign}</span><span>—</span></div>`;
-  return`<div class="fly ${pl.team?'krasn':'zel'}"><span>${pl.callsign.replace(' ★','')}${pl.id===aceId?' <b style="color:#ffd25a">★</b>':''}</span><span>боёв ${s.sorties} · сбил ${s.kills} · сбит ${s.deaths}</span><span class="r">${s.rank}</span><span class="s">сила ${s.was!=null&&s.was!==s.strength?`${s.was>0?'+':''}${s.was} → `:''}${s.strength>0?'+':''}${s.strength} ${bars(s.last)} · ур. ${s.updates}</span></div>`};
+  return`<div class="fly ${pl.team?'krasn':'zel'}"><span>${pl.callsign.replace(/^★ /,'').replace(' ★','')}${pl.id===aceId?' <b style="color:#ffd25a">★</b>':''}</span><span>боёв ${s.sorties} · сбил ${s.kills} · сбит ${s.deaths}</span><span class="r">${s.rank}</span><span class="s">сила ${s.was!=null&&s.was!==s.strength?`${s.was>0?'+':''}${s.was} → `:''}${s.strength>0?'+':''}${s.strength} ${bars(s.last)} · ур. ${s.updates}</span></div>`};
 function drawBoard(){const kom=t=>mirror.planes.filter(p=>p.team===t),sila=t=>{const a=kom(t).map(p=>flyStats[p.id]?.strength).filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
  const sch=t=>kom(t).reduce((n,p)=>n+(p.kills||0),0),sk=sila(1),sz=sila(0),luchshe=sk==null||sz==null?'':sk>sz?' · учатся лучше КРАСНЫЕ':' · учатся лучше ЗЕЛЁНЫЕ';
  $('schet').innerHTML=`<b class="krasn">КРАСНЫЕ ${sch(1)}</b> : <b class="zel">${sch(0)} ЗЕЛЁНЫЕ</b>${luchshe}`;
@@ -197,12 +204,13 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  document.body.classList.toggle('zritel',slot==null);document.body.classList.toggle('kadr-ubiystva',slot==null&&rez.sostoyanie.kadrUbiystva);
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
  view.render(mirror,{dt:wdt,followId,arena:true,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
- if(me)$('me').innerHTML=vylet.stroka()||`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
+ if(me)$('me').innerHTML=(vylet.stroka()?vylet.stroka()+(asInfo?`<br>★ ${asInfo[1]} ур. ${asInfo[2]} · уйдёт через ${mmss(asInfo[3])}`:''):'')||`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
  // «ВЫ СБИТЫ» пишет HUD вида; здесь — только возврат, когда обломки уже упали
  /* разбор вылета: с гибели до возврата; отсчёт — с падения обломков (сервер ждёт 3 с) */
- const pogib=me&&!me.alive;if(!pogib)upalV=null;else if(me.crashed&&upalV==null)upalV=performance.now();
+ /* сервер вернёт через 3 с после падения, но не раньше 5 с после гибели */
+ const pogib=me&&!me.alive,tv=performance.now();if(!pogib){upalV=null;smertV=null}else{if(smertV==null)smertV=tv;if(me.crashed&&upalV==null)upalV=tv}
  const razb=pogib&&vylet.itog;$('dead').hidden=!(razb||(pogib&&me.crashed));$('dead').classList.toggle('razbor',!!razb);
- if(razb)$('dead').innerHTML=vylet.razbor(upalV==null?null:Math.max(1,Math.ceil(3-(performance.now()-upalV)/1000)));else if(pogib&&me.crashed)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';
+ if(razb)$('dead').innerHTML=vylet.razbor(upalV==null?null:Math.max(1,Math.ceil(Math.max(3-(tv-upalV)/1000,5-(tv-smertV)/1000))));else if(pogib&&me.crashed)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.__arena={rez:rez.sostoyanie,vKadre,mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},get roster(){return roster},get posled(){return posled},vylet,keys,touch};
