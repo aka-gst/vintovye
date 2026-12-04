@@ -281,11 +281,19 @@ export class Air3DView{
  /* арена: крестик попадания 0,3 с (растёт наружу) и полоска прочности у выбранной или только что задетой цели */
  /* арена: цель на фоне солнца (ближе 16°) — рамки нет, ослепило (приём ШЕРШНЯ «от солнца») */
  vSolnce(p){const c=this.camera.position,d=[p[0]-c.x,p[1]-c.y,p[2]-c.z],l=Math.hypot(...d)||1;return(d[0]*.4502+d[1]*.5502-d[2]*.7003)/l>.96}
- metkaUdara(c,s,sz,it,isSel){const tg=this.asTelegraf;if(tg&&tg.id===it.id&&this.clock<tg.do){c.fillStyle=Math.floor(this.clock*8)%2?'#ffd25a':'#ff4b3e';c.font='900 18px system-ui';c.textAlign='center';c.fillText('!!',s.x,s.y-sz-22)}
+ /* телеграф приёма аса, а ас вне кадра: стрелка у края экрана к нему, «★ !!» (приёмка 04.12: телеграф без аса в кадре в 3 из 6) */
+ strelkaAsa(sim){const tg=this.asTelegraf;if(!tg||this.clock>=tg.do)return;const p=sim.planes[tg.id];if(!p||!p.alive)return;const c=this.hctx,W=this.w,H=this.h,s=this.project(p.p);
+  if(s.front&&s.x>20&&s.x<W-20&&s.y>20&&s.y<H-20)return;let dx=s.x-W/2,dy=s.y-H/2;if(!s.front){dx=-dx;dy=-dy}const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
+  const k=Math.min((W/2-46)/Math.abs(dx||1e-6),(H/2-46)/Math.abs(dy||1e-6)),x=W/2+dx*k,y=H/2+dy*k,a=Math.atan2(dy,dx);
+  c.save();c.translate(x,y);c.rotate(a);c.fillStyle=Math.floor(this.clock*8)%2?'#ffd25a':'#ff4b3e';c.beginPath();c.moveTo(22,0);c.lineTo(-6,-14);c.lineTo(-6,14);c.closePath();c.fill();c.restore();
+  c.fillStyle='#ffd25a';c.font='900 15px system-ui';c.textAlign='center';c.fillText(`${p.callsign||'★'} !!`,x-dx*34,y-dy*34+5)}
+ metkaUdara(c,s,sz,it,isSel){if(String(it.ref.callsign||'').startsWith('★')&&!isSel){c.fillStyle='#ffd25a';c.font='800 11px ui-monospace,Menlo,monospace';c.textAlign='left';c.fillText(it.ref.callsign,s.x+sz+5,s.y-6)}
+  {const u0=this.udary?.get(it.id);if(u0&&this.clock-u0.t<.4){c.fillStyle='#ffffff';c.font='900 12px ui-monospace,Menlo,monospace';c.textAlign='center';c.fillText('ПОПАЛ',s.x,s.y+sz+20)}}
+const tg=this.asTelegraf;if(tg&&tg.id===it.id&&this.clock<tg.do){c.fillStyle=Math.floor(this.clock*8)%2?'#ffd25a':'#ff4b3e';c.font='900 18px system-ui';c.textAlign='center';c.fillText('!!',s.x,s.y-sz-22)}
 const u=this.udary?.get(it.id),age=u?this.clock-u.t:9;
   if(age<.3){const k=1-age/.3,a=sz+4,b=sz+6+12*k;c.strokeStyle='#ffffff';c.lineWidth=2.6;c.beginPath();for(const[sx,sy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){c.moveTo(s.x+sx*a,s.y+sy*a);c.lineTo(s.x+sx*b,s.y+sy*b)}c.stroke();c.lineWidth=1.6}
   if(isSel||age<2){const w=sz*2,f=Math.max(0,Math.min(1,it.ref.hp/(it.ref.maxHp||1)));c.fillStyle='rgba(0,0,0,.6)';c.fillRect(s.x-sz,s.y+sz+3,w,5);c.fillStyle=f>.5?HUD_GREEN:f>.25?HUD_AMBER:HUD_RED;c.fillRect(s.x-sz,s.y+sz+3,w*f,5)}}
- drawTargets(sim,me,player,txt){const c=this.hctx,W=this.w,H=this.h;const sel=sim.findTarget(me.targetId,me.targetKind);
+ drawTargets(sim,me,player,txt){const c=this.hctx,W=this.w,H=this.h;if(this.ro?.arena)this.strelkaAsa(sim);const sel=sim.findTarget(me.targetId,me.targetKind);
   const items=[];for(const p of sim.planes)if(p.alive&&p!==me)items.push({kind:'plane',id:p.id,p:p.p,enemy:p.team!==me.team,ref:p});
   for(const g of sim.ground)if(g.alive)items.push({kind:'ground',id:g.id,p:[g.x,g.y+6,g.z],enemy:g.team!==me.team,ref:g});
   for(const it of items){const s=this.project(it.p);if(!s.front)continue;if(this.ro?.arena&&it.kind==='plane'&&it.enemy&&this.vSolnce(it.p))continue;const d=Math.hypot(it.p[0]-me.p[0],it.p[1]-me.p[1],it.p[2]-me.p[2]);if(it.kind==='ground'&&d>5200)continue;

@@ -13,9 +13,11 @@ const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 export function sozdat(){
  let nomer=0,tek=null,itog=null,rekord=chitat();
  return{
-  get tek(){return tek},get itog(){return itog},get rekord(){return rekord},
+  get tek(){return tek},get nomer(){return nomer},get itog(){return itog},get rekord(){return rekord},
   // e — событие сервера; slot — моё место; t — время сервера; rankOf(id) — метка мухи; aceId — ★
   sobytie(e,{slot,t,rankOf,aceId,asUroven=1}){if(slot==null)return null;
+   /* повторное рождение того же вылета (событие пришло после начала по живому самолёту) — не новый вылет */
+   if(e.type==='spawn'&&e.plane===slot&&tek&&!tek.sbil.length&&!tek.popal&&t-tek.t0<3){tek.t0=t;return null}
    if(e.type==='spawn'&&e.plane===slot){nomer++;tek={n:nomer,t0:t,o:0,sbil:[],popal:0};itog=null;return null}
    /* ракета, пущенная до гибели, сбила уже после неё — засчитать в только что закончившийся вылет (ранг и рекорд пересчитать) */
    /* сбил аса — трофей вылета (золотая раскраска) */

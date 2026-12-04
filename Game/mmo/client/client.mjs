@@ -1,10 +1,10 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
-import {Air3DView} from './modules/air3d-view.js?v=34q';
+import {Air3DView} from './modules/air3d-view.js?v=34r';
 import * as sait from './sait.mjs?v=1';
 import * as rez from './rezhisser.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
-import * as vyletM from './vylet.mjs?v=5';
+import * as vyletM from './vylet.mjs?v=6';
 const vylet=vyletM.sozdat();let upalV=null,smertV=null;
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 SIM.setRelief(SIM.ARENA_STOLBY);// скальные столбы арены — тот же рельеф, что у сервера (до постройки вида)
@@ -106,7 +106,8 @@ function priemSobytie(e){if(e.faza!=='telegraf')return;view.asTelegraf={id:e.pla
 function asSobytie(e){if(e.chto==='sbit'&&e.by===slot){const v=[...new Set([...mojiTrofei(),e.imya])];zapisTrofei(v)}const kto=e.chto==='sbit'?(e.by===slot?'ВЫ':e.kto):'';
  if(e.chto==='poyavilsya'){view.say(`★ ${e.imya} В НЕБЕ`,'#ffd25a',2.6);lenta(`Ас ★ ${e.imya}: сбей за 100 с — иначе уйдёт и вернётся сильнее`)}
  else if(e.chto==='vernulsya'){view.say(`★ ${e.imya} ВЕРНУЛСЯ · УРОВЕНЬ ${e.uroven}`,'#ffd25a',2.8);lenta(`★ ${e.imya}: уходил ${e.ukhodov} раз, сбил пилотов ${e.sbilPilotov}, прочность ×${(1+.25*(e.uroven-1)).toFixed(2)}`)}
- else if(e.chto==='ushel'){view.say(`★ ${e.imya} УШЁЛ — ВЕРНЁТСЯ СИЛЬНЕЕ`,'#ffb36b',2.6);lenta(`★ ${e.imya} ушёл. Через 40 с вернётся: уровень ${e.uroven}`)}
+ else if(e.chto==='legenda'){view.say(`★ ${e.imya} УЛЕТЕЛ НАСОВСЕМ — НЕПОБЕЖДЁННЫМ`,'#ffb36b',2.8);lenta(`★ ${e.imya} ушёл ${e.ukhodov} раза и стал легендой. Через 40 с — новый ас со своим приёмом`)}
+ else if(e.chto==='ushel'){view.say(`★ ${e.imya} УШЁЛ — ВЕРНЁТСЯ СИЛЬНЕЕ`,'#ffb36b',2.6);lenta(`★ ${e.imya} ушёл. Через 40 с вернётся: уровень ${e.uroven}${e.ukhodov>=2?' — последний раз':''}`)}
  else if(e.chto==='sbit'){view.say(`★ ${e.imya} СБИТ · ${kto}`,'#ffd25a',3.2);lenta(`${kto} сбил аса ★ ${e.imya} (уровень ${e.uroven}, сбил пилотов ${e.sbilPilotov}). Следующий ас — новый`,0)}}
 let udarT=0;
 function pokazatUdar(kto){const me=mirror.player;if(!me||!kto)return;const d=[kto.p[0]-me.p[0],kto.p[1]-me.p[1],kto.p[2]-me.p[2]],L=Math.hypot(...d)||1;
@@ -215,7 +216,8 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
  view.render(mirror,{dt:wdt,followId,arena:true,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
  /* первый вылет: событие рождения могло прийти раньше, чем стал известен номер места — начать вылет по живому самолёту */
- if(me&&me.alive&&slot!=null&&!vylet.tek)vylet.sobytie({type:'spawn',plane:slot},{slot,t:mirror.t});
+/* только самый первый: после гибели живой me из интерполяции отстаёт от события kill — иначе ложный «новый вылет» (приёмка 04.12) */
+ if(me&&me.alive&&slot!=null&&!vylet.tek&&!vylet.nomer)vylet.sobytie({type:'spawn',plane:slot},{slot,t:mirror.t});
  if(me)$('me').innerHTML=(vylet.stroka()?vylet.stroka()+(asInfo?`<br>★ ${asInfo[1]} ур. ${asInfo[2]} · уйдёт через ${mmss(asInfo[3])}`:''):'')||`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
  // «ВЫ СБИТЫ» пишет HUD вида; здесь — только возврат, когда обломки уже упали
  /* разбор вылета: с гибели до возврата; отсчёт — с падения обломков (сервер ждёт 3 с) */

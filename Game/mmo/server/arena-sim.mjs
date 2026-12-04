@@ -32,6 +32,10 @@ export class ArenaSim extends Air3D{
    pl.kind='fly';pl.callsign=zovut(pl.id);
    pl.input={};pl.deaths=0;pl.respawnT=0;pl.firing=false;pl.active=true;this.respawn(pl);this.planes.push(pl)}}
 
+ /* ас: попал человек — значит, с асом дрались (уровень растёт только после боя) */
+ damagePlane(o,dmg,owner,kind){if(this.as?.id===o.id&&this.planes[owner]?.kind==='human')this.as.boy=true;super.damagePlane(o,dmg,owner,kind)}
+ /* ловушки человека уводят ракету в половине случаев, у мух — в четверти (приёмка 04.12: 14 из 15 смертей новичка от ракет, жизнь 23 с) */
+ dropFlares(pl){const b=this.rk.flareDecoy;if(pl.kind==='human')this.rk.flareDecoy=.5;try{super.dropFlares(pl)}finally{this.rk.flareDecoy=b}}
  // сбитие — и для аса (кто кого: человек сбил аса, ас сбил человека)
  killPlane(pl,by,reason){const zhiv=pl.alive;super.killPlane(pl,by,reason);if(!zhiv||pl.alive)return;
   const e=this.events.findLast(x=>x.type==='kill'&&x.plane===pl.id);this.as?.sbit(this,pl,e?.by??null)}

@@ -24,8 +24,10 @@ const s=as.pr??={faza:'zhdat',t:0,cd:0},vid=PRIEMY[as.s.n%PRIEMY.length];s.t+=dt
  /* ас чует прицел: человек ближе 900 м держит его на носу — резкий отворот поперёк линии огня 1,4 с (не чаще раза в 3,5 с);
     это не приём, а почерк аса вообще: его не расстрелять с хвоста, как обычную муху (без губки урона — прочность прежняя) */
  s.cd2=(s.cd2??0)-dt;
- if(s.faza==='otvorot'){if(s.t>1.4){k('zhdat');s.cd2=3.5;return cmd}const r=sim.right(H),st=s.st||1;return strakh({...na([r[0]*st-nd[0]*.2,(alt<150?.35:-.1),r[2]*st-nd[2]*.2],1.3),throttle:'boost',flare:pl.warn?.missile||false,fire:false})}
- if(s.faza==='zhdat'&&s.cd2<=0&&D<900&&dot(sim.fwd(H),norm(sub(pl.p,H.p)))>.97){k('otvorot');s.st=Math.random()<.5?1:-1;return cmd}
+ if(s.faza==='otvorot'){if(s.t>1.2){k('zhdat');s.cd2=5;return cmd}const r=sim.right(H),st=s.st||1;return strakh({...na([r[0]*st-nd[0]*.2,(alt<150?.35:-.1),r[2]*st-nd[2]*.2],1.3),throttle:'boost',flare:pl.warn?.missile||false,fire:false})}
+ /* отворот — не мгновенно: 0,7 с на носу у человека дают окно для очереди (приёмка 04.12: на носу 1,9% времени, попаданий 0) */
+ s.pricel=D<700&&dot(sim.fwd(H),norm(sub(pl.p,H.p)))>.97?(s.pricel??0)+dt:0;
+ if(s.faza==='zhdat'&&s.cd2<=0&&s.pricel>.7){k('otvorot');s.pricel=0;s.st=Math.random()<.5?1:-1;return cmd}
  // общий конец: атака на упреждение (солнце, земля)
  const ataka=(dlit)=>{const lead=[H.p[0]+sim.vel(H)[0]*D/900,H.p[1]+sim.vel(H)[1]*D/900,H.p[2]+sim.vel(H)[2]*D/900],nl=norm(sub(lead,pl.p));
   if(s.t>dlit||D<120){k('zhdat',vid==='zemlya'?7:8);return cmd}return strakh({...na(nl,1.2),throttle:'boost',fire:dot(nl,f)>.995&&D<900})};
