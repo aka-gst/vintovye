@@ -50,10 +50,10 @@ export class ArenaSim extends Air3D{
   this.events.push({type:'spawn',t:this.t,plane:pl.id})}
 
  // человек занимает место зелёной мухи; её мозг на это время не учится (чужое управление — не её опыт)
- join(name){const pl=this.planes.find(p=>p.team===0&&p.kind==='fly');if(!pl)return null;
+ join(name,trofei=[]){const pl=this.planes.find(p=>p.team===0&&p.kind==='fly');if(!pl)return null;
   if(pl.pilot){pl.pilot.head.feedback(0,true);pl.pilot.sortie=null}
-  pl.kind='human';pl.callsign=name;pl.input={};pl.kills=0;pl.deaths=0;pl.joinT=this.t;this.respawn(pl);return pl}
- leave(pl){pl.kind='fly';pl.callsign=zovut(pl.id);pl.input={};pl.kills=0;pl.deaths=0;pl.joinT=null;if(pl.pilot&&pl.alive)pl.pilot.spawn(this,pl)}
+  pl.kind='human';pl.callsign=name;pl.input={};pl.kills=0;pl.deaths=0;pl.joinT=this.t;pl.trofei=trofei;this.respawn(pl);return pl}
+ leave(pl){pl.kind='fly';pl.trofei=[];pl.callsign=zovut(pl.id);pl.input={};pl.kills=0;pl.deaths=0;pl.joinT=null;if(pl.pilot&&pl.alive)pl.pilot.spawn(this,pl)}
 
  step(){const dt=this.dt;this.tick++;this.t+=dt;this.as?.step(this);
   for(const pl of this.planes){const muha=pl.pilot&&pl.kind!=='human';if(muha)pl.pilot.clock(this,pl);
@@ -63,6 +63,7 @@ export class ArenaSim extends Air3D{
    if(pl.kind==='human'){cmd=this.playerCommand(pl,pl.input);pl.input={...pl.input,missile:false,flare:false,cycleTarget:false}}
    else if(pl.pilot)cmd=pl.pilot.command(this,pl,dt);
    else cmd=this.aiCommand(pl,dt);
+   if(this.as?.id===pl.id)cmd=this.as.komanda(this,pl,cmd,dt);
    /* муха по человеку: очередь не дольше 0,5 с, затем пауза 1,5 с — указатель успевает подсказать, откуда, а отворот спасает (Fable 29.11) */
    if(pl.kind!=='human'&&pl.targetKind==='plane'&&this.planes[pl.targetId]?.kind==='human'){
     if(this.t<(pl.pauzaDo||0))cmd.fire=false;
@@ -105,7 +106,8 @@ export class ArenaSim extends Air3D{
   for(const b of this.bullets){const prev=b.p;b.p=add(b.p,mul(b.v,dt));b.life-=dt;let hit=false;
    /* пушечный бонус (7 м, ×1,5) — только пулям человека: мухи целятся точно, им бонус давал мгновенное убийство (Fable 29.11) */
    const chel=b.kind==='gun'&&this.planes[b.owner]?.kind==='human',R=b.r||(chel?this.rk?.gunR:0)||P.hitRadius;
-   for(const o of this.planes){if(!o.alive||o.team===b.team)continue;if(segDist(prev,b.p,o.p)<R){this.damagePlane(o,b.dmg*(chel?this.rk?.gunMul??1:1),b.owner,b.kind);hit=true;break}}
+   /* по асу бонуса нет: он мелкий и вёрткий, его пушкой надо выцелить */
+   for(const o of this.planes){if(!o.alive||o.team===b.team)continue;const asO=this.as?.id===o.id;if(segDist(prev,b.p,o.p)<(asO?P.hitRadius:R)){this.damagePlane(o,b.dmg*(chel&&!asO?this.rk?.gunMul??1:1),b.owner,b.kind);hit=true;break}}
    if(!hit&&b.p[1]<SIM.terrainHeight(b.p[0],b.p[2]))hit=true;
    if(!hit&&b.life>0)keep.push(b)}
   this.bullets=keep}

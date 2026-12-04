@@ -279,13 +279,16 @@ export class Air3DView{
    c.stroke();c.setLineDash([]);if(a!==0)txt(String(Math.abs(a)),B.x+6,B.y,'rgba(141,255,176,.7)','left','700 9px ui-monospace,Menlo,monospace')}}
 
  /* арена: крестик попадания 0,3 с (растёт наружу) и полоска прочности у выбранной или только что задетой цели */
- metkaUdara(c,s,sz,it,isSel){const u=this.udary?.get(it.id),age=u?this.clock-u.t:9;
+ /* арена: цель на фоне солнца (ближе 16°) — рамки нет, ослепило (приём ШЕРШНЯ «от солнца») */
+ vSolnce(p){const c=this.camera.position,d=[p[0]-c.x,p[1]-c.y,p[2]-c.z],l=Math.hypot(...d)||1;return(d[0]*.4502+d[1]*.5502-d[2]*.7003)/l>.96}
+ metkaUdara(c,s,sz,it,isSel){const tg=this.asTelegraf;if(tg&&tg.id===it.id&&this.clock<tg.do){c.fillStyle=Math.floor(this.clock*8)%2?'#ffd25a':'#ff4b3e';c.font='900 18px system-ui';c.textAlign='center';c.fillText('!!',s.x,s.y-sz-22)}
+const u=this.udary?.get(it.id),age=u?this.clock-u.t:9;
   if(age<.3){const k=1-age/.3,a=sz+4,b=sz+6+12*k;c.strokeStyle='#ffffff';c.lineWidth=2.6;c.beginPath();for(const[sx,sy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){c.moveTo(s.x+sx*a,s.y+sy*a);c.lineTo(s.x+sx*b,s.y+sy*b)}c.stroke();c.lineWidth=1.6}
   if(isSel||age<2){const w=sz*2,f=Math.max(0,Math.min(1,it.ref.hp/(it.ref.maxHp||1)));c.fillStyle='rgba(0,0,0,.6)';c.fillRect(s.x-sz,s.y+sz+3,w,5);c.fillStyle=f>.5?HUD_GREEN:f>.25?HUD_AMBER:HUD_RED;c.fillRect(s.x-sz,s.y+sz+3,w*f,5)}}
  drawTargets(sim,me,player,txt){const c=this.hctx,W=this.w,H=this.h;const sel=sim.findTarget(me.targetId,me.targetKind);
   const items=[];for(const p of sim.planes)if(p.alive&&p!==me)items.push({kind:'plane',id:p.id,p:p.p,enemy:p.team!==me.team,ref:p});
   for(const g of sim.ground)if(g.alive)items.push({kind:'ground',id:g.id,p:[g.x,g.y+6,g.z],enemy:g.team!==me.team,ref:g});
-  for(const it of items){const s=this.project(it.p);if(!s.front)continue;const d=Math.hypot(it.p[0]-me.p[0],it.p[1]-me.p[1],it.p[2]-me.p[2]);if(it.kind==='ground'&&d>5200)continue;
+  for(const it of items){const s=this.project(it.p);if(!s.front)continue;if(this.ro?.arena&&it.kind==='plane'&&it.enemy&&this.vSolnce(it.p))continue;const d=Math.hypot(it.p[0]-me.p[0],it.p[1]-me.p[1],it.p[2]-me.p[2]);if(it.kind==='ground'&&d>5200)continue;
    const isSel=sel&&sel.id===it.id&&sel.kind===it.kind;
    if(!it.enemy){if(it.kind==='plane'){c.strokeStyle=HUD_ALLY;c.beginPath();c.moveTo(s.x,s.y-7);c.lineTo(s.x+7,s.y);c.lineTo(s.x,s.y+7);c.lineTo(s.x-7,s.y);c.closePath();c.stroke();if(d<2500)txt(it.ref.callsign,s.x+10,s.y-8,HUD_ALLY,'left','700 9px ui-monospace,Menlo,monospace')}continue}
    const locked=isSel&&me.locked,col=locked?HUD_RED:it.kind==='ground'?HUD_AMBER:HUD_GREEN,sz=isSel?15:10;

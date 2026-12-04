@@ -18,6 +18,8 @@ export function sozdat(){
   sobytie(e,{slot,t,rankOf,aceId,asUroven=1}){if(slot==null)return null;
    if(e.type==='spawn'&&e.plane===slot){nomer++;tek={n:nomer,t0:t,o:0,sbil:[],popal:0};itog=null;return null}
    /* ракета, пущенная до гибели, сбила уже после неё — засчитать в только что закончившийся вылет (ранг и рекорд пересчитать) */
+   /* сбил аса — трофей вылета (золотая раскраска) */
+   if(e.type==='as'&&e.chto==='sbit'&&e.by===slot){const v=tek||itog;if(v)v.trofei=e.imya;return null}
    if(!tek){if(itog&&e.type==='kill'&&e.by===slot&&e.plane>=4){const r=rankOf(e.plane),zv=e.plane===aceId,o=(OCHKI[r]??100)+(zv?ZVEZDA*asUroven:0);
      itog.o+=o;itog.sbil.push({r,zv,o});itog.rang=rang(itog.o);itog.sled=sledRang(itog.o);
      if(!rekord||itog.o>rekord.o){itog.novyi=true;rekord={o:itog.o,rang:itog.rang,sbil:itog.sbil.length};pisat(rekord)}return{plus:o,r,zv}}return null}
@@ -38,6 +40,6 @@ export function sozdat(){
    const cel=v.sled?`до ранга ${v.sled.r} — ещё ${v.sled.nado} очк. (МУХА 100 · ОХОТНИК 250 · АС 400 · ★ +200 за уровень)`:'высший ранг';
    const rek=v.novyi?'<div class="rek">НОВЫЙ РЕКОРД</div>':v.byl?`<div class="mal">лучший вылет: ${v.byl.o} (${v.byl.rang})</div>`:'';
    return`<div class="zag">ВЫЛЕТ ${v.n} · РАНГ <b class="r${v.rang}">${v.rang}</b> · ${v.o} очк.</div>`+
-    `<div class="mal">сбил: ${sbity}</div><div class="mal">в бою ${mmss(v.sek)} · попаданий ${v.popal}</div>${rek}`+
+    `<div class="mal">сбил: ${sbity}</div><div class="mal">в бою ${mmss(v.sek)} · попаданий ${v.popal}</div>${rek}${v.trofei?`<div class="rek">ТРОФЕЙ: ★ ${v.trofei} — золотая раскраска, её видят все</div>`:''}`+
     `<div class="cel">${cel}</div><div class="mal">${dosrok==null?'обломки падают…':`снова в бой через ${dosrok} с`}</div>`}
  }}
