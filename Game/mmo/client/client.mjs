@@ -1,9 +1,9 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
 import {Air3DView} from './modules/air3d-view.js?v=34s';
-import * as sait from './sait.mjs?v=2';
-import * as zvukB from './zvuk-boy.mjs?v=1';
-import {ukrasit} from './mir-areny.mjs?v=2';
+import * as sait from './sait.mjs?v=3';
+import * as zvukB from './zvuk-boy.mjs?v=2';
+import {ukrasit} from './mir-areny.mjs?v=3';
 import * as rez from './rezhisser.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=6';
@@ -215,7 +215,7 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  if(slot==null)followId=rez.vybrat(mirror,dt);else followId=null;
  let wdt=dt;if(clockT!=null){const newest=snaps[snaps.length-1].t;wdt=dt*(slot==null?rez.masshtab(newest-clockT,DELAY):1);clockT+=wdt;
   if(clockT>newest)clockT=newest;if(clockT<newest-(slot==null?1.6:.35))clockT=newest-DELAY;mirror.t=clockT}
- interpolate();stepBullets(wdt);sendInput(dt);sait.kadr(mirror.player,dt);zvukB.kadr(mirror.player,napryazhenie(),dt);
+ interpolate();stepBullets(wdt);sendInput(dt);{const geroy=slot==null&&followId!=null?mirror.planes[followId]:null;sait.kadr(geroy||mirror.player,dt,!!geroy);zvukB.kadr(geroy||mirror.player,napryazhenie(),dt,!!geroy)}
  document.body.classList.toggle('v-polete',slot!=null);
  // зритель: табло свёрнуто до счёта (полное — T или касание табло), в кадре-убийстве скрыто совсем
  document.body.classList.toggle('zritel',slot==null);document.body.classList.toggle('kadr-ubiystva',slot==null&&rez.sostoyanie.kadrUbiystva);

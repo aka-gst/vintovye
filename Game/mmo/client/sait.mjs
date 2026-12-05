@@ -4,7 +4,7 @@
 import {createPulse,attachExit} from './vendor/site-shell@v1.1.0/index.js';
 import './vendor/zvuk-igry@v1.0.0/zvuk-igry.js';
 import {SOB} from './zvuk-tablica.mjs?v=1';
-import {nyrnut} from './zvuk-boy.mjs?v=1';
+import {nyrnut} from './zvuk-boy.mjs?v=2';
 /* громкости — таблица SOB (общая с замером tools/zvuk-zamer.mjs); k — доля для дальних взрывов; пик держит компрессор plinkfx */
 const Z=(kl,o={},k=1)=>{const [n,g]=SOB[kl];try{window.ZvukIgry?.igrat(n,{...o,gromkost:g*k})}catch{}};
 export const pulse=createPulse({game:'vintovye-arena'});
@@ -31,7 +31,8 @@ export function sobytie(e,{slot,me,t,rankOf,dist,hero,vKadre}){
  else if(e.type==='explosion'&&e.p&&me){const d=dist(e.p);if(d<2500)Z(d<700?'vzryvRyadom':'vzryvDaleko',{},Math.max(.3,1-d/3000))}}
 
 // каждый кадр: очередь своего пулемёта и сирена «ракета на хвосте» по фронту
-export function kadr(me,dt){if(!me||!me.alive){warned=false;return}
+export function kadr(me,dt,zritel=false){if(!me||!me.alive){warned=false;return}
+ if(zritel){if(me.firing){gun-=dt;if(gun<=0){gun=.11;Z('zritelOchered',{vysota:1.25,kuldaun:.08})}}else gun=0;return}
  if(me.firing){gun-=dt;if(gun<=0){gun=.11;Z('ochered',{vysota:1.3-(me.nagrev||0)*.25,kuldaun:.08})}}else gun=0;
  if((me.nagrev||0)>.6&&!greet){greet=true;Z('greetsya')}else if((me.nagrev||0)<.3)greet=false;
  const w=!!me.warn?.missile;if(w&&!warned)Z('trevoga');warned=w}

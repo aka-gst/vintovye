@@ -23,7 +23,7 @@ export function ukrasit(view){if(view.failed)return;const sc=view.scene;
  sc.fog=new THREE.FogExp2(DYMKA,.000105);
  // свет: низкое тёплое солнце + холодная заливка неба — объём на скалах и домах
  for(const o of sc.children.slice())if(o.isLight)sc.remove(o);
- sc.add(new THREE.HemisphereLight('#bcd6f2','#6b5a3e',.95));const sun=new THREE.DirectionalLight('#ffd9a8',2.6);sun.position.copy(SOLNCE).multiplyScalar(8000);sc.add(sun);
+ sc.add(new THREE.HemisphereLight('#c8dcf2','#8a7656',1.25));const sun=new THREE.DirectionalLight('#ffd9a8',2.6);sun.position.copy(SOLNCE).multiplyScalar(8000);sc.add(sun);
  view.renderer.toneMappingExposure=1.12;
  relef(view);
  // город и скалы — свои, на месте прежних (габариты — из симуляции)
@@ -81,20 +81,20 @@ function derevya(view){const TON=['#3d6b33','#4d7a3a','#2f5a2e','#6b8a3e','#8a8f
 
 // сбитие видно: вспышка на полнеба (0,25 с), 14 горящих обломков по баллистике, каждый тянет чёрный дым и падает
 // до земли — «Ace Combat: сбитый не исчезает, он падает». Обломки — один InstancedMesh на 160 штук, без новых объектов.
-function oblomki(view){const N=160,geo=new THREE.BoxGeometry(1,.35,1.6),im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:'#3a3430',emissive:'#3a1505'}),N);
+function oblomki(view){const N=160,geo=new THREE.TetrahedronGeometry(.7).scale(1,.35,1.4),im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:'#221c1c',emissive:'#1a0802',flatShading:true}),N);
  im.frustumCulled=false;im.count=0;view.scene.add(im);const L=[],M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3();
  const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,250,230,1)');g.addColorStop(.3,'rgba(255,200,120,.7)');g.addColorStop(1,'rgba(255,140,60,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
  const vsp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));vsp.visible=false;view.scene.add(vsp);let vspT=0;
  const ex=view.explode.bind(view);view.explode=(p,size)=>{ex(p,size);const s=size||1;if(s<.8)return;
   vsp.position.set(p[0],p[1],p[2]);vsp.visible=true;vspT=.28;vsp.userData.s=140*s;
   for(let k=0;k<14;k++){if(L.length>=N)L.shift();const a=Math.random()*6.28,u=Math.random()*1.2-.2,sp=25+Math.random()*45;
-   L.push({p:[...p],v:[Math.cos(a)*sp,u*sp+10,Math.sin(a)*sp],r:[Math.random()*6,Math.random()*6,Math.random()*6],w:[(Math.random()-.5)*12,(Math.random()-.5)*12,(Math.random()-.5)*12],sz:1+Math.random()*2.2*s,t:0,dym:0,lezhit:false})}};
+   L.push({p:[...p],v:[Math.cos(a)*sp,u*sp+10,Math.sin(a)*sp],r:[Math.random()*6,Math.random()*6,Math.random()*6],w:[(Math.random()-.5)*12,(Math.random()-.5)*12,(Math.random()-.5)*12],sz:.6+Math.random()*1.1*s,t:0,dym:k<5?0:1e9,lezhit:false})}};
  const rn=view.render.bind(view);view.render=(sim,o={})=>{const dt=Math.min(.05,o.dt||1/60);
   if(vspT>0){vspT-=dt;const k=Math.max(0,vspT/.28);vsp.scale.setScalar(vsp.userData.s*(1.6-k*.6));vsp.material.opacity=k;if(vspT<=0)vsp.visible=false}
   let n=0;for(let i=L.length-1;i>=0;i--){const d=L[i];d.t+=dt;if(d.t>9){L.splice(i,1);continue}
    if(!d.lezhit){d.v[1]-=9.8*dt;for(let j=0;j<3;j++){d.v[j]*=1-.25*dt;d.p[j]+=d.v[j]*dt;d.r[j]+=d.w[j]*dt}
     const z=terrainHeight(d.p[0],d.p[2]);if(d.p[1]<=z+.3){d.p[1]=z+.3;d.lezhit=true}
-    d.dym-=dt;if(d.dym<=0&&d.t<5){d.dym=.06;view.smoke.add(d.p,[0,2,0],1.6+Math.random(),2.5*d.sz,9*d.sz,[.16,.15,.14],.7,.8,3);if(d.t<1.6)view.fire.add(d.p,null,.25,2.5*d.sz,1,[1,.6,.25],.9)}}
-   else if(d.t<7&&Math.random()<dt*3)view.smoke.add(d.p,[0,4,0],3,4,18,[.25,.24,.23],.5,.5,4);
+    d.dym-=dt;if(d.dym<=0&&d.t<5){d.dym=.06;view.smoke.add(d.p,[0,2,0],1.2+Math.random()*.6,2*d.sz,6*d.sz,[.2,.19,.18],.5,.8,3);if(d.t<1.6)view.fire.add(d.p,null,.25,2.5*d.sz,1,[1,.6,.25],.9)}}
+   else if(d.dym<1e8&&d.t<7&&Math.random()<dt*2)view.smoke.add(d.p,[0,4,0],3,4,18,[.25,.24,.23],.5,.5,4);
    e.set(...d.r);q.setFromEuler(e);M.compose(V.set(...d.p),q,S.setScalar(d.sz));im.setMatrixAt(n++,M)}
   im.count=n;im.instanceMatrix.needsUpdate=true;return rn(sim,o)}}
