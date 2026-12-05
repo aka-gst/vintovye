@@ -1,7 +1,8 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
 import {Air3DView} from './modules/air3d-view.js?v=34s';
-import * as sait from './sait.mjs?v=1';
+import * as sait from './sait.mjs?v=2';
+import * as zvukB from './zvuk-boy.mjs?v=1';
 import * as rez from './rezhisser.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=6';
@@ -204,13 +205,16 @@ function drawBoard(){for(const x of roster)if(x.kind==='human'||view.planeObjs?.
  $('flies').innerHTML=kom(1).map(strokaMuhi).join('')+kom(0).filter(p=>p.kind!=='human').map(strokaMuhi).join('');
  const lyudi=kom(0).filter(p=>p.kind==='human');$('people').innerHTML=lyudi.length?lyudi.map(pl=>`<div class="${pl.id===slot?'me':''}">${pl.callsign}${(roster[pl.id]?.trofei||[]).length?` <b style="color:#ffd25a">★${roster[pl.id].trofei.join(' ★')}</b>`:''} · сбил ${pl.kills} · сбит ${pl.deaths||0}</div>`).join(''):'<div>нет — зелёными летят мухи</div>'}
 
+/* напряжение боя для музыки (слой «бой»): враг ближе 1500 м, свой огонь, ракета на хвосте; зритель — середина */
+function napryazhenie(){const me=mirror.player;if(slot==null)return .5;if(!me||!me.alive)return .2;if(me.warn?.missile||me.firing)return 1;
+ let d=1e9;for(const p of mirror.planes)if(p.alive&&p.team!==me.team)d=Math.min(d,Math.hypot(p.p[0]-me.p[0],p.p[1]-me.p[1],p.p[2]-me.p[2]));return d<700?1:d<1500?.7:.15}
 // ---------- цикл ----------
 function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  // зритель: режиссёр выбирает героя; в кадре-убийстве показ идёт медленнее и потом догоняет буфер снимков
  if(slot==null)followId=rez.vybrat(mirror,dt);else followId=null;
  let wdt=dt;if(clockT!=null){const newest=snaps[snaps.length-1].t;wdt=dt*(slot==null?rez.masshtab(newest-clockT,DELAY):1);clockT+=wdt;
   if(clockT>newest)clockT=newest;if(clockT<newest-(slot==null?1.6:.35))clockT=newest-DELAY;mirror.t=clockT}
- interpolate();stepBullets(wdt);sendInput(dt);sait.kadr(mirror.player,dt);
+ interpolate();stepBullets(wdt);sendInput(dt);sait.kadr(mirror.player,dt);zvukB.kadr(mirror.player,napryazhenie(),dt);
  document.body.classList.toggle('v-polete',slot!=null);
  // зритель: табло свёрнуто до счёта (полное — T или касание табло), в кадре-убийстве скрыто совсем
  document.body.classList.toggle('zritel',slot==null);document.body.classList.toggle('kadr-ubiystva',slot==null&&rez.sostoyanie.kadrUbiystva);
