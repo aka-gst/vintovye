@@ -106,6 +106,12 @@ function kamera(view){const uc=view.updateCamera.bind(view),R=new THREE.Raycaste
  view.updateCamera=(sim,opts,dt)=>{uc(sim,opts,dt);const h=view.hero;if(!h||!view.zaslony?.length)return;const cam=view.camera.position;
   H.set(h.p[0],h.p[1],h.p[2]);D.copy(cam).sub(H);const dl=D.length();if(dl<2)return;D.divideScalar(dl);R.set(H,D);R.far=dl;
   const hit=R.intersectObjects(view.zaslony,true)[0];if(hit){cam.copy(H).addScaledVector(D,Math.max(3,hit.distance-4));view.zaslonT=(view.zaslonT||0)+1}
-  if(opts?.zritel){view.camera.getWorldDirection(fw);if(fw.y<-.5){fw.y=-.5;const k=Math.sqrt((1-.25)/Math.max(1e-6,fw.x*fw.x+fw.z*fw.z));fw.x*=k;fw.z*=k;view.camera.lookAt(cam.x+fw.x*100,cam.y+fw.y*100,cam.z+fw.z*100)}}}}
+  if(opts?.zritel){view.camera.getWorldDirection(fw);if(fw.y<-.5){const q0=view.camera.quaternion.clone();fw.y=-.5;const k=Math.sqrt((1-.25)/Math.max(1e-6,fw.x*fw.x+fw.z*fw.z));fw.x*=k;fw.z*=k;view.camera.lookAt(cam.x+fw.x*100,cam.y+fw.y*100,cam.z+fw.z*100);
+   /* наклон не ценой героя: если после подъёма взгляда герой ушёл к краю кадра — вернуть прежний взгляд (приёмка 07.12: герой вне кадра 22%) */
+   view.camera.updateMatrixWorld();const v=H.clone().project(view.camera);if(Math.abs(v.y)>.7||Math.abs(v.x)>.8)view.camera.quaternion.copy(q0)}
+   /* герой у края кадра (взгляд тянется к далёкой цели, 1,2–1,5 км): довернуть взгляд к герою, пока он не войдёт в кадр */
+   if(h.alive){view.camera.updateMatrixWorld();let v=H.clone().project(view.camera);if(v.z<1&&Math.abs(v.y)<=.75&&Math.abs(v.x)<=.8)return;
+    view.camera.getWorldDirection(fw);const dh=H.clone().sub(cam).normalize(),q0=view.camera.quaternion.clone();
+    for(const k of[.3,.5,.7,.9]){const d=fw.clone().lerp(dh,k).normalize();view.camera.quaternion.copy(q0);view.camera.lookAt(cam.x+d.x*100,cam.y+d.y*100,cam.z+d.z*100);view.camera.updateMatrixWorld();v=H.clone().project(view.camera);if(v.z<1&&Math.abs(v.y)<=.75&&Math.abs(v.x)<=.8){view.dovorot=(view.dovorot||0)+1;break}}}}}}
 // одинаковая надпись подряд (две ракеты — два «ПРОМАХ») — не дублировать строку, а продлить
 function nadpisi(view){const sy=view.say.bind(view);view.say=(text,color,life=1.6)=>{const m=view.messages.find(x=>x.text===text&&x.max-x.life<1.2);if(m){m.life=m.max=Math.max(m.life,life);return}sy(text,color,life)}}

@@ -40,7 +40,7 @@ export function sleduyushaya(m){const zhivye=m.planes.filter(p=>p.alive);if(!zhi
 export function sobytie(e,{m,view,lenta,vKadre,zritel}){
  if(e.type!=='kill')return;const k=e.by!=null?m.planes[e.by]:null,v=m.planes[e.plane];if(!v)return;
  const kto=k?k.callsign.replace(' ★',''):'',kogo=v.callsign.replace(' ★','').replace('МУХА','МУХУ').replace(/^ПИЛОТ/,'ПИЛОТА');
- const text=k?`${kto} СБИЛА ${kogo}`:`${v.callsign.replace(' ★','')} РАЗБИЛАСЬ`;
+ const text=k?`${kto} СБИЛА ${kogo}`:`${v.callsign.replace(' ★','')} ${/^ПИЛОТ/.test(v.callsign)?'РАЗБИЛСЯ':'РАЗБИЛАСЬ'}`;
  const p=e.p||v.p,svoe=e.by===hero||e.plane===hero;
  if(!(zritel&&(svoe||vKadre(p)))){lenta(text,k?.team);return}
  // в кадре или у героя: замедление, камера режется на жертву, подпись по центру (в ленту не дублируем)

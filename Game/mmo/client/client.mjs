@@ -3,10 +3,10 @@
 import {Air3DView} from './modules/air3d-view.js?v=34s';
 import * as sait from './sait.mjs?v=5';
 import * as zvukB from './zvuk-boy.mjs?v=2';
-import {ukrasit} from './mir-areny.mjs?v=4';
-import * as rez from './rezhisser.mjs?v=1';
+import {ukrasit} from './mir-areny.mjs?v=6';
+import * as rez from './rezhisser.mjs?v=2';
 import * as maskot from './maskot.mjs?v=1';
-import * as vyletM from './vylet.mjs?v=7';
+import * as vyletM from './vylet.mjs?v=8';
 const vylet=vyletM.sozdat();let zaklinBylo=false,zaklinT=0,greetsyaBylo=false;let upalV=null,smertV=null;
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 SIM.setRelief(SIM.ARENA_STOLBY);// скальные столбы арены — тот же рельеф, что у сервера (до постройки вида)
@@ -125,7 +125,7 @@ function pokazatUdar(kto){const me=mirror.player;if(!me||!kto)return;const d=[kt
  me.obstrelDo=performance.now()+1200;clearTimeout(udarT);udarT=setTimeout(()=>{el.hidden=true},1200)}
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
  for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());
-  {const c=ctxS(),pl=vylet.sobytie(e,{slot,t:mirror.t,rankOf:c.rankOf,aceId,asUroven:asInfo?.[2]||1,vysotaNad:p=>p[1]-SIM.terrainHeight(p[0],p[2]),nagrev:mirror.player?.nagrev||0});zadanieSay(pl)}rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});
+  {const c=ctxS(),pl=vylet.sobytie(e,{slot,t:mirror.t,rankOf:c.rankOf,aceId,asUroven:asInfo?.[2]||1,vysotaNad:p=>p[1]-SIM.terrainHeight(p[0],p[2]),nagrev:mirror.player?.nagrev||0,asEst:!!asInfo,imya:id=>(mirror.planes[id]?.callsign||'').replace(' ★','')});zadanieSay(pl)}rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});
   if(e.type==='skolz'&&e.plane===slot)view.say('СКОЛЬЗНУЛ — ЕЩЁ РАЗ ЗА 1,5 С БУДЕТ СМЕРТЬ','#ffb36b',2);
   /* обстрел пушкой: откуда — по краю экрана и словом («ПУШКА СЗАДИ»), а не «ЗАХВАТИЛИ» (Fable 29.11: половина обстрелов из-за кадра) */
   if(e.type==='hit'&&e.kind==='gun'&&slot!=null&&e.plane===slot&&e.by!=null)pokazatUdar(mirror.planes[e.by]);
@@ -211,7 +211,8 @@ function napryazhenie(){const me=mirror.player;if(slot==null)return .5;if(!me||!
  let d=1e9;for(const p of mirror.planes)if(p.alive&&p.team!==me.team)d=Math.min(d,Math.hypot(p.p[0]-me.p[0],p.p[1]-me.p[1],p.p[2]-me.p[2]));return d<700?1:d<1500?.7:.15}
 /* ответ вылета: новое задание, +очки за сбитие, задание выполнено */
 function zadanieSay(pl){if(!pl)return;if(pl.zadanie==='novoe'){view.say(`ЗАДАНИЕ: ${pl.zad.kratko}`,'#ffd25a',3);lenta(`Задание вылета — ${pl.zad.tekst}. Выполнишь — +150 к рангу`);return}
- if(pl.r)view.say(`+${pl.plus} ${pl.r}${pl.zv?' ★':''}`,'#ffd25a',1.8);const z=pl.zadanie==='ok'?pl:pl.zadOk;if(z){view.say(`ЗАДАНИЕ «${z.zad.kratko}» ✓ +${z.plus}`,'#8dffb0',2.6);sait.zvuk('zadanie')}}
+ if(pl.r)view.say(`+${pl.plus} ${pl.r}${pl.zv?' ★':''}`,'#ffd25a',1.8);if(pl.zadanie==='proval'){view.say(`ЗАДАНИЕ «${pl.zad.kratko}» ПРОВАЛЕНО`,'#ffb36b',2.2);return}
+ const z=pl.zadanie==='ok'?pl:pl.zadOk;if(z){view.say(`ЗАДАНИЕ «${z.zad.kratko}» ✓ +${z.plus}`,'#8dffb0',2.6);sait.zvuk('zadanie')}}
 // ---------- цикл ----------
 function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  // зритель: режиссёр выбирает героя; в кадре-убийстве показ идёт медленнее и потом догоняет буфер снимков
@@ -225,12 +226,12 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  const me=mirror.player,people=mirror.planes.slice(0,4).filter(p=>p.kind==='human').length;
  view.render(mirror,{dt:wdt,followId,arena:true,zritel:slot==null,metka:slot==null?(rez.sostoyanie.kadrUbiystva?'КАДР-УБИЙСТВО':'ЗРИТЕЛЬ'):undefined,topLine:`КРАСНЫЕ ${mirror.planes.slice(4).filter(p=>p.alive).length}/4 · ЗЕЛЁНЫЕ ${mirror.planes.slice(0,4).filter(p=>p.alive).length}/4 · ЛЮДИ ${people}`});
  /* шкала нагрева пушки под прицелом: зелёная — точно, жёлтая — разброс, красная — клин */
- {const n=$('nagrev'),v=me&&me.alive&&slot!=null;n.hidden=!v;if(v){const k=me.nagrev||0;n.firstChild.style.width=`${Math.round(k*100)}%`;n.firstChild.style.background=me.zaklin?'#ff4b3e':k>.6?'#ffb36b':'#8dffb0';n.classList.toggle('klin',!!me.zaklin);
+ {const n=$('nagrev'),v=me&&me.alive&&slot!=null;n.hidden=!v;if(v){const k=me.nagrev||0;n.firstChild.style.width=`${Math.round(k*100)}%`;n.firstChild.style.background=me.zaklin?'#ff4b3e':k>.6?'#ff8a3a':k>.4?'#ffd25a':'#8dffb0';/* зелёная — до 40%: ровно порог задания «холодным стволом» (приёмка 07.12) */n.classList.toggle('klin',!!me.zaklin);
   /* до первого клина: ствол горячий — предупредить один раз (приёмка: правило узнавали только после клина) */
   if(k>.6&&!me.zaklin&&!greetsyaBylo&&!zaklinBylo){greetsyaBylo=true;view.say('СТВОЛ ГРЕЕТСЯ — КОРОЧЕ ОЧЕРЕДЬ, ТОЧНЕЕ','#ffb36b',1.6)}}}
  /* первый вылет: событие рождения могло прийти раньше, чем стал известен номер места — начать вылет по живому самолёту */
 /* только самый первый: после гибели живой me из интерполяции отстаёт от события kill — иначе ложный «новый вылет» (приёмка 04.12) */
- if(me&&me.alive&&slot!=null&&!vylet.tek&&!vylet.nomer)zadanieSay(vylet.sobytie({type:'spawn',plane:slot},{slot,t:mirror.t}));
+ if(me&&me.alive&&slot!=null&&!vylet.tek&&!vylet.nomer)zadanieSay(vylet.sobytie({type:'spawn',plane:slot},{slot,t:mirror.t,asEst:!!asInfo}));
  if(me)$('me').innerHTML=(vylet.stroka()?vylet.stroka()+(asInfo?`<br>★ ${asInfo[1]} ур. ${asInfo[2]} · уйдёт через ${mmss(asInfo[3])}`:''):'')||`ВЫ: сбил мух ${me0.flies} · <b>асов ${me0.aces}</b> · сбит ${me.deaths||0}`;
  // «ВЫ СБИТЫ» пишет HUD вида; здесь — только возврат, когда обломки уже упали
  /* разбор вылета: с гибели до возврата; отсчёт — с падения обломков (сервер ждёт 3 с) */

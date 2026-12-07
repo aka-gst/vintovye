@@ -56,7 +56,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1a12;color:#8dffb0;
 @media (max-width:500px){#udar{font-size:16px}}
 #udar[hidden]{display:none}
 /* разбор вылета (Ace Combat: итог задания и ранг) */
-#dead.razbor{top:34%;box-sizing:border-box;width:min(440px,calc(100vw - 24px));padding:12px 14px;background:rgba(6,14,10,.82);border:1px solid #3d6b4e;border-radius:8px;color:#e9fff0;font:700 13px ui-monospace,Menlo,monospace;text-align:center;line-height:1.45;text-shadow:none}
+#dead.razbor{top:34%;box-sizing:border-box;width:min(440px,calc(100vw - 24px));padding:12px 14px;background:#060e0a;z-index:30;border:1px solid #3d6b4e;border-radius:8px;color:#e9fff0;font:700 13px ui-monospace,Menlo,monospace;text-align:center;line-height:1.45;text-shadow:none}
 #dead.razbor .zag{font:900 19px system-ui;color:#fff}#dead.razbor .zag b{font-size:26px}
 #dead.razbor .rS{color:#ffd25a}#dead.razbor .rA{color:#8dffb0}#dead.razbor .rB{color:#9cd3ff}#dead.razbor .rC{color:#c9c9c9}
 #dead.razbor .rek{color:#ffd25a;font:900 16px system-ui;margin:4px 0}#dead.razbor .cel{color:#ffd25a;margin-top:6px}#dead.razbor .mal{opacity:.85}
