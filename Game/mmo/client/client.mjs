@@ -1,9 +1,10 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
-import {Air3DView} from './modules/air3d-view.js?v=34s';
+import {Air3DView} from './modules/air3d-view.js?v=34u';
 import * as sait from './sait.mjs?v=5';
 import * as zvukB from './zvuk-boy.mjs?v=2';
-import {ukrasit} from './mir-areny.mjs?v=6';
+import {ukrasit} from './mir-areny.mjs?v=9';
+import {metki} from './metki.mjs?v=5';
 import * as rez from './rezhisser.mjs?v=2';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=8';
@@ -17,7 +18,7 @@ const DELAY=.11;// показываем мир на 110 мс в прошлом �
 const mirror=new SIM.Air3D();mirror.start({seed:1,scale:1,control:'watch',timeLimit:1e12});mirror.running=false;mirror.ground=[];mirror.planes=[];
 for(let i=0;i<8;i++){const pl=mirror.makePlane(i,i<4?0:1,[0,-500,0],[1,0,0],'fighter',i);pl.alive=false;pl.crashed=true;pl.kind=i<4?'bot':'fly';mirror.planes.push(pl)}
 mirror.player=null;mirror.events=[];
-const view=new Air3DView($('stage'));ukrasit(view);view.show(true);view.addRings(SIM.SKLADY);view.addStolby(SIM.ARENA_STOLBY);
+const view=new Air3DView($('stage'));ukrasit(view);metki(view,{tip:id=>({rank:flyStats[id]?.rank||'МУХА',as:id===aceId,chelovek:mirror.planes[id]?.kind==='human'})});view.show(true);view.addRings(SIM.SKLADY);view.addStolby(SIM.ARENA_STOLBY);
 // мухи — мухами (процедурная модель modules/muha-3d.js), люди — самолётами; ?vid=samolet — прежний вид для сравнения
 const VID_MUHI=new URLSearchParams(location.search).get('vid')!=='samolet';view.vidMuhi=id=>VID_MUHI&&mirror.planes[id]?.kind!=='human';maskot.emblema(view);maskot.vKartochku($('maskot'));
 

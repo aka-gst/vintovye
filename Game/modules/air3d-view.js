@@ -216,7 +216,7 @@ export class Air3DView{
   const upW=isPlayer&&h.alive?this.camU.clone().lerp(new THREE.Vector3(0,1,0),.3).normalize():new THREE.Vector3(0,1,0);this.camUp.lerp(upW,1-Math.exp(-6*dt)).normalize();
   this.camera.up.copy(this.camUp);this.camera.lookAt(look);
   // зритель: угол сужается с дальностью пары, чтобы цель не была точкой, но охотник остаётся в кадре (455 м → 56°, ≥1080 м → 42°)
-  const fov=(opts.zritel&&!isPlayer?(h.alive?Math.max(42,Math.min(66,66-(this.paraD??0)/45)):50):66+(isPlayer?Math.max(0,h.speed-130)*.12:0))+(this.ro?.arena?this.skorost(sim,h,isPlayer,dt):0);if(opts.zritel)this.paraD=null;if(Math.abs(this.camera.fov-fov)>.1){this.camera.fov+=(fov-this.camera.fov)*(1-Math.exp(-3*dt));this.camera.updateProjectionMatrix()}}
+  const fov=(opts.zritel&&!isPlayer?(h.alive?(this.ro?.arena?Math.max(34,Math.min(60,60-(this.paraD??0)/30)):Math.max(42,Math.min(66,66-(this.paraD??0)/45))):50):(this.ro?.arena?60:66)+(isPlayer?Math.max(0,h.speed-130)*.12:0))+(this.ro?.arena?this.skorost(sim,h,isPlayer,dt):0);if(opts.zritel)this.paraD=null;if(Math.abs(this.camera.fov-fov)>.1){this.camera.fov+=(fov-this.camera.fov)*(1-Math.exp(-3*dt));this.camera.updateProjectionMatrix()}}
 
  /* арена, своя машина: ощущение скорости (Swink «Game Feel»: скорость читается по окружению и камере; Ace Combat — форсаж
     раздвигает угол и трясёт камеру у земли). k — скорость сверх крейсерской, nizko — бреющий (ниже 200 м над рельефом).
@@ -225,7 +225,7 @@ export class Air3DView{
    for(let i=0;i<N;i++){const a=Math.random()*Math.PI*2,r=3+Math.random()*9;d.push({x:Math.cos(a)*r,y:Math.sin(a)*r*.75,z:-Math.random()*70})}
    g.setAttribute('position',new THREE.BufferAttribute(pos,3));const m=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false});
    const l=new THREE.LineSegments(g,m);l.frustumCulled=false;l.renderOrder=5;this.camera.add(l);return{l,g,m,pos,d,punch:0,byl:0,vidno:0}})();
-  const on=isPlayer&&h.alive,k=on?Math.max(0,Math.min(1,(h.speed-90)/88)):0,alt=on?sim.altitude(h):999,nizko=Math.max(0,Math.min(1,1-(alt-30)/170));
+  const hf=SIM.qrot(h.q,SIM.FWD),cd=this.camera.getWorldDirection(new THREE.Vector3()),on=(isPlayer||this.ro?.zritel&&cd.x*hf[0]+cd.y*hf[1]+cd.z*hf[2]>.3)&&h.alive,k=on?Math.max(0,Math.min(1,(h.speed-90)/88)):0,alt=on?sim.altitude(h):999,nizko=Math.max(0,Math.min(1,1-(alt-30)/170));
   const fors=on&&h.throttle>.95;if(fors&&!sv.byl)sv.punch=1;sv.byl=fors;sv.punch=Math.max(0,sv.punch-dt/.6);
   const op=k*(.18+.42*nizko);sv.m.opacity=op;sv.l.visible=op>.02;sv.vidno=sv.l.visible?sv.d.length:0;
   if(sv.l.visible){const v=h.speed*dt*1.1,dl=1+h.speed*.045*k;for(let i=0;i<sv.d.length;i++){const q=sv.d[i];q.z+=v;if(q.z>-1){const a=Math.random()*Math.PI*2,r=3+Math.random()*9;q.x=Math.cos(a)*r;q.y=Math.sin(a)*r*.75;q.z=-70}

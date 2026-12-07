@@ -27,6 +27,7 @@ export function ukrasit(view){if(view.failed)return;const sc=view.scene;
  view.renderer.toneMappingExposure=1.12;
  relef(view);
  // город и скалы — свои, на месте прежних (габариты — из симуляции)
+ ves(view);
  view.buildCity=()=>gorod(view);view.addStolby=list=>skaly(view,list);
  oblomki(view);kamera(view);nadpisi(view);
  const bt=view.buildTrees.bind(view);view.buildTrees=()=>{bt();derevya(view)}}
@@ -115,3 +116,22 @@ function kamera(view){const uc=view.updateCamera.bind(view),R=new THREE.Raycaste
     for(const k of[.3,.5,.7,.9]){const d=fw.clone().lerp(dh,k).normalize();view.camera.quaternion.copy(q0);view.camera.lookAt(cam.x+d.x*100,cam.y+d.y*100,cam.z+d.z*100);view.camera.updateMatrixWorld();v=H.clone().project(view.camera);if(v.z<1&&Math.abs(v.y)<=.75&&Math.abs(v.x)<=.8){view.dovorot=(view.dovorot||0)+1;break}}}}}}
 // одинаковая надпись подряд (две ракеты — два «ПРОМАХ») — не дублировать строку, а продлить
 function nadpisi(view){const sy=view.say.bind(view);view.say=(text,color,life=1.6)=>{const m=view.messages.find(x=>x.text===text&&x.max-x.life<1.2);if(m){m.life=m.max=Math.max(m.life,life);return}sy(text,color,life)}}
+
+// вес и масштаб (07.12, Сергей: «мухи мелко и игрушечно»): муха в кадре крупнее в 1,7 раза (хитбокс прежний — только вид);
+// попадание героя — вспышка-искра на цели и толчок камеры, попадание по герою — толчок сильнее (Swink «Game Feel»:
+// импакт = отклик в кадре и в камере; Ace Combat 7 — искры на цели и дрожь камеры при попадании).
+function ves(view){
+ const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,240,1)');g.addColorStop(.25,'rgba(255,220,120,.8)');g.addColorStop(1,'rgba(255,120,40,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+ const iskry=[];for(let i=0;i<6;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));s.visible=false;s.userData.t=0;view.scene.add(s);iskry.push(s)}
+ let tr=0;const ce=view.consumeEvents.bind(view);
+ view.consumeEvents=sim=>{const ev=sim.events,h=view.hero;for(let i=view.eventIndex;i<ev.length;i++){const e=ev[i];if(e.type!=='hit'||!h||e.plane==null)continue;
+   if(e.by===h.id){const p=sim.planes[e.plane]?.p;if(!p)continue;const s=iskry.find(x=>!x.visible)||iskry[0],big=e.kind==='missile';s.position.set(p[0],p[1],p[2]);s.userData.t=big?.4:.26;s.userData.max=s.userData.t;s.userData.r=big?70:30;s.visible=true;tr=Math.max(tr,big?1:.6)}
+   else if(e.plane===h.id)tr=Math.max(tr,e.kind==='missile'?1.6:.7)}
+  return ce(sim)};
+ const uc=view.updateCamera.bind(view);view.updateCamera=(sim,opts,dt)=>{uc(sim,opts,dt);const d=Math.min(.05,dt||1/60);
+  /* враг ×1,7 — читается издалека; свой герой прежнего размера — у камеры он и так крупный, ×1,3 резался краем кадра (приёмка 07.12) */
+  for(const [id,o] of view.planeObjs||[])if(o.mesh.userData.muha){const k=id===view.hero?.id?1:1.7;if(o.mesh.scale.x!==k)o.mesh.scale.setScalar(k)}
+  for(const s of iskry)if(s.visible){s.userData.t-=d;const k=Math.max(0,s.userData.t/s.userData.max);s.scale.setScalar(s.userData.r*(1.5-k*.5));s.material.opacity=k;if(s.userData.t<=0)s.visible=false}
+  if(tr>0){const c=view.camera.position;c.x+=(Math.random()-.5)*tr*2;c.y+=(Math.random()-.5)*tr*2;
+   /* толчок поворотом, не только сдвигом: сдвиг на 20 м от камеры — 0,8°, фон стоит (приёмка 07.12) */
+   view.camera.rotateX((Math.random()-.5)*tr*.035);view.camera.rotateY((Math.random()-.5)*tr*.035);tr=Math.max(0,tr-d*3)}}}
