@@ -90,9 +90,10 @@ export class ArenaSim extends Air3D{
    pl.firing=!!cmd.fire;this.fly(pl,cmd,dt);this.weapons(pl,cmd,dt);this.collide(pl);if(pl.alive)this.sklad(pl)}
   this.stepBullets(dt);this.stepMissiles(dt);this.stepFlares(dt);this.updateWarnings()}
  // склад: пролёт через кольцо у земли — ракеты и ловушки до полного, не чаще раза в 8 с
- sklad(pl){if(this.t-(pl.skladT??-99)<8||(pl.missiles>=LOAD.missiles&&pl.flares>=LOAD.flares))return;
+ /* пролёт с полным запасом — тоже событие (polnyy): задание «со склада» засчитывает пролёт, а не только пополнение */
+ sklad(pl){if(this.t-(pl.skladT??-99)<8)return;
   for(const k of SIM.SKLADY){const ky=SIM.terrainHeight(k.x,k.z)+k.y;if(Math.hypot(pl.p[0]-k.x,pl.p[1]-ky,pl.p[2]-k.z)<k.r){
-   pl.missiles=LOAD.missiles;pl.flares=LOAD.flares;pl.skladT=this.t;this.events.push({type:'sklad',t:this.t,plane:pl.id});return}}}
+   const polnyy=pl.missiles>=LOAD.missiles&&pl.flares>=LOAD.flares;pl.missiles=LOAD.missiles;pl.flares=LOAD.flares;pl.skladT=this.t;this.events.push({type:'sklad',t:this.t,plane:pl.id,polnyy});return}}}
  // Фора новичка: 1 первые 30 с после входа, к 150-й секунде плавно сходит к 0 (не ступенькой — приёмка Fable 27.11).
  fora(pl){if(pl.joinT==null||pl.kind!=='human')return 0;const t=this.t-pl.joinT;return t<FORA_FULL?1:t>=FORA_END?0:1-(t-FORA_FULL)/(FORA_END-FORA_FULL)}
  // Новичок с форой: ни одна муха не выбирает его целью, пока есть кого ещё бить (боты его крыла),

@@ -3,7 +3,7 @@
 // ?тихо — не создаётся вовсе; кнопка немоты zvuk-igry глушит и это. Повторный запуск второй копии не создаёт.
 import * as P from './vendor/zvuk-igry@v1.0.0/plinkfx/index.js';
 import * as M from './muzyka.mjs?v=1';
-import {GROMK} from './zvuk-tablica.mjs?v=1';
+import {GROMK} from './zvuk-tablica.mjs?v=2';
 let c=null,shina,polet,boy,mot,motG,motF,vet,vetG,vetF,nyrok=1,boyK=0,vkl=false;
 const Z=()=>window.ZvukIgry?.sostoyanie?.();
 function buf(ch){const b=c.createBuffer(ch.length,ch[0].length,M.SR);ch.forEach((x,i)=>b.copyToChannel(x,i));return b}

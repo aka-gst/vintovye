@@ -28,7 +28,7 @@ export function ukrasit(view){if(view.failed)return;const sc=view.scene;
  relef(view);
  // город и скалы — свои, на месте прежних (габариты — из симуляции)
  view.buildCity=()=>gorod(view);view.addStolby=list=>skaly(view,list);
- oblomki(view);
+ oblomki(view);kamera(view);nadpisi(view);
  const bt=view.buildTrees.bind(view);view.buildTrees=()=>{bt();derevya(view)}}
 
 // рельеф: цвет по высоте, склону и гладкому шуму; гладкое затенение — холмы читаются формой, а не гранями
@@ -62,7 +62,7 @@ function gorod(view){const sim=new SIM.Air3D();sim.start({seed:1,scale:1});view.
   S.setColorAt(i,c.set(bashnya?'#e8d6b4':STENY[Math.floor(hash(i,3)*STENY.length)]));
   M.compose(new THREE.Vector3(b.x,hs,b.z),q,new THREE.Vector3(b.w*(bashnya?.95:1.05),bashnya?Math.max(2,hk):hk,b.d*(bashnya?.95:1.05)));K.setMatrixAt(i,M);
   K.setColorAt(i,c.set(bashnya?'#9a6b4c':KR[Math.floor(hash(i,5)*KR.length)]))});
- S.name=K.name='gorod';view.scene.add(S,K)}
+ S.name=K.name='gorod';view.scene.add(S,K);(view.zaslony??=[]).push(S,K)}
 
 // скалы-столбы: та же low-poly скала Quaternius (CC0), но песчаник с полосами пластов и без снега — тёплые «каньоны»
 function skaly(view,list){new GLTFLoader().loadAsync(new URL('../assets/3d/quaternius-rts/MountainLarge_Single.gltf',import.meta.url).href).then(g=>{
@@ -73,7 +73,7 @@ function skaly(view,list){new GLTFLoader().loadAsync(new URL('../assets/3d/quate
     c.copy(A).lerp(B,Math.min(1,k*1.6)).lerp(V,Math.max(0,k-.7)*2.4).multiplyScalar(.88+polosa*.16);cl[i*3]=c.r;cl[i*3+1]=c.g;cl[i*3+2]=c.b}
    geo.setAttribute('color',new THREE.BufferAttribute(cl,3));o.geometry=geo;o.material=mat});
   for(const [i,s] of list.entries()){const m=g.scene.clone(),k=s.r*1.75/.52*.85,base=Math.min(...[0,1,2,3].map(a=>terrainHeight(s.x+Math.cos(a*1.57)*s.r*2.2,s.z+Math.sin(a*1.57)*s.r*2.2)));
-   const top=terrainHeight(s.x,s.z)-base;m.scale.set(k,top*1.06/1.64,k);m.position.set(s.x,base,s.z);m.rotation.y=i*2.39;view.scene.add(m)}}).catch(e=>console.warn('скалы: модель не загрузилась',e))}
+   const top=terrainHeight(s.x,s.z)-base;m.scale.set(k,top*1.06/1.64,k);m.position.set(s.x,base,s.z);m.rotation.y=i*2.39;view.scene.add(m);(view.zaslony??=[]).push(m)}}).catch(e=>console.warn('скалы: модель не загрузилась',e))}
 
 // деревья: не одна зелень, а рощи разного тона (тёмная хвоя, оливковые, редкие золотые)
 function derevya(view){const TON=['#3d6b33','#4d7a3a','#2f5a2e','#6b8a3e','#8a8f3a','#b08a3a'],c=new THREE.Color();
@@ -98,3 +98,14 @@ function oblomki(view){const N=160,geo=new THREE.TetrahedronGeometry(.7).scale(1
    else if(d.dym<1e8&&d.t<7&&Math.random()<dt*2)view.smoke.add(d.p,[0,4,0],3,4,18,[.25,.24,.23],.5,.5,4);
    e.set(...d.r);q.setFromEuler(e);M.compose(V.set(...d.p),q,S.setScalar(d.sz));im.setMatrixAt(n++,M)}
   im.count=n;im.instanceMatrix.needsUpdate=true;return rn(sim,o)}}
+
+// камера арены поверх общей: (1) между героем и камерой — скала или дом → камера встаёт перед заслоном (луч от героя);
+// (2) зритель не смотрит круто вниз: наклон взгляда не круче −0,5 (≈30°), иначе кадр — сплошная трава без горизонта.
+// Приёмка 05.12: геометрия ближе 60 м в 5 кадрах из 120, герой закрыт рельефом в 2, взгляд вниз (y<−0,6) в 13.
+function kamera(view){const uc=view.updateCamera.bind(view),R=new THREE.Raycaster(),H=new THREE.Vector3(),D=new THREE.Vector3(),fw=new THREE.Vector3();
+ view.updateCamera=(sim,opts,dt)=>{uc(sim,opts,dt);const h=view.hero;if(!h||!view.zaslony?.length)return;const cam=view.camera.position;
+  H.set(h.p[0],h.p[1],h.p[2]);D.copy(cam).sub(H);const dl=D.length();if(dl<2)return;D.divideScalar(dl);R.set(H,D);R.far=dl;
+  const hit=R.intersectObjects(view.zaslony,true)[0];if(hit){cam.copy(H).addScaledVector(D,Math.max(3,hit.distance-4));view.zaslonT=(view.zaslonT||0)+1}
+  if(opts?.zritel){view.camera.getWorldDirection(fw);if(fw.y<-.5){fw.y=-.5;const k=Math.sqrt((1-.25)/Math.max(1e-6,fw.x*fw.x+fw.z*fw.z));fw.x*=k;fw.z*=k;view.camera.lookAt(cam.x+fw.x*100,cam.y+fw.y*100,cam.z+fw.z*100)}}}}
+// одинаковая надпись подряд (две ракеты — два «ПРОМАХ») — не дублировать строку, а продлить
+function nadpisi(view){const sy=view.say.bind(view);view.say=(text,color,life=1.6)=>{const m=view.messages.find(x=>x.text===text&&x.max-x.life<1.2);if(m){m.life=m.max=Math.max(m.life,life);return}sy(text,color,life)}}
