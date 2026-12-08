@@ -6,7 +6,7 @@
 // синее, ближнее контрастнее; ориентир — тёплое пятно на холодном фоне.
 import * as THREE from '../vendor/three/three.module.min.js';
 import {GLTFLoader} from '../vendor/three/addons/GLTFLoader.js';
-import {neboskreby,opasnostiVid} from './gorod-vid.mjs?v=3';
+import {neboskreby,opasnostiVid} from './gorod-vid.mjs?v=4';
 const SIM=globalThis.VintovyeAir3D,{terrainHeight,WORLD}=SIM;
 const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
 const sh=(x,z)=>{const xi=Math.floor(x),zi=Math.floor(z),fx=x-xi,fz=z-zi,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);

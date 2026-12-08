@@ -3,11 +3,11 @@
 import {Air3DView} from './modules/air3d-view.js?v=37';
 import * as sait from './sait.mjs?v=5';
 import * as zvukB from './zvuk-boy.mjs?v=2';
-import {ukrasit} from './mir-areny.mjs?v=14';
-import {metki} from './metki.mjs?v=6';
-import {ozhivit,portret,forma} from './oblik.mjs?v=3';
-import {tablo as tabloM} from './tablo.mjs?v=1';
-import * as rez from './rezhisser.mjs?v=3';
+import {ukrasit} from './mir-areny.mjs?v=15';
+import {metki} from './metki.mjs?v=7';
+import {ozhivit,portret,forma} from './oblik.mjs?v=4';
+import {tablo as tabloM} from './tablo.mjs?v=4';
+import * as rez from './rezhisser.mjs?v=4';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=8';
 const vylet=vyletM.sozdat();let zaklinBylo=false,zaklinT=0,greetsyaBylo=false;let upalV=null,smertV=null;
@@ -131,6 +131,7 @@ function pokazatUdar(kto){const me=mirror.player;if(!me||!kto)return;const d=[kt
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
  for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());kogo.sbit(e);
   {const c=ctxS(),pl=vylet.sobytie(e,{slot,t:mirror.t,rankOf:c.rankOf,aceId,asUroven:asInfo?.[2]||1,vysotaNad:p=>p[1]-SIM.terrainHeight(p[0],p[2]),nagrev:mirror.player?.nagrev||0,asEst:!!asInfo,imya:id=>(mirror.planes[id]?.callsign||'').replace(' ★','')});zadanieSay(pl)}rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});
+  if(e.type==='avtouvorot'&&e.plane===slot)view.say('АВТОУВОРОТ — БАШНЯ','#ffd25a',1.2);
   if(e.type==='skolz'&&e.plane===slot)view.say('СКОЛЬЗНУЛ — ЕЩЁ РАЗ ЗА 1,5 С БУДЕТ СМЕРТЬ','#ffb36b',2);
   /* обстрел пушкой: откуда — по краю экрана и словом («ПУШКА СЗАДИ»), а не «ЗАХВАТИЛИ» (Fable 29.11: половина обстрелов из-за кадра) */
   if(e.type==='hit'&&e.kind==='gun'&&slot!=null&&e.plane===slot&&e.by!=null)pokazatUdar(mirror.planes[e.by]);

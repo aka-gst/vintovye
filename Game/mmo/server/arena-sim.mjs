@@ -105,7 +105,7 @@ export class ArenaSim extends Air3D{
   if(!muha)return cmd;
   /* стена впереди — решает рефлекс мухи (pilots.mjs, «усы»), опасные места не перебивают (разбор 08.12: 6 лобовых в башню по пути к потоку) */
   {const f=this.fwd(pl);for(const tt of[.3,.6,1,1.5,2.1]){const q=add(pl.p,mul(f,pl.speed*tt));if(q[1]-Math.max(SIM.terrainHeight(q[0],q[2]),this.cityHeightAt(q[0],q[2],q[1]))<45)return cmd}}
-  for(const m of this.meteory){const ost=m.tUdar-this.t;if(ost>1.2||ost<0)continue;if(Math.hypot(pl.p[0]-m.p1[0],pl.p[2]-m.p1[2])<O.METEOR.Rudar+40){const a=norm([pl.p[0]-m.p1[0],0,pl.p[2]-m.p1[2]]);return{...this.steer(pl,norm([a[0],.1,a[2]]),1.5),throttle:'boost',fire:false,missile:false,flare:cmd.flare}}}
+  for(const m of this.meteory){const k=O.kamenSeychas(m,this.t),nad=k[1]-pl.p[1];if(nad<0||nad>260)continue;if(Math.hypot(pl.p[0]-k[0],pl.p[2]-k[2])<O.METEOR.R+45){const a=norm([pl.p[0]-k[0],0,pl.p[2]-k[2]]);return{...this.steer(pl,norm([a[0],.1,a[2]]),1.5),throttle:'boost',fire:false,missile:false,flare:cmd.flare}}}
   const ugr=this.missiles.some(m=>m.target?.kind==='plane'&&m.target.id===pl.id&&len(sub(m.p,pl.p))<1400);
   if(ugr){let b=null,bd=650;for(const pt of this.potoki){const d=Math.hypot(pt.x-pl.p[0],pt.z-pl.p[2]);if(d<bd){bd=d;b=pt}}
    if(b&&bd>b.r*.5&&SIM.Air3D.prototype.vidno.call(this,pl.p,[b.x,pl.p[1],b.z])){if(!pl.vPotokHod){pl.vPotokHod=true;this.events.push({type:'kPotoku',t:this.t,plane:pl.id})}return{...this.steer(pl,norm([b.x-pl.p[0],Math.max(-.3,Math.min(.2,(180-pl.p[1])/400)),b.z-pl.p[2]]),1.3),throttle:'boost',fire:false,missile:false,flare:cmd.flare}}}
@@ -118,10 +118,10 @@ export class ArenaSim extends Air3D{
  /* камень — туда, где дерутся: середина ближайшей пары врагов (ближе 700 м), иначе случайно в городе */
  meteorShag(dt){this.meteorT-=dt;
   if(this.meteorT<=0){const [a,b]=O.METEOR.chasto;this.meteorT=a+this.rng()*(b-a);let c=null,bd=700;
-   const L=this.planes.filter(p=>p.alive);for(const p of L)for(const q of L)if(p.team!==q.team){const d=len(sub(p.p,q.p));if(d<bd){bd=d;c=[(p.p[0]+q.p[0])/2,(p.p[2]+q.p[2])/2]}}
-   if(!c)c=[(this.rng()-.5)*1800,(this.rng()-.5)*1400];const x=c[0]+(this.rng()-.5)*240,z=c[1]+(this.rng()-.5)*240,y=Math.max(SIM.terrainHeight(x,z),this.cityHeightAt(x,z)*.0+this.kryshaV(x,z));
-   const m={id:this.meteorN++,p0:[x+(this.rng()-.5)*500,O.METEOR.vysota,z+(this.rng()-.5)*500],p1:[x,y,z],tUdar:this.t+O.METEOR.preduprezhdenie};this.meteory.push(m);
-   this.events.push({type:'meteor',t:this.t,id:m.id,p0:m.p0,p1:m.p1,tUdar:m.tUdar})}
+   const L=this.planes.filter(p=>p.alive);for(const p of L)for(const q of L)if(p.team!==q.team){const d=len(sub(p.p,q.p));if(d<bd){bd=d;c=[(p.p[0]+q.p[0])/2,(p.p[2]+q.p[2])/2,(p.p[1]+q.p[1])/2]}}
+   if(!c)c=[(this.rng()-.5)*1800,(this.rng()-.5)*1400];const x=c[0]+(this.rng()-.5)*60,z=c[1]+(this.rng()-.5)*60,y=Math.max(SIM.terrainHeight(x,z),this.cityHeightAt(x,z)*.0+this.kryshaV(x,z));
+   /* почти отвесно (снос ≤120 м): камень проходит сквозь высоту боя над точкой удара (приёмка 08.12: падал в 400 м под боем, мимо кадра) */const m={id:this.meteorN++,p0:[x+(this.rng()-.5)*240,O.METEOR.vysota,z+(this.rng()-.5)*240],p1:[x,y,z],vys:c[2]??null,tUdar:this.t+O.METEOR.preduprezhdenie};this.meteory.push(m);
+   this.events.push({type:'meteor',t:this.t,id:m.id,p0:m.p0,p1:m.p1,vys:m.vys,tUdar:m.tUdar})}
   for(let i=this.meteory.length-1;i>=0;i--){const m=this.meteory[i],k=O.kamenSeychas(m,this.t),udar=this.t>=m.tUdar,R=udar?O.METEOR.Rudar:O.METEOR.R;
    for(const p of this.planes)if(p.alive&&len(sub(p.p,k))<R){this.killPlane(p,null,'meteor');this.events.push({type:'meteorSbil',t:this.t,plane:p.id,id:m.id})}
    if(udar){this.events.push({type:'explosion',t:this.t,p:m.p1.slice(),size:3});this.events.push({type:'meteorUdar',t:this.t,id:m.id,p:m.p1.slice()});this.meteory.splice(i,1)}}}
@@ -147,7 +147,14 @@ export class ArenaSim extends Air3D{
  // фора: пока есть фора новичок получает половину урона и бьёт вдвое сильнее (муха — 20 HP, пуля — 1)
  damagePlane(o,dmg,ownerId,kind){const own=this.planes[ownerId];let k=1-.5*this.fora(o);if(own)k*=1+this.fora(own);super.damagePlane(o,dmg*k,ownerId,kind)}
  // доводка прицела новичка: цель в конусе 0,4 рад ближе 1000 м — нос сам подтягивается к упреждению
- playerCommand(pl,inp){const cmd=super.playerCommand(pl,inp),F=this.fora(pl);
+ /* стена впереди ближе t с — «усы» по 7 направлениям, куда дальше свободно (тот же приём, что у мух, pilots.mjs) */
+ uvorot(pl,t){const f=this.fwd(pl),H=q=>q[1]-Math.max(SIM.terrainHeight(q[0],q[2]),this.cityHeightAt(q[0],q[2],q[1]));let st=false;for(const tt of[.25,.5,.8,t]){if(H(add(pl.p,mul(f,pl.speed*tt)))<35){st=true;break}}if(!st)return null;
+  const svob=d=>{for(let r=30;r<=420;r+=30)if(H(add(pl.p,mul(d,r)))<25)return r;return 999};let best=null,bd=-1;
+  for(const a of[0,-.35,.35,-.75,.75,-1.2,1.2]){const c=Math.cos(a),sn=Math.sin(a),h=Math.hypot(f[0],f[2])||1,d=norm([(f[0]*c-f[2]*sn)/h,.12,(f[0]*sn+f[2]*c)/h]),r=svob(d)-Math.abs(a)*40;if(r>bd){bd=r;best=d}}
+  const up=norm([f[0]*.4,.9,f[2]*.4]),ru=svob(up)-60;if(ru>bd){bd=ru;best=up}return{...this.steer(pl,best,1.5),throttle:bd<200?'brake':null}}
+ playerCommand(pl,inp){const cmd0=super.playerCommand(pl,inp),F=this.fora(pl);
+  /* автоуворот человека от башни (приёмка 08.12: без управления новичок врезался в город за 8–10 с) — рули свои, только в последний момент */
+  const uv=this.uvorot(pl,1.1),cmd=uv?{...cmd0,pitch:uv.pitch,roll:uv.roll,yaw:uv.yaw,throttle:uv.throttle??cmd0.throttle}:cmd0;if(uv&&!pl.uvorotBylo)this.events.push({type:'avtouvorot',t:this.t,plane:pl.id});pl.uvorotBylo=!!uv;
   // форсаж отпускается сам, если склон или дом ближе 2 с (Fable 29.11: на форсаже склон вырастал быстрее, чем доворачивал нос)
   if(cmd.throttle==='boost'){const f=this.fwd(pl);for(const tt of[.7,1.4,2]){const q=add(pl.p,mul(f,pl.speed*tt));if(q[1]-Math.max(SIM.terrainHeight(q[0],q[2]),this.cityHeightAt(q[0],q[2]))<20){cmd.throttle=null;break}}}
   const t=this.findTarget(pl.targetId,pl.targetKind);if(!t||t.kind!=='plane'){pl.assist=false;return cmd}

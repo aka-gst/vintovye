@@ -43,7 +43,7 @@ export function sleduyushaya(m){const zhivye=m.planes.filter(p=>p.alive);if(!zhi
 // события: сбитие в кадре — замедление, подпись, обломки
 export function sobytie(e,{m,view,lenta,vKadre,zritel}){
  if(zritel&&(e.type==='meteor'||e.type==='pautina'||e.type==='kPotoku')&&!(kadrNa!=null&&clock<kadrDo)){let id=e.plane;
-  if(e.type==='meteor'){let bd=320;id=null;for(const p of m.planes){if(!p.alive)continue;const d=Math.hypot(p.p[0]-e.p1[0],p.p[1]-e.p1[1],p.p[2]-e.p1[2]);if(d<bd){bd=d;id=p.id}}}
+  /* метеорит: муха ближе 450 м к оси падения (по горизонтали) — её и снимать: камень пройдёт сквозь её высоту */if(e.type==='meteor'){let bd=450;id=null;for(const p of m.planes){if(!p.alive)continue;const d=Math.hypot(p.p[0]-e.p1[0],p.p[2]-e.p1[2]);if(d<bd){bd=d;id=p.id}}}
   /* уход в поток не перебивает горячую дуэль героя */
   const cur=hero!=null?m.planes[hero]:null;if(id!=null&&!(e.type==='kPotoku'&&cur&&zhar(m,cur)>3)&&!(vazhnoe&&clock<vazhnoe.do))vazhnoe={id,do:clock+(e.type==='meteor'?4.6:e.type==='pautina'?3:3.2)};
   if(id!=null&&e.type!=='kPotoku')view.say(e.type==='meteor'?'МЕТЕОРИТ!':`${m.planes[id].callsign.replace(' ★','')} В ПАУТИНЕ`,e.type==='meteor'?'#ffb347':'#e8f0ff',1.8);return}

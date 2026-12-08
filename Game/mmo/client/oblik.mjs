@@ -3,9 +3,10 @@
 // Анимации поверх общего вида: вздрогнуть от попадания, кувырок сбитой мухи (Ace Combat: сбитый не исчезает, он падает).
 import * as THREE from '../vendor/three/three.module.min.js';
 import {sdelatMuhu,FORMY} from './modules/muha-3d.js?v=4';
-const GLAZ=['#d81c2c','#ff9a1a','#9a4cff','#18c8d8'],TON=[.25,.75,.5,.4];
+const GLAZ=['#d81c2c','#ff9a1a','#9a4cff','#18c8d8','#f2f24a','#ff4fb8','#3cff6a','#ffffff'],TON=[.25,.75,.5,.4];
 /* место → облик: в команде четыре разные формы; красные и зелёные — те же четыре силуэта своим цветом */
-export const oblik=id=>({forma:id%4,ton:TON[(id>>2)%2?(id+1)%4:id%4],glaz:GLAZ[id%4]});
+/* у соперников та же форма, но свой цвет глаз (8 цветов — у каждого пилота свой; приёмка 08.12: МУХА-1 и МУХА-5 были одинаковы) */
+export const oblik=id=>({forma:id%4,ton:TON[(id>>2)%2?(id+1)%4:id%4],glaz:GLAZ[id]});
 export const forma=id=>FORMY[id%4];
 const portrety=new Map();let R=null;
 /* портрет 96×96: модель мухи три четверти спереди, свет сверху-слева; один рендерер на все 8, потом не нужен */

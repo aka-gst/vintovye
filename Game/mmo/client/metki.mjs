@@ -13,6 +13,8 @@ function znak(c,n,zv,x,y,col){if(!n&&!zv)return;c.save();c.fillStyle='#071410';c
  if(zv){c.fillStyle='#ffd25a';c.beginPath();for(let i=0;i<10;i++){const r=i%2?2.6:6.2,a=-Math.PI/2+i*Math.PI/5;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}c.fill()}
  else for(let i=0;i<n;i++){const yy=y-1+(i-(n-1)/2)*4;c.beginPath();c.moveTo(x-4,yy-2);c.lineTo(x,yy+2);c.lineTo(x+4,yy-2);c.stroke()}c.restore()}
 const KOMANDA=['#6fe08a','#ff6a4e'],ZOLOTO='#ffd25a',MAKS=4;
+/* табло счёта (DOM #board) и лента сбитий — занятые места для карточек (приёмка 08.12: карточки уходили под табло) */
+const doska=()=>{const out=[];for(const id of['board','dead']){const el=document.getElementById(id);if(!el||el.hidden||el.offsetParent===null)continue;const r=el.getBoundingClientRect(),c=document.getElementById('stage')?.getBoundingClientRect()||{left:0,top:0};if(r.width)out.push([r.left-c.left-4,r.top-c.top-4,r.width+8,r.height+8])}return out};
 export function metki(view,{tip}){const rn=view.render.bind(view);let est=new Set();
  window.__metki={est:id=>est.has(id),skolko:()=>est.size};
  view.render=(sim,o={})=>{const r=rn(sim,o);est=new Set();const h=view.hero;if(!view.ready||!h||!h.alive||!o.arena)return r;
@@ -21,7 +23,7 @@ export function metki(view,{tip}){const rn=view.render.bind(view);let est=new Se
    if(view.vSolnce?.(p.p))continue;spisok.push({p,s,d:Math.hypot(p.p[0]-h.p[0],p.p[1]-h.p[1],p.p[2]-h.p[2])})}
   spisok.sort((a,b)=>a.d-b.d);
   /* занятое HUD: полоса прицела со скоростью и высотой (приёмка 07.12: карточки закрывали высотомер и прицел) */
-  const sx=Math.min(210,W*.5-34),zanyato=[[W/2-sx-6,H/2-44,sx*2+12,84]],per=(a,q)=>a[0]<q[0]+q[2]&&q[0]<a[0]+a[2]&&a[1]<q[1]+q[3]&&q[1]<a[1]+a[3];
+  const sx=Math.min(210,W*.5-34),zanyato=[[W/2-sx-6,H/2-44,sx*2+12,84],...doska()],per=(a,q)=>a[0]<q[0]+q[2]&&q[0]<a[0]+a[2]&&a[1]<q[1]+q[3]&&q[1]<a[1]+a[3];
   for(const {p,s,d} of spisok.slice(0,m<500?2:MAKS)){const t=tip(p.id),zv=t.as,[kl,nazv]=t.chelovek?['chelovek','ПИЛОТ']:TIP[t.rank]||TIP['МУХА'];
    const col=zv?ZOLOTO:KOMANDA[p.team]||KOMANDA[1],R=Math.round((d<700?22:d<1600?18:16)*k),w=Math.round(108*k),cw=R*2+w,ch=R*2;
    c.save();

@@ -48,11 +48,15 @@ export function opasnostiVid(view,city){const sc=view.scene,potoki=O.potoki(city
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const l=new THREE.LineSegments(g,setM);sc.add(l);return{w,l,do:0}});
  const kamenG=new THREE.IcosahedronGeometry(9,0),kamenM=new THREE.MeshLambertMaterial({color:'#3a2c24',emissive:'#ff5a14',emissiveIntensity:.6,flatShading:true});
  const tenM=new THREE.MeshBasicMaterial({color:'#000000',transparent:true,opacity:.45,depthWrite:false}),krugM=new THREE.MeshBasicMaterial({color:'#ff2a1a',transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false});
- const kamni=new Map();
+ const kamni=new Map(),luchM=new THREE.MeshBasicMaterial({color:'#ff3a1a',transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending});
  const ce=view.consumeEvents.bind(view);view.consumeEvents=sim=>{const ev=sim.events;for(let i=view.eventIndex;i<ev.length;i++){const e=ev[i];
    if(e.type==='meteor'&&!kamni.has(e.id)){const k=new THREE.Mesh(kamenG,kamenM),ten=new THREE.Mesh(new THREE.CircleGeometry(O.METEOR.Rudar,28).rotateX(-Math.PI/2),tenM),krug=new THREE.Mesh(new THREE.RingGeometry(O.METEOR.Rudar*.92,O.METEOR.Rudar,40).rotateX(-Math.PI/2),krugM);
-    ten.position.set(e.p1[0],e.p1[1]+1.2,e.p1[2]);krug.position.copy(ten.position);krug.position.y+=.3;sc.add(k,ten,krug);kamni.set(e.id,{e,k,ten,krug})}
-   if(e.type==='meteorUdar'){const x=kamni.get(e.id);if(x){sc.remove(x.k,x.ten,x.krug);kamni.delete(e.id)}}
+    ten.position.set(e.p1[0],e.p1[1]+1.2,e.p1[2]);krug.position.copy(ten.position);krug.position.y+=.3;
+    /* ось падения — красный луч от земли до неба и круг на высоте боя: угроза видна там, где мухи (приёмка 08.12) */
+    const luch=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,1,6,1,true),luchM);luch.position.set((e.p0[0]+e.p1[0])/2,(e.p0[1]+e.p1[1])/2,(e.p0[2]+e.p1[2])/2);luch.scale.y=Math.hypot(e.p0[0]-e.p1[0],e.p0[1]-e.p1[1],e.p0[2]-e.p1[2]);luch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(e.p0[0]-e.p1[0],e.p0[1]-e.p1[1],e.p0[2]-e.p1[2]).normalize());
+    const vk=krug.clone();vk.scale.setScalar(1.6);if(e.vys!=null){const kk=(O.METEOR.vysota-e.vys)/(O.METEOR.vysota-e.p1[1]);vk.position.set(e.p0[0]+(e.p1[0]-e.p0[0])*kk,e.vys,e.p0[2]+(e.p1[2]-e.p0[2])*kk)}else vk.visible=false;
+    sc.add(k,ten,krug,luch,vk);kamni.set(e.id,{e,k,ten,krug,luch,vk})}
+   if(e.type==='meteorUdar'){const x=kamni.get(e.id);if(x){sc.remove(x.k,x.ten,x.krug,x.luch,x.vk);kamni.delete(e.id)}}
    if(e.type==='pautina'){const s=seti[e.w];if(s){s.do=e.t+O.PAUTINA.narost;s.l.visible=false;for(let j=0;j<10;j++)view.smoke.add(e.p,[(Math.random()-.5)*40,(Math.random()-.5)*20,(Math.random()-.5)*40],1.2,3,8,[.95,.95,1],.7,.6,0)}}}
   return ce(sim)};
  const rn=view.render.bind(view);view.render=(sim,o={})=>{const dt=Math.min(.05,o.dt||1/60),t=sim.t;
@@ -61,6 +65,6 @@ export function opasnostiVid(view,city){const sc=view.scene,potoki=O.potoki(city
   for(const [id,x] of kamni){const ost=x.e.tUdar-t,k=Math.max(0,Math.min(1,1-ost/O.METEOR.preduprezhdenie)),p=O.kamenSeychas(x.e,t);x.k.position.set(...p);x.k.rotation.x+=dt*3;x.k.rotation.y+=dt*2;
    /* тень густеет к удару, круг мигает всё чаще */
    x.ten.scale.setScalar(.35+.65*k);tenM.opacity=.25+.45*k;x.krug.visible=Math.sin(t*(6+k*20))>-.3;
-   view.fire.add(p,null,.35,14,10,[1,.6,.2],1);if(Math.random()<.6)view.smoke.add(p,[0,10,0],2.5,10,40,[.22,.2,.19],.7,.6,4);if(ost<-1){sc.remove(x.k,x.ten,x.krug);kamni.delete(id)}}
+   view.fire.add(p,null,.35,14,10,[1,.6,.2],1);if(Math.random()<.6)view.smoke.add(p,[0,10,0],2.5,10,40,[.22,.2,.19],.7,.6,4);x.vk.visible=x.e.vys!=null&&x.krug.visible;if(ost<-1){sc.remove(x.k,x.ten,x.krug,x.luch,x.vk);kamni.delete(id)}}
   return rn(sim,o)};
  return{potoki,pautiny}}
