@@ -114,9 +114,15 @@ export class Pilot{
   sim.aiChooseTarget(pl,dt);
   // земля: рефлекс на 55 м (было 130 — ниже домов муха не опускалась, и укрытия у неё не было).
   // Впереди смотрим на 0,8 / 1,6 / 2,6 с; стена (склон столба, дом) — отворот в сторону, где ниже, а не только вверх
-  let stena=null;for(const tt of[.8,1.6,2.6]){const q=add(pl.p,mul(f,pl.speed*tt)),gh=Math.max(SIM.terrainHeight(q[0],q[2]),sim.cityHeightAt(q[0],q[2]));if(q[1]-gh<60){stena=gh;break}}
+  let stena=null;for(const tt of sim.city?.length>40?[.3,.6,.9,1.2,1.6,2.1,2.6]:[.8,1.6,2.6]){const q=add(pl.p,mul(f,pl.speed*tt)),gh=Math.max(SIM.terrainHeight(q[0],q[2]),sim.cityHeightAt(q[0],q[2],q[1]));if(q[1]-gh<60){stena=gh;break}}
   // впереди рельеф выше нас — вверх не успеть, отворот в сторону, где ниже
-  if(stena!=null&&stena>pl.p[1]-30){const rx=-f[2],rz=f[0],vy2=(sx,sz)=>SIM.terrainHeight(pl.p[0]+f[0]*250+sx*220,pl.p[2]+f[2]*250+sz*220),side=vy2(rx,rz)<vy2(-rx,-rz)?1:-1;
+  /* город небоскрёбов (08.12): стена выше нас — «усы» по 7 направлениям, куда дальше всего свободно (Reynolds, steering: obstacle avoidance);
+     у самой стены — тормоз: на тормозе разворот круче (brakeTurn) */
+  if(stena!=null&&stena>pl.p[1]-30&&sim.city?.length>40){const svob=d=>{for(let r=30;r<=480;r+=30){const q=add(pl.p,mul(d,r));if(q[1]-Math.max(SIM.terrainHeight(q[0],q[2]),sim.cityHeightAt(q[0],q[2],q[1]))<25)return r}return 999};
+   let best=null,bd=-1;for(const a of[0,-.35,.35,-.75,.75,-1.2,1.2]){const c=Math.cos(a),sn=Math.sin(a),h=Math.hypot(f[0],f[2])||1,d=norm([(f[0]*c-f[2]*sn)/h,.12,(f[0]*sn+f[2]*c)/h]),r=svob(d)-Math.abs(a)*40;if(r>bd){bd=r;best=d}}
+   const vverh=norm([f[0]*.4,.9,f[2]*.4]),rv=svob(vverh)-60;if(rv>bd){bd=rv;best=vverh}
+   return{...sim.steer(pl,best,1.5),throttle:bd<220?'brake':'boost'}}
+  if(stena!=null&&stena>pl.p[1]-30){const rx=-f[2],rz=f[0],vy2=(sx,sz)=>{const x=pl.p[0]+f[0]*250+sx*220,z=pl.p[2]+f[2]*250+sz*220;return Math.max(SIM.terrainHeight(x,z),sim.cityHeightAt(x,z,pl.p[1]))},side=vy2(rx,rz)<vy2(-rx,-rz)?1:-1;
    return{...sim.steer(pl,norm([f[0]*.4+side*rx,.35,f[2]*.4+side*rz]),1.4),throttle:'boost'}}
   if(alt<55||stena!=null||(vy<-8&&alt/(-vy)<3)){return{...sim.steer(pl,norm([f[0],.75,f[2]]),1.3),throttle:'boost'}}
   if(Math.hypot(pl.p[0],pl.p[2])>SIM.WORLD.radius-1400)return{...sim.steer(pl,norm([-pl.p[0],.05,-pl.p[2]])),throttle:null};
@@ -124,7 +130,7 @@ export class Pilot{
   // ракета на хвосте — нырок к земле, за дома и рельеф (укрытие рвёт головку, vidno в air3d-sim); ловушки — ниже, как раньше
   let nyrok=null;if(sim.ukrytie&&obs.threat&&obs.threat.d<1600){
    // ближайший скальный столб — за него, чтобы скала встала между мухой и ракетой (сторона, дальняя от ракеты, на половине высоты)
-   let st=null,sd=1200;for(const c of SIM.ARENA_STOLBY){const d=Math.hypot(c.x-pl.p[0],c.z-pl.p[2]);if(d<sd){sd=d;st=c}}
+   let st=null,sd=1200;for(const c of sim.ukrytiya||SIM.ARENA_STOLBY){const d=Math.hypot(c.x-pl.p[0],c.z-pl.p[2]);if(d<sd){sd=d;st=c}}
    // обход сбоку: точка на стороне столба, ближней к мухе, поперёк линии ракета→столб, с запасом 120 м от края, не ниже 80 м
    if(st){const ox=st.x-obs.threat.p[0],oz=st.z-obs.threat.p[2],ol=Math.hypot(ox,oz)||1,nx=-oz/ol,nz=ox/ol,R=st.r*2+100;
     const sgn=(pl.p[0]-st.x)*nx+(pl.p[2]-st.z)*nz>=0?1:-1,y=Math.max(80,Math.min(pl.p[1],st.h*.6));
@@ -142,6 +148,8 @@ export class Pilot{
   if(!nyrok&&pl.missiles<=2&&!obs.threat){let k=null,kd=1e9;for(const c of SIM.SKLADY){const d=Math.hypot(c.x-pl.p[0],c.z-pl.p[2]);if(d<kd){kd=d;k=c}}
    if(k)nyrok=norm(sub([k.x,SIM.terrainHeight(k.x,k.z)+k.y,k.z],pl.p))}
   // как ИИ в Ace Combat: без цели рядом и без угрозы — вниз, к трассе (столбы и город), а не висеть в пустом небе
+  /* город небоскрёбов (08.12): над крышами в городе — тянуть вниз и при цели рядом (гоняться в улицах, а не над городом); погоня по горизонтали сохраняется */
+  if(!nyrok&&sim.city?.length>40&&!obs.threat&&alt>360&&Math.abs(pl.p[0])<sim.cityX&&Math.abs(pl.p[2])<sim.cityZ){const md=maneuver(sim,pl,obs,this.action??0).dir;nyrok=norm([md[0],Math.min(md[1],-.16),md[2]])}
   if(!nyrok&&sim.ukrytie&&alt>420&&!obs.threat&&!(obs.tgt&&len(sub(obs.tgt.p,pl.p))<700)){const md=maneuver(sim,pl,obs,this.action??0).dir;nyrok=norm([md[0],Math.min(md[1],-.18),md[2]])}
   const m=maneuver(sim,pl,obs,this.action??0),cmd={...sim.steer(pl,nyrok||m.dir,1.2),throttle:nyrok&&(obs.threat||this.razryv>0)?'boost':m.thr,fire:false,missile:false,flare:false};
   // оружие — рефлекс: стрелять по упреждению, ракета при захвате, ловушки под ракетой

@@ -2,7 +2,7 @@
 // Только показывает состояние Air3D — правил боя здесь нет.
 import * as THREE from '../vendor/three/three.module.min.js';
 import {GLTFLoader} from '../vendor/three/addons/GLTFLoader.js';
-import {sdelatMuhu} from './muha-3d.js';
+import {sdelatMuhu} from './muha-3d.js?v=4';
 
 const SIM=globalThis.VintovyeAir3D;
 const {terrainHeight,WORLD}=SIM;
@@ -93,7 +93,7 @@ export class Air3DView{
   const span=Math.max(size.x,size.z),k=PLANE_SPAN/span;this.planeFit={k,center,yaw:Air3DView.PLANE_MODEL_YAW}}
 
  // вид мухи (арена задаёт view.vidMuhi = id => true для мест-мух): процедурная муха вместо самолёта
- makePlaneMesh(team,id){if(this.vidMuhi?.(id))return sdelatMuhu(team);const outer=new THREE.Group(),src=this.models.plane;
+ makePlaneMesh(team,id){if(this.vidMuhi?.(id))return sdelatMuhu(team,this.oblikMuhi?.(id));const outer=new THREE.Group(),src=this.models.plane;
   if(src&&this.planeFit){const inner=src.clone(true),f=this.planeFit;const body=team===0?new THREE.Color('#5f9a54'):new THREE.Color('#b8432f'),belly=team===0?new THREE.Color('#c9d7b4'):new THREE.Color('#e3c2a4');
    inner.traverse(o=>{if(o.isMesh){const n=(o.material.name||'').toLowerCase(),m=o.material.clone();if(n.includes('window'))m.color.set('#1d3b52');else if(n.includes('bottom'))m.color.copy(belly);else m.color.copy(body);m.roughness=.75;m.metalness=.1;o.material=m}});
    const holder=new THREE.Group();inner.position.sub(f.center);holder.add(inner);holder.scale.setScalar(f.k);holder.rotation.y=f.yaw;outer.add(holder)}

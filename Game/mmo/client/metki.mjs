@@ -36,8 +36,8 @@ export function metki(view,{tip}){const rn=view.render.bind(view);let est=new Se
    c.globalAlpha=.75;c.beginPath();c.moveTo(s.x+(x>s.x?b:-b),s.y);c.lineTo(x>s.x?x:x+cw,y+R);c.stroke();c.globalAlpha=1;
    /* карточка: портрет-круг + позывной + тип и дистанция; позывной в карточке — штатная подпись под ней не теряется */
    c.fillStyle='rgba(6,14,10,.82)';c.fillRect(x,y,cw,ch);c.strokeStyle=col;c.lineWidth=1.5;c.strokeRect(x+.5,y+.5,cw-1,ch-1);
-   const im=KART[kl];c.save();c.beginPath();c.arc(x+R,y+R,R-3,0,Math.PI*2);c.clip();c.fillStyle='#1b2a20';c.fill();
-   if(im.complete&&im.naturalWidth){if(p.team===0&&kl!=='chelovek')c.filter='hue-rotate(160deg)';c.drawImage(im,x+3,y+3,R*2-6,R*2-6)}c.restore();
+   const im=t.portret||KART[kl];c.save();c.beginPath();c.arc(x+R,y+R,R-3,0,Math.PI*2);c.clip();c.fillStyle='#1b2a20';c.fill();
+   if(t.portret)c.drawImage(im,x+1,y+1,R*2-2,R*2-2);else if(im.complete&&im.naturalWidth){if(p.team===0&&kl!=='chelovek')c.filter='hue-rotate(160deg)';c.drawImage(im,x+3,y+3,R*2-6,R*2-6)}c.restore();
    znak(c,t.chelovek?0:ZNAK[t.rank]||0,zv,x+R*2-4,y+ch-4,col);
    const f=Math.max(10,Math.round(11*k));c.textAlign='left';c.textBaseline='alphabetic';
    c.fillStyle=col;c.font=`900 ${f}px ui-monospace,Menlo,monospace`;c.fillText((p.callsign||nazv).slice(0,15),x+R*2+5,y+R-2);

@@ -31,16 +31,34 @@ function zagotovki(){if(obshchee)return obshchee;
   polosa:fl('#2c2d33')};
  return obshchee={g,m}}
 
-// team: 0 — зелёные, 1 — красные. Возвращает Group; group.userData.mashet(t) машет крыльями.
-export function sdelatMuhu(team){const {g,m}=zagotovki(),o=new THREE.Group(),add=(geo,mat,x,y,z)=>{const s=new THREE.Mesh(geo,mat);s.position.set(x,y,z);o.add(s);return s};
- add(g.grud,m.telo,0,.1,.4);add(g.bryuho,m.bryuho[team],0,-.05,-2.0);add(g.golova,m.golova,0,.2,2.0);
- for(const s of[-1,1])add(g.glaz,m.glaz,s*.82,.45,2.25);// два глаза врозь, как у маскота
- for(const z of[-1.3,-2.1,-2.9]){const k=1+Math.min(0,z+.8)/2.6*.55,p=add(g.polosa,m.polosa,0,-.05,z);p.scale.set(k,.88*k,1);p.rotation.set(0,0,0)}
- // ножки: три пары из-под груди, развод вбок и назад
+// Облик (08.12, Сергей: «нужны разные аватарки», «все без анимации»): у каждой мухи свой силуэт — различим серым и на 40 px (свод п.17).
+// forma: 0 «Жужа» — классика; 1 «Бочка» — толстое брюшко, короткие крылья, глаза навыкате; 2 «Стрела» — длинное узкое брюшко
+// и две пары длинных крыльев (стрекоза); 3 «Рогач» — жвалы-рога вперёд и шипы на спине. ton — светлота брюшка в цвете команды,
+// glaz — цвет глаз. Хитбокс и размах прежние: меняется только вид.
+export const FORMY=['ЖУЖА','БОЧКА','СТРЕЛА','РОГАЧ'];
+const kesh={};const mat=(k,f)=>kesh[k]??=f();
+// team: 0 — зелёные, 1 — красные. Возвращает Group; group.userData.mashet(t) машет крыльями,
+// vzdrognut() — вздрогнуть от попадания, padat(dt) — кувырок сбитой мухи.
+export function sdelatMuhu(team,oblik={}){const {g,m}=zagotovki(),o=new THREE.Group(),vn=new THREE.Group();o.add(vn);
+ const F=oblik.forma||0,ton=oblik.ton??.5,add=(geo,mt,x,y,z)=>{const s=new THREE.Mesh(geo,mt);s.position.set(x,y,z);vn.add(s);return s};
+ const c=new THREE.Color(KOMANDA[team].bryuho).offsetHSL(0,0,(ton-.5)*.36),bryuhoM=mat(`b${team}${c.getHexString()}`,()=>m.bryuho[team].clone()),glazM=oblik.glaz?mat('g'+oblik.glaz,()=>{const x=m.glaz.clone();x.color.set(oblik.glaz);x.emissive.set(oblik.glaz).multiplyScalar(.2);return x}):m.glaz;bryuhoM.color.copy(c);
+ const B=[[1,1,1],[1.6,1.5,.8],[.55,.55,2.2],[1.05,1,1.05]][F],bz=F===2?-2.6:-2.0;
+ add(g.grud,m.telo,0,.1,.4);const br=add(g.bryuho,bryuhoM,0,-.05,bz);br.scale.set(...B);add(g.golova,m.golova,0,.2,2.0);
+ const gk=[1,1.3,.85,.8][F];for(const s of[-1,1]){const e=add(g.glaz,glazM,s*.82*(F===1?1.08:1),.45,2.25);e.scale.setScalar(gk)}
+ const polosy=F===2?[-1.6,-2.4,-3.2,-4.0,-4.8]:[-1.3,-2.1,-2.9];
+ for(const z0 of polosy){const z=bz+(z0+2.0)*B[2]/(F===2?1.9:1)*(F===2?1.9:1),k=(1+Math.min(0,z0+.8)/2.6*.55),p=add(g.polosa,m.polosa,0,-.05,F===2?bz+(z0+2.6)*.95:z);p.scale.set(k*B[0],.88*k*B[1],1);if(F===2)p.scale.set(.62*(1-(-z0-1.6)*.08),.55*(1-(-z0-1.6)*.08),1)}
  [[.8,1.0],[.4,.6],[-.1,.1]].forEach(([z,naklon],i)=>{for(const s of[-1,1]){const n=add(g.noga,m.noga,s*.6,-.5,z+.3);n.rotation.set(-.9+i*.25,0,s*(.55-naklon*.15))}});
- // крылья: корень над грудью, стреловидность назад; к каждому — бледный «смаз» в противофазе
- const krylya=[];for(const s of[-1,1]){const k=new THREE.Group();k.position.set(s*.55,.95,.5);k.rotation.y=s>0?.38:Math.PI-.38;o.add(k);// концы крыльев отведены назад
-  const w=new THREE.Mesh(g.krylo,m.krylo[team]),sm=new THREE.Mesh(g.krylo,m.smaz);w.add(new THREE.Mesh(g.zhilka,m.zhilka));k.add(w);k.add(sm);krylya.push({k,w,sm,s})}
- // взмах — поворот вокруг продольной оси корня (local Z); у левого крыла группа развёрнута на π, знак тот же
- o.userData.mashet=t=>{const f=t*27*Math.PI*2;for(const {w,sm} of krylya){const a=Math.sin(f)*.55+.15;w.rotation.z=a;sm.rotation.z=.3-a}};
- o.userData.muha=true;return o}
+ if(F===3){const rog=mat('rog',()=>new THREE.MeshStandardMaterial({color:'#2a1d14',roughness:.4,flatShading:true})),rg=mat('rogG',()=>new THREE.ConeGeometry(.55,4,5).rotateX(Math.PI/2).translate(0,0,2));
+  for(const s of[-1,1]){const r=add(rg,rog,s*.45,.0,2.6);r.rotation.set(-.25,s*.35,0)}
+  const sh=mat('ship',()=>new THREE.ConeGeometry(.45,1.6,4).translate(0,.8,0));for(const z of[.8,0,-.8,-1.6])add(sh,rog,0,1.0,z)}
+ const pary=F===2?[[.5,0],[-.35,.14]]:[[.5,0]],dl=[1,.6,1.5,1.05][F],sh=[1,1.1,.6,.9][F],str=[.38,.3,.02,.95][F],krylya=[];
+ for(const [kz,dy] of pary)for(const s of[-1,1]){const k=new THREE.Group();k.position.set(s*.55,.95+dy,kz);/* стреловидность по форме: стрела — поперёк (крест стрекозы), рогач — сложены назад (жук) */k.rotation.y=s>0?str-dy*2:Math.PI-str+dy*2;k.scale.set(dl,1,sh);vn.add(k);
+  const w=new THREE.Mesh(g.krylo,F===1?mat('dym'+team,()=>{const x=m.krylo[team].clone();x.color.set('#3a3530');x.opacity=.85;return x}):m.krylo[team]),sm=new THREE.Mesh(g.krylo,m.smaz);w.add(new THREE.Mesh(g.zhilka,m.zhilka));k.add(w);k.add(sm);krylya.push({k,w,sm,s,faza:dy*9})}
+ let vz=0,kuv=null;
+ // взмах — поворот вокруг продольной оси корня (local Z); покачивание корпуса; вздрагивание гаснет за 0,35 с
+ o.userData.mashet=t=>{const f=t*27*Math.PI*2;for(const {w,sm,faza} of krylya){const a=Math.sin(f+faza)*.55+.15;w.rotation.z=a;sm.rotation.z=.3-a}
+  if(kuv)return;vn.position.y=Math.sin(t*2.3+F)*.18;vn.rotation.z=Math.sin(t*1.7+F)*.05;
+  if(vz>0){vz=Math.max(0,vz-1/60);const k=vz/.35;vn.rotation.x=(Math.random()-.5)*.5*k;vn.rotation.y=(Math.random()-.5)*.5*k;vn.scale.setScalar(1+.18*k)}else{vn.rotation.x=0;vn.rotation.y=0;vn.scale.setScalar(1)}};
+ o.userData.vzdrognut=()=>{vz=.35};
+ o.userData.padat=dt=>{if(dt==null){kuv=null;vn.rotation.set(0,0,0);return}kuv??=[Math.random()*8+6,Math.random()*6-3,Math.random()*10-5];vn.rotation.x+=kuv[0]*dt;vn.rotation.y+=kuv[1]*dt;vn.rotation.z+=kuv[2]*dt};
+ o.userData.muha=true;o.userData.forma=F;return o}

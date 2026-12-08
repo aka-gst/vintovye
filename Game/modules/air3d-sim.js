@@ -55,6 +55,24 @@ const ARENA_STOLBY=(()=>{const rng=makeRng(2911),out=[];
   if(out.some(c=>Math.hypot(c.x-x,c.z-z)<(c.r+r)*2+150))continue;
   out.push({x,z,r,h})}return out})();
 function setRelief(list){STOLBY=list}
+// Город небоскрёбов арены мух (08.12, Сергей: «пусть летают между небоскрёбов — сейчас пустота»). Ace Combat — полёт в каньоне улиц;
+// Galaxy on Fire — бой вокруг станций среди обломков. Кварталы по 230 м: башня 60–100 м высотой 240–600 (выше потолка 500 — бой в улицах, а не над крышами), улица не уже 130 м — муха на 130–178 м/с
+// проходит улицу прямо, разворот — над крышами; пустые кварталы (18%) — площади для потоков. Мосты между высокими соседями —
+// на высоте 110–200 м, под ними пролёт. Включает только арена (setGorod); у v34 город прежний.
+let GOROD=null;
+const ARENA_GOROD=()=>{const rng=makeRng(8123),out=[],S=230;
+ for(let gx=-920;gx<=920;gx+=S)for(let gz=-690;gz<=690;gz+=S){
+  if(rng()<.18)continue;
+  const w=60+rng()*40,d=60+rng()*40,x=gx+(rng()-.5)*30,z=gz+(rng()-.5)*30;
+  if(terrainHeight(x,z)>2||terrainHeight(x+w,z+d)>2||terrainHeight(x-w,z-d)>2)continue;
+  const h=Math.round(240+rng()*360);
+  out.push({x,z,w,d,h,y0:0,kind:'nebo',rot:0,id:out.length})}
+ const bashni=out.slice();
+ for(const a of bashni)for(const b of bashni){if(b.x<=a.x||Math.abs(b.z-a.z)>40||b.x-a.x>S+60||a.h<180||b.h<180||rng()<.3)continue;
+  const y0=Math.round(110+rng()*90),x0=a.x+a.w/2,x1=b.x-b.w/2;
+  out.push({x:(x0+x1)/2,z:(a.z+b.z)/2,w:x1-x0+8,d:22,h:y0+14,y0,kind:'most',rot:0,id:out.length})}
+ return out};
+function setGorod(fn){GOROD=fn}
 // Склады арены: кольца у земли в коридорах подлёта — пролёт пополняет ракеты и ловушки (низ платит). y — над рельефом.
 const SKLADY=[[-1450,-550],[-1450,400],[1300,-380],[1300,380]].map(([x,z])=>({x,z,y:60,r:70}));
 
@@ -105,7 +123,8 @@ class Air3D{
   this.skill=[clamp(o.ourSkill??65,10,100)/100,clamp(o.enemySkill??65,10,100)/100];
   this.tick=0;this.t=0;this.dt=1/60;this.events=[];this.bullets=[];this.missiles=[];this.flares=[];this.result=null;this.finished=false;this.running=true;
   this.onFinish=typeof o.onFinish==='function'?o.onFinish:null;this.timeLimit=o.timeLimit||P.timeLimit;
-  this.city=buildCity(makeRng(7331));// город одинаковый в каждом бою — ориентиры запоминаются
+  this.city=GOROD?GOROD():buildCity(makeRng(7331));// город одинаковый в каждом бою — ориентиры запоминаются
+  {let X=0,Z=0,H=0;for(const b of this.city){X=Math.max(X,Math.abs(b.x)+b.w/2);Z=Math.max(Z,Math.abs(b.z)+b.d/2);H=Math.max(H,b.h)}this.cityX=X;this.cityZ=Z;this.cityH=H}
   this.ground=[...buildBase(0,scale,this.rng,5000),...buildBase(1,scale,this.rng,6000)];
   this.planes=[];let id=0;
   for(const team of[0,1]){const side=team===0?-1:1;
@@ -173,7 +192,7 @@ class Air3D{
 
  collide(pl){const gh=terrainHeight(pl.p[0],pl.p[2]);
   if(pl.p[1]<gh+3){if(!this.skolzit(pl,gh,null))this.killPlane(pl,null,'ground');return}
-  for(const b of this.city){if(pl.p[1]>b.h+2)continue;if(Math.abs(pl.p[0]-b.x)<b.w/2+2&&Math.abs(pl.p[2]-b.z)<b.d/2+2){if(!this.skolzit(pl,null,b))this.killPlane(pl,null,'building');return}}
+  for(const b of this.city){if(pl.p[1]>b.h+2||pl.p[1]<(b.y0||0)-2)continue;if(Math.abs(pl.p[0]-b.x)<b.w/2+2&&Math.abs(pl.p[2]-b.z)<b.d/2+2){if(!this.skolzit(pl,null,b))this.killPlane(pl,null,'building');return}}
   // столкновение самолётов — редкое и смертельное для обоих
   for(const o of this.planes){if(o===pl||!o.alive||o.id<pl.id||o.team===pl.team)continue;if(len(sub(o.p,pl.p))<P.radius*1.4){this.killPlane(pl,null,'collision');this.killPlane(o,null,'collision');return}}}
 
@@ -181,13 +200,16 @@ class Air3D{
  // касание склона или дома — урон 7 и отскок по нормали; смерть только при лобовом (>~50° к поверхности) или втором касании за 3 с.
  skolzit(pl,gh,b){if(!this.rk?.skolz)return false;let n;
   if(b){const dx=pl.p[0]-b.x,dz=pl.p[2]-b.z,px=b.w/2+2-Math.abs(dx),pz=b.d/2+2-Math.abs(dz);
-   n=pl.p[1]>b.h-8?[0,1,0]:px<pz?[Math.sign(dx)||1,0,0]:[0,0,Math.sign(dz)||1]}
+   n=pl.p[1]>b.h-8?[0,1,0]:b.y0&&pl.p[1]<b.y0+6?[0,-1,0]:px<pz?[Math.sign(dx)||1,0,0]:[0,0,Math.sign(dz)||1]}
   else{const e=4,hx=terrainHeight(pl.p[0]+e,pl.p[2])-terrainHeight(pl.p[0]-e,pl.p[2]),hz=terrainHeight(pl.p[0],pl.p[2]+e)-terrainHeight(pl.p[0],pl.p[2]-e);n=norm([-hx/(2*e),1,-hz/(2*e)])}
   const f=this.fwd(pl),lob=-dot(f,n);
   /* смерть — только почти лобовой удар или второе касание за 1,5 с; само касание не добивает (уход к скале от ракеты на малом HP) */
-  if(lob>.9||this.t-(pl.skolzT??-99)<1.5)return false;
+  /* стена небоскрёба: насмерть только почти отвесно в лоб (>~77°) — в узкой улице муха скребёт крылом и отлетает (08.12) */
+  /* то же касание (угол башни, 0,3 с) — вытолкнуть ещё раз без урона, а не «второе касание» */
+  if(b?.kind==='nebo'&&this.t-(pl.skolzT??-99)<.3){if(n[1]>0)pl.p[1]=b.h+6;else if(n[1]<0)pl.p[1]=b.y0-6;else{pl.p[0]+=n[0]*6;pl.p[2]+=n[2]*6}pl.q=qLook(norm(add(sub(f,mul(n,dot(f,n)*1.8)),mul(n,.15))));return true}
+  if(lob>(b?.kind==='nebo'?.975:.9)||this.t-(pl.skolzT??-99)<1.5)return false;
   pl.skolzT=this.t;pl.hp-=Math.min(7,Math.max(0,pl.hp-1));
-  if(b){if(n[1]>0)pl.p[1]=b.h+6;else{pl.p[0]+=n[0]*6;pl.p[2]+=n[2]*6}}else pl.p[1]=gh+8;
+  if(b){if(n[1]>0)pl.p[1]=b.h+6;else if(n[1]<0)pl.p[1]=b.y0-6;else{pl.p[0]+=n[0]*6;pl.p[2]+=n[2]*6}}else pl.p[1]=gh+8;
   pl.q=qLook(norm(add(sub(f,mul(n,dot(f,n)*1.8)),mul(n,.15))));pl.speed*=.82;
   this.events.push({type:'skolz',t:this.t,plane:pl.id,p:pl.p.slice()});this.events.push({type:'explosion',t:this.t,p:pl.p.slice(),size:.5});
   return true}
@@ -231,7 +253,7 @@ class Air3D{
  vidno(a,b){const d=sub(b,a),L=len(d),n=Math.max(1,Math.ceil(L/25));
   for(let i=1;i<n;i++){const k=i/n,x=a[0]+d[0]*k,y=a[1]+d[1]*k,z=a[2]+d[2]*k;
    if(y<terrainHeight(x,z)+2)return false;
-   if(y<125&&Math.abs(x)<WORLD.cityX+60&&Math.abs(z)<WORLD.cityZ+60)for(const c of this.city)if(y<c.h&&Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2)return false}
+   if(y<(this.cityH??125)&&Math.abs(x)<(this.cityX??WORLD.cityX)+60&&Math.abs(z)<(this.cityZ??WORLD.cityZ)+60)for(const c of this.city)if(y<c.h&&y>(c.y0||0)&&Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2)return false}
   return true}
  updateLock(pl,dt){const tgt=this.findTarget(pl.targetId,pl.targetKind);
   if(!tgt){pl.lockT=0;pl.locked=false;pl.lockId=null;return}
@@ -281,7 +303,7 @@ class Air3D{
    if(!boom)for(const g of this.ground){if(!g.alive||g.team===m.team)continue;if(segDist(prev,m.p,[g.x,g.y+4,g.z])<g.r+6){this.damageGround(g,P.missileDamage,m.owner,'missile');boom=true;res=g.alive?'hit':'kill';break}}
    if(!boom&&m.target?.kind==='flare'){const f=this.flares.find(x=>x.id===m.target.id);if(f&&len(sub(f.p,m.p))<12){boom=true;f.life=0}res='decoyed'}
    if(!boom&&m.p[1]<terrainHeight(m.p[0],m.p[2]))boom=true;
-   if(!boom)for(const b of this.city){if(m.p[1]<b.h&&Math.abs(m.p[0]-b.x)<b.w/2&&Math.abs(m.p[2]-b.z)<b.d/2){boom=true;break}}
+   if(!boom)for(const b of this.city){if(m.p[1]<b.h&&m.p[1]>(b.y0||0)&&Math.abs(m.p[0]-b.x)<b.w/2&&Math.abs(m.p[2]-b.z)<b.d/2){boom=true;break}}
    if(boom||m.life<=0){if(res==='miss'&&m.target?.kind==='flare')res='decoyed';this.events.push({type:'explosion',t:this.t,p:m.p.slice(),size:boom?1:.6,missile:m.id});this.events.push({type:'missileEnd',t:this.t,missile:m.id,owner:m.owner,result:res});continue}
    keep.push(m)}
   this.missiles=keep}
@@ -408,7 +430,9 @@ class Air3D{
    if(ang>1.2&&d<500){ai.circle=(ai.circle||0)+dt*8;if(ai.circle>6){Object.assign(cmd,this.steer(pl,norm([f[0],.15,f[2]])));cmd.throttle='boost';if(ai.circle>9)ai.circle=0}}else ai.circle=0}
   ai.cmd=cmd;return cmd}
 
- cityHeightAt(x,z){if(Math.abs(x)>WORLD.cityX+40||Math.abs(z)>WORLD.cityZ+40)return 0;let h=0;for(const b of this.city)if(Math.abs(x-b.x)<b.w/2+15&&Math.abs(z-b.z)<b.d/2+15)h=Math.max(h,b.h);return h}
+ /* крыша ближайших башен вокруг точки (режиссёр: «погоня в улицах» — ниже крыш) */
+ kryshaNear(p){let h=0;for(const b of this.city)if(b.kind==='nebo'&&Math.abs(p[0]-b.x)<b.w/2+160&&Math.abs(p[2]-b.z)<b.d/2+160)h=Math.max(h,b.h);return h}
+ cityHeightAt(x,z,y){if(Math.abs(x)>(this.cityX??WORLD.cityX)+40||Math.abs(z)>(this.cityZ??WORLD.cityZ)+40)return 0;let h=0;for(const b of this.city)if(Math.abs(x-b.x)<b.w/2+15&&Math.abs(z-b.z)<b.d/2+15&&!(y!=null&&b.y0&&y<b.y0-30))h=Math.max(h,b.h);return h}
 
  aiChooseTarget(pl,dt){pl.targetHold-=dt;const cur=this.findTarget(pl.targetId,pl.targetKind);
   // кто сидит у меня на хвосте — тот и цель, кем бы я ни был
@@ -455,7 +479,7 @@ class Air3D{
 // расстояние от точки c до отрезка ab
 function segDist(a,b,c){const ab=sub(b,a),t=clamp(dot(sub(c,a),ab)/(dot(ab,ab)||1),0,1);return len(sub(add(a,mul(ab,t)),c))}
 
-const api={Air3D,terrainHeight,setRelief,ARENA_STOLBY,SKLADY,WORLD,GROUND_KINDS,P,qrot,qLook,FWD,UP,RIGHT,math:{add,sub,mul,dot,cross,len,norm,clamp,qmul,qaxis,qconj}};
+const api={Air3D,terrainHeight,setRelief,ARENA_STOLBY,setGorod,ARENA_GOROD,SKLADY,WORLD,GROUND_KINDS,P,qrot,qLook,FWD,UP,RIGHT,math:{add,sub,mul,dot,cross,len,norm,clamp,qmul,qaxis,qconj}};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.VintovyeAir3D=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

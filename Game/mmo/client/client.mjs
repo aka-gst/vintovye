@@ -1,16 +1,19 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
-import {Air3DView} from './modules/air3d-view.js?v=34u';
+import {Air3DView} from './modules/air3d-view.js?v=37';
 import * as sait from './sait.mjs?v=5';
 import * as zvukB from './zvuk-boy.mjs?v=2';
-import {ukrasit} from './mir-areny.mjs?v=9';
-import {metki} from './metki.mjs?v=5';
-import * as rez from './rezhisser.mjs?v=2';
+import {ukrasit} from './mir-areny.mjs?v=14';
+import {metki} from './metki.mjs?v=6';
+import {ozhivit,portret,forma} from './oblik.mjs?v=3';
+import {tablo as tabloM} from './tablo.mjs?v=1';
+import * as rez from './rezhisser.mjs?v=3';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=8';
 const vylet=vyletM.sozdat();let zaklinBylo=false,zaklinT=0,greetsyaBylo=false;let upalV=null,smertV=null;
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
 SIM.setRelief(SIM.ARENA_STOLBY);// скальные столбы арены — тот же рельеф, что у сервера (до постройки вида)
+SIM.setGorod(SIM.ARENA_GOROD);/* город небоскрёбов — тот же, что у сервера (08.12) */
 const $=id=>document.getElementById(id);
 const DELAY=.11;// показываем мир на 110 мс в прошлом — между двумя снимками всегда есть интерполяция
 
@@ -18,7 +21,8 @@ const DELAY=.11;// показываем мир на 110 мс в прошлом �
 const mirror=new SIM.Air3D();mirror.start({seed:1,scale:1,control:'watch',timeLimit:1e12});mirror.running=false;mirror.ground=[];mirror.planes=[];
 for(let i=0;i<8;i++){const pl=mirror.makePlane(i,i<4?0:1,[0,-500,0],[1,0,0],'fighter',i);pl.alive=false;pl.crashed=true;pl.kind=i<4?'bot':'fly';mirror.planes.push(pl)}
 mirror.player=null;mirror.events=[];
-const view=new Air3DView($('stage'));ukrasit(view);metki(view,{tip:id=>({rank:flyStats[id]?.rank||'МУХА',as:id===aceId,chelovek:mirror.planes[id]?.kind==='human'})});view.show(true);view.addRings(SIM.SKLADY);view.addStolby(SIM.ARENA_STOLBY);
+const view=new Air3DView($('stage'));ukrasit(view);ozhivit(view);metki(view,{tip:id=>({rank:flyStats[id]?.rank||'МУХА',as:id===aceId,chelovek:mirror.planes[id]?.kind==='human',portret:mirror.planes[id]?.kind==='human'?null:portret(id,mirror.planes[id]?.team??1)})});
+const kogo=tabloM(view,{portret:(id,t)=>mirror.planes[id]?.kind==='human'?null:portret(id,t),forma:id=>mirror.planes[id]?.kind==='human'?'ПИЛОТ':forma(id),zritel:()=>slot==null});view.show(true);view.addRings(SIM.SKLADY);view.addStolby(SIM.ARENA_STOLBY);
 // мухи — мухами (процедурная модель modules/muha-3d.js), люди — самолётами; ?vid=samolet — прежний вид для сравнения
 const VID_MUHI=new URLSearchParams(location.search).get('vid')!=='samolet';view.vidMuhi=id=>VID_MUHI&&mirror.planes[id]?.kind!=='human';maskot.emblema(view);maskot.vKartochku($('maskot'));
 
@@ -125,7 +129,7 @@ function pokazatUdar(kto){const me=mirror.player;if(!me||!kto)return;const d=[kt
  el.hidden=false;
  me.obstrelDo=performance.now()+1200;clearTimeout(udarT);udarT=setTimeout(()=>{el.hidden=true},1200)}
 function onSnap(m){snaps.push(m);if(snaps.length>40)snaps.shift();if(clockT==null||Math.abs(clockT-(m.t-DELAY))>.5)clockT=m.t-DELAY;
- for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());
+ for(const e of m.E){mirror.events.push(e);sait.sobytie(e,ctxS());kogo.sbit(e);
   {const c=ctxS(),pl=vylet.sobytie(e,{slot,t:mirror.t,rankOf:c.rankOf,aceId,asUroven:asInfo?.[2]||1,vysotaNad:p=>p[1]-SIM.terrainHeight(p[0],p[2]),nagrev:mirror.player?.nagrev||0,asEst:!!asInfo,imya:id=>(mirror.planes[id]?.callsign||'').replace(' ★','')});zadanieSay(pl)}rez.sobytie(e,{m:mirror,view,lenta,vKadre,zritel:slot==null});
   if(e.type==='skolz'&&e.plane===slot)view.say('СКОЛЬЗНУЛ — ЕЩЁ РАЗ ЗА 1,5 С БУДЕТ СМЕРТЬ','#ffb36b',2);
   /* обстрел пушкой: откуда — по краю экрана и словом («ПУШКА СЗАДИ»), а не «ЗАХВАТИЛИ» (Fable 29.11: половина обстрелов из-за кадра) */

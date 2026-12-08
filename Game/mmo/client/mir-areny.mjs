@@ -6,6 +6,7 @@
 // синее, ближнее контрастнее; ориентир — тёплое пятно на холодном фоне.
 import * as THREE from '../vendor/three/three.module.min.js';
 import {GLTFLoader} from '../vendor/three/addons/GLTFLoader.js';
+import {neboskreby,opasnostiVid} from './gorod-vid.mjs?v=3';
 const SIM=globalThis.VintovyeAir3D,{terrainHeight,WORLD}=SIM;
 const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
 const sh=(x,z)=>{const xi=Math.floor(x),zi=Math.floor(z),fx=x-xi,fz=z-zi,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
@@ -54,6 +55,8 @@ function relef(view){const t=view.terrain;view.scene.remove(t);const g=t.geometr
 
 // город: белые и охристые дома с черепичными крышами, высокие — каменные башни; ровно в габаритах симуляции
 function gorod(view){const sim=new SIM.Air3D();sim.start({seed:1,scale:1});view.cityData=sim.city;
+ /* город небоскрёбов арены (setGorod) — свой вид и опасные места; прежний низкий город — ниже */
+ if(sim.city.some(b=>b.kind==='nebo')){neboskreby(view,sim.city);view.opasnosti=opasnostiVid(view,sim.city);return}
  const steny=new THREE.BoxGeometry(1,1,1).translate(0,.5,0),krysha=new THREE.ConeGeometry(.75,1,4).rotateY(Math.PI/4).translate(0,.5,0);
  const doma=sim.city,n=doma.length,S=new THREE.InstancedMesh(steny,new THREE.MeshLambertMaterial(),n),K=new THREE.InstancedMesh(krysha,new THREE.MeshLambertMaterial({flatShading:true}),n);
  const M=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),c=new THREE.Color();
@@ -111,9 +114,17 @@ function kamera(view){const uc=view.updateCamera.bind(view),R=new THREE.Raycaste
    /* наклон не ценой героя: если после подъёма взгляда герой ушёл к краю кадра — вернуть прежний взгляд (приёмка 07.12: герой вне кадра 22%) */
    view.camera.updateMatrixWorld();const v=H.clone().project(view.camera);if(Math.abs(v.y)>.7||Math.abs(v.x)>.8)view.camera.quaternion.copy(q0)}
    /* герой у края кадра (взгляд тянется к далёкой цели, 1,2–1,5 км): довернуть взгляд к герою, пока он не войдёт в кадр */
-   if(h.alive){view.camera.updateMatrixWorld();let v=H.clone().project(view.camera);if(v.z<1&&Math.abs(v.y)<=.75&&Math.abs(v.x)<=.8)return;
+   if(h.alive){view.camera.updateMatrixWorld();let v=H.clone().project(view.camera);if(v.z<1&&Math.abs(v.y)<=.75&&Math.abs(v.x)<=.8){paraVKadr(view,sim,h,H,cam);return}
     view.camera.getWorldDirection(fw);const dh=H.clone().sub(cam).normalize(),q0=view.camera.quaternion.clone();
-    for(const k of[.3,.5,.7,.9]){const d=fw.clone().lerp(dh,k).normalize();view.camera.quaternion.copy(q0);view.camera.lookAt(cam.x+d.x*100,cam.y+d.y*100,cam.z+d.z*100);view.camera.updateMatrixWorld();v=H.clone().project(view.camera);if(v.z<1&&Math.abs(v.y)<=.75&&Math.abs(v.x)<=.8){view.dovorot=(view.dovorot||0)+1;break}}}}}}
+    for(const k of[.3,.5,.7,.9]){const d=fw.clone().lerp(dh,k).normalize();view.camera.quaternion.copy(q0);view.camera.lookAt(cam.x+d.x*100,cam.y+d.y*100,cam.z+d.z*100);view.camera.updateMatrixWorld();v=H.clone().project(view.camera);if(v.z<1&&Math.abs(v.y)<=.75&&Math.abs(v.x)<=.8){view.dovorot=(view.dovorot||0)+1;break}}}
+   /* ближний враг (до 900 м) вне кадра — довернуть взгляд к середине пары, пока в кадре и герой, и враг (08.12: 17 из 120 кадров зрителя — враг рядом, но за краем) */
+   if(h.alive)paraVKadr(view,sim,h,H,cam)}}}
+function paraVKadr(view,sim,h,H,cam){let e=null,bd=900;for(const p of sim.planes)if(p.alive&&p.team!==h.team){const d=Math.hypot(p.p[0]-h.p[0],p.p[1]-h.p[1],p.p[2]-h.p[2]);if(d<bd){bd=d;e=p}}if(!e)return;
+ view.camera.updateMatrixWorld();const E=new THREE.Vector3(...e.p),ok=(v,m)=>v.z<1&&Math.abs(v.x)<=m&&Math.abs(v.y)<=m;if(ok(E.clone().project(view.camera),.92))return;
+ const fw=new THREE.Vector3();view.camera.getWorldDirection(fw);const q0=view.camera.quaternion.clone(),mid=H.clone().lerp(E,.5).sub(cam).normalize();
+ for(const k of[.25,.45,.65,.85,1]){const d=fw.clone().lerp(mid,k).normalize();view.camera.quaternion.copy(q0);view.camera.lookAt(cam.x+d.x*100,cam.y+d.y*100,cam.z+d.z*100);view.camera.updateMatrixWorld();
+  if(ok(E.clone().project(view.camera),.9)&&ok(H.clone().project(view.camera),.85)){view.dovorotVrag=(view.dovorotVrag||0)+1;return}}
+ view.camera.quaternion.copy(q0)}
 // одинаковая надпись подряд (две ракеты — два «ПРОМАХ») — не дублировать строку, а продлить
 function nadpisi(view){const sy=view.say.bind(view);view.say=(text,color,life=1.6)=>{const m=view.messages.find(x=>x.text===text&&x.max-x.life<1.2);if(m){m.life=m.max=Math.max(m.life,life);return}sy(text,color,life)}}
 

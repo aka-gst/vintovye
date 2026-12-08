@@ -7,6 +7,9 @@ const SIM=require('../../modules/air3d-sim.js');
 const {Air3D,P,qLook,math:{add,sub,mul,len,norm,dot,clamp}}=SIM;
 // рельеф арены: скальные столбы (трасса и укрытие); клиент включает тот же список до постройки вида
 if(process.env.STOLBY!=='0')SIM.setRelief(SIM.ARENA_STOLBY);
+/* город небоскрёбов (08.12); GOROD=0 — прежний низкий город, замер «до» */
+if(process.env.GOROD!=='0')SIM.setGorod(SIM.ARENA_GOROD);
+import * as O from '../client/opasnosti.mjs';const OPAS=process.env.OPAS!=='0';
 import {As,zadatBazu} from './as.mjs';zadatBazu(P.hp);
 
 // расстояние от точки c до отрезка ab
@@ -26,6 +29,9 @@ export class ArenaSim extends Air3D{
   // ракета в открытом небе смертельна: ловушка уводит реже, головка шире и вертка; спасает скала или дом (vidno)
   this.rk={flareDecoy:.25,missileTurn:2.2,missileSeeker:1.1,bezRyvka:true,ten:{alt:180,range:350},skolz:true,missileDamage:10,gunR:7,gunMul:1.5};/* пушка: радиус пули 7 м, урон ×1,5 — ближний бой решает, бой не однокнопочный *//* урон ракеты 10 из 20: два попадания — сбит («без bullet-sponge») */// тень: ниже 180 м — захват только с 350 м// без срыва рывком: от ракеты спасают скала, дом, ловушка
   this.ground=[];this.skill=[botSkill,.6];this.planes=[];
+  this.potoki=OPAS?O.potoki(this.city):[];this.pautiny=OPAS?O.pautiny(this.city):[];this.meteory=[];this.meteorT=12;this.meteorN=0;
+  /* укрытия от ракеты: скальные столбы и башни — муха ныряет за ближайшее (pilots.mjs) */
+  this.ukrytiya=[...SIM.ARENA_STOLBY.map(c=>({x:c.x,z:c.z,r:c.r,h:c.h})),...this.city.filter(b=>b.kind==='nebo').map(b=>({x:b.x,z:b.z,r:Math.max(b.w,b.d)/2,h:b.h}))];
   for(let i=0;i<SLOTS_HUMAN+SLOTS_FLY;i++){const team=i<SLOTS_HUMAN?0:1;
    const pl=this.makePlane(i,team,[0,700,0],[1,0,0],'fighter',i%SLOTS_HUMAN);
    // все 8 мест — мухи: 4–7 красные МУХА-1…4, 0–3 зелёные МУХА-5…8; человек занимает место зелёной мухи
@@ -87,8 +93,42 @@ export class ArenaSim extends Air3D{
     if(this.t<(pl.pauzaDo||0))cmd.fire=false;
     else if(cmd.fire){pl.ochered=(pl.ochered||0)+dt;if(pl.ochered>.5){pl.pauzaDo=this.t+1.5;pl.ochered=0;cmd.fire=false}}
     else pl.ochered=Math.max(0,(pl.ochered||0)-dt)}
-   pl.firing=!!cmd.fire;this.fly(pl,cmd,dt);this.weapons(pl,cmd,dt);this.collide(pl);if(pl.alive)this.sklad(pl)}
+   if(OPAS)cmd=this.opasnoKomanda(pl,cmd,muha);
+   const p0=pl.p.slice();pl.firing=!!cmd.fire;this.fly(pl,cmd,dt);if(OPAS)this.opasnoPosle(pl,p0,dt);this.weapons(pl,cmd,dt);if(pl.alive)this.collide(pl);if(pl.alive)this.sklad(pl)}
+  if(OPAS)this.meteorShag(dt);
   this.stepBullets(dt);this.stepMissiles(dt);this.stepFlares(dt);this.updateWarnings()}
+ // ---------- опасные места (opasnosti.mjs) ----------
+ /* залип в паутине — барахтается без управления; муха с ракетой на хвосте — в ближайший поток (пыль рвёт захват);
+    камень над головой — отскок вбок (рефлекс, как от земли; не все успевают: решает 1,2 с до удара) */
+ opasnoKomanda(pl,cmd,muha){/* в паутине: тормоз, без оружия, рули вполсилы с дрожью — барахтается, но от стены отвернуть может */
+  if(this.t<(pl.zalip||0))return{pitch:(cmd.pitch||0)*.5+Math.sin(this.t*9)*.15,roll:(cmd.roll||0)*.5+Math.sin(this.t*7)*.2,yaw:(cmd.yaw||0)*.5,throttle:'brake',fire:false,missile:false,flare:false};
+  if(!muha)return cmd;
+  /* стена впереди — решает рефлекс мухи (pilots.mjs, «усы»), опасные места не перебивают (разбор 08.12: 6 лобовых в башню по пути к потоку) */
+  {const f=this.fwd(pl);for(const tt of[.3,.6,1,1.5,2.1]){const q=add(pl.p,mul(f,pl.speed*tt));if(q[1]-Math.max(SIM.terrainHeight(q[0],q[2]),this.cityHeightAt(q[0],q[2],q[1]))<45)return cmd}}
+  for(const m of this.meteory){const ost=m.tUdar-this.t;if(ost>1.2||ost<0)continue;if(Math.hypot(pl.p[0]-m.p1[0],pl.p[2]-m.p1[2])<O.METEOR.Rudar+40){const a=norm([pl.p[0]-m.p1[0],0,pl.p[2]-m.p1[2]]);return{...this.steer(pl,norm([a[0],.1,a[2]]),1.5),throttle:'boost',fire:false,missile:false,flare:cmd.flare}}}
+  const ugr=this.missiles.some(m=>m.target?.kind==='plane'&&m.target.id===pl.id&&len(sub(m.p,pl.p))<1400);
+  if(ugr){let b=null,bd=650;for(const pt of this.potoki){const d=Math.hypot(pt.x-pl.p[0],pt.z-pl.p[2]);if(d<bd){bd=d;b=pt}}
+   if(b&&bd>b.r*.5&&SIM.Air3D.prototype.vidno.call(this,pl.p,[b.x,pl.p[1],b.z])){if(!pl.vPotokHod){pl.vPotokHod=true;this.events.push({type:'kPotoku',t:this.t,plane:pl.id})}return{...this.steer(pl,norm([b.x-pl.p[0],Math.max(-.3,Math.min(.2,(180-pl.p[1])/400)),b.z-pl.p[2]]),1.3),throttle:'boost',fire:false,missile:false,flare:cmd.flare}}}
+  pl.vPotokHod=false;return cmd}
+ opasnoPosle(pl,p0,dt){let v=false;for(const pt of this.potoki)if(Math.hypot(pl.p[0]-pt.x,pl.p[2]-pt.z)<pt.r&&pl.p[1]<pt.top){v=true;break}
+  if(v){pl.vPotoke=Math.min(O.POTOK.v,(pl.vPotoke||0)+O.POTOK.razgon*dt);pl.p[1]+=pl.vPotoke*dt;if(!pl.potokNa){pl.potokNa=true;this.events.push({type:'potok',t:this.t,plane:pl.id,p:pl.p.slice()})}}
+  else{pl.vPotoke=Math.max(0,(pl.vPotoke||0)-O.POTOK.razgon*2*dt);if(pl.vPotoke>0)pl.p[1]+=pl.vPotoke*dt;pl.potokNa=false}
+  for(let i=0;i<this.pautiny.length;i++){const w=this.pautiny[i];if(this.t<(w.porvanaDo||0))continue;if(O.vPautine(w,p0,pl.p)){w.porvanaDo=this.t+O.PAUTINA.narost;pl.zalip=this.t+O.PAUTINA.zalip;pl.speed=Math.min(pl.speed,O.PAUTINA.skorost);
+   this.events.push({type:'pautina',t:this.t,plane:pl.id,w:i,p:pl.p.slice()});break}}}
+ /* камень — туда, где дерутся: середина ближайшей пары врагов (ближе 700 м), иначе случайно в городе */
+ meteorShag(dt){this.meteorT-=dt;
+  if(this.meteorT<=0){const [a,b]=O.METEOR.chasto;this.meteorT=a+this.rng()*(b-a);let c=null,bd=700;
+   const L=this.planes.filter(p=>p.alive);for(const p of L)for(const q of L)if(p.team!==q.team){const d=len(sub(p.p,q.p));if(d<bd){bd=d;c=[(p.p[0]+q.p[0])/2,(p.p[2]+q.p[2])/2]}}
+   if(!c)c=[(this.rng()-.5)*1800,(this.rng()-.5)*1400];const x=c[0]+(this.rng()-.5)*240,z=c[1]+(this.rng()-.5)*240,y=Math.max(SIM.terrainHeight(x,z),this.cityHeightAt(x,z)*.0+this.kryshaV(x,z));
+   const m={id:this.meteorN++,p0:[x+(this.rng()-.5)*500,O.METEOR.vysota,z+(this.rng()-.5)*500],p1:[x,y,z],tUdar:this.t+O.METEOR.preduprezhdenie};this.meteory.push(m);
+   this.events.push({type:'meteor',t:this.t,id:m.id,p0:m.p0,p1:m.p1,tUdar:m.tUdar})}
+  for(let i=this.meteory.length-1;i>=0;i--){const m=this.meteory[i],k=O.kamenSeychas(m,this.t),udar=this.t>=m.tUdar,R=udar?O.METEOR.Rudar:O.METEOR.R;
+   for(const p of this.planes)if(p.alive&&len(sub(p.p,k))<R){this.killPlane(p,null,'meteor');this.events.push({type:'meteorSbil',t:this.t,plane:p.id,id:m.id})}
+   if(udar){this.events.push({type:'explosion',t:this.t,p:m.p1.slice(),size:3});this.events.push({type:'meteorUdar',t:this.t,id:m.id,p:m.p1.slice()});this.meteory.splice(i,1)}}}
+ /* крыша в точке (мосты не в счёт: камень падает на башню или землю) */
+ kryshaV(x,z){let h=0;for(const b of this.city)if(b.kind==='nebo'&&Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2)h=Math.max(h,b.h);return h}
+ /* поток — пыльная стена: сквозь него не видно (ракета теряет захват, как за скалой) */
+ vidno(a,b){if(!super.vidno(a,b))return false;for(const pt of this.potoki)if(O.skvozPotok(pt,a,b))return false;return true}
  // склад: пролёт через кольцо у земли — ракеты и ловушки до полного, не чаще раза в 8 с
  /* пролёт с полным запасом — тоже событие (polnyy): задание «со склада» засчитывает пролёт, а не только пополнение */
  sklad(pl){if(this.t-(pl.skladT??-99)<8)return;
@@ -128,6 +168,8 @@ export class ArenaSim extends Air3D{
    /* по асу бонуса нет: он мелкий и вёрткий, его пушкой надо выцелить */
    for(const o of this.planes){if(!o.alive||o.team===b.team)continue;const asO=this.as?.id===o.id;if(segDist(prev,b.p,o.p)<(asO?P.hitRadius:R)){this.damagePlane(o,b.dmg*(chel&&!asO?this.rk?.gunMul??1:1),b.owner,b.kind);if(b.nagrev!=null&&this.statNag)this.statNag.p[Math.min(9,Math.floor(b.nagrev*10))]++;hit=true;break}}
    if(!hit&&b.p[1]<SIM.terrainHeight(b.p[0],b.p[2]))hit=true;
+   /* пуля — в стену башни или мост: за домом прячутся и от пушки */
+   if(!hit&&b.p[1]<this.cityH&&Math.abs(b.p[0])<this.cityX&&Math.abs(b.p[2])<this.cityZ)for(const c of this.city)if(b.p[1]<c.h&&b.p[1]>(c.y0||0)&&Math.abs(b.p[0]-c.x)<c.w/2&&Math.abs(b.p[2]-c.z)<c.d/2){hit=true;break}
    if(!hit&&b.life>0)keep.push(b)}
   this.bullets=keep}
  // события забирает сеть (или обучение) — копятся только до забора
