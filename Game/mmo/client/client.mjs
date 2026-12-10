@@ -176,7 +176,7 @@ addEventListener('keydown',e=>{if(e.code==='Tab'||e.code==='Space'||e.code.start
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 const touch={x:0,y:0,fire:false,boost:false,missile:false,flare:false};
 const isTouch=matchMedia('(pointer:coarse)').matches;
-$('help').hidden=$('touch').hidden=true;if(isTouch)$('cardKeys').textContent='Слева — ручка: нос и крен. Справа — огонь (короткими: длинная очередь греет ствол и мажет), ракета, ловушки, форсаж.';
+$('help').hidden=$('touch').hidden=true;if(isTouch)$('cardKeys').textContent='Слева — ручка: вбок — вираж (отпустил — выровнялась), вверх-вниз — нос. Справа — огонь (короткими: длинная очередь греет ствол и мажет), ракета, ловушки, форсаж.';
 if(isTouch){
  const st=$('stick'),kn=$('knob');let id=null;
  const move=e=>{const r=st.getBoundingClientRect(),R=r.width/2,dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R,l=Math.max(1,Math.hypot(dx,dy));touch.x=dx/l;touch.y=dy/l;kn.style.transform=`translate(${touch.x*R*.6}px,${touch.y*R*.6}px)`};

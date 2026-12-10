@@ -154,7 +154,7 @@ export class ArenaSim extends Air3D{
   const svob=d=>{for(let r=30;r<=420;r+=30)if(H(add(pl.p,mul(d,r)))<25)return r;return 999};let best=null,bd=-1;
   for(const a of[0,-.35,.35,-.75,.75,-1.2,1.2]){const c=Math.cos(a),sn=Math.sin(a),h=Math.hypot(f[0],f[2])||1,d=norm([(f[0]*c-f[2]*sn)/h,.12,(f[0]*sn+f[2]*c)/h]),r=svob(d)-Math.abs(a)*40;if(r>bd){bd=r;best=d}}
   const up=norm([f[0]*.4,.9,f[2]*.4]),ru=svob(up)-60;if(ru>bd){bd=ru;best=up}return{...this.steer(pl,best,1.5),throttle:bd<200?'brake':null}}
- playerCommand(pl,inp){const cmd0=super.playerCommand(pl,inp),F=this.fora(pl);
+ playerCommand(pl,inp){const cmd0=this.virazh(pl,super.playerCommand(pl,inp),inp),F=this.fora(pl);
   /* автоуворот человека от башни (приёмка 08.12: без управления новичок врезался в город за 8–10 с) — рули свои, только в последний момент */
   const uv=this.uvorot(pl,1.1),cmd=uv?{...cmd0,pitch:uv.pitch,roll:uv.roll,yaw:uv.yaw,throttle:uv.throttle??cmd0.throttle}:cmd0;if(uv&&!pl.uvorotBylo)this.events.push({type:'avtouvorot',t:this.t,plane:pl.id});pl.uvorotBylo=!!uv;
   // форсаж отпускается сам, если склон или дом ближе 2 с (Fable 29.11: на форсаже склон вырастал быстрее, чем доворачивал нос)
@@ -165,6 +165,10 @@ export class ArenaSim extends Air3D{
   const k=pl.warn?.ground?0:F&&d<1000&&a<.4?.75*F:d<700&&a<.25?.6:0;/* у земли/скалы доводка молчит — не тянуть в склон */
   if(k){const s=this.steer(pl,norm(to),1);cmd.pitch=cmd.pitch*(1-k)+s.pitch*k;cmd.yaw=cmd.yaw*(1-k)+s.yaw*k;pl.assist=true}else pl.assist=false;
   return cmd}
+ /* вираж как в Ace Combat (Standard): ручка вбок задаёт КРЕН (до ~70°), а не скорость вращения; в крене муха сама тянет нос — поворачивает, а не крутит бочку и не клюёт; ручку отпустил — крылья сами в горизонт. Замер ruchka.mjs: держать D 12 с — было бочка, нос −59°, −188 м, разворота нет */
+ virazh(pl,cmd,inp){const rl=Math.max(-1,Math.min(1,inp.roll||0)),pt=inp.pitch||0;if(Math.abs(pt)>.15||inp.yaw)return cmd;/* нос вверх/вниз — ручка как была (петли, пикирование) */
+  const f=this.fwd(pl),h=Math.atan2(f[0],f[2])-rl*.75;/* цель — горизонт, курс повёрнут на 43°×ручка: муха ложится в вираж сама и держит нос */
+  const s=this.steer(pl,[Math.sin(h),0,Math.cos(h)],1);return{...cmd,pitch:s.pitch,roll:s.roll,yaw:s.yaw}}
  autoTarget(pl){if(pl.kind!=='human')return super.autoTarget(pl);
   const flies=this.planes.filter(o=>o.alive&&o.team!==pl.team&&o.pilot);if(!flies.length)return super.autoTarget(pl);
   const w=o=>o.pilot.stats.smooth??o.pilot.stats.strength??0;flies.sort((a,b)=>w(a)-w(b));pl.targetId=flies[0].id;pl.targetKind='plane';pl.lockT=0}
