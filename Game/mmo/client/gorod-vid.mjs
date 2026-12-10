@@ -3,7 +3,7 @@
 // громада читается силуэтом и огнями. Lidwell «Universal Principles of Design», figure-ground: башня — тёмная фигура на светлой
 // дымке, окна дают масштаб («сколько этажей» = насколько огромна башня рядом с мухой).
 import * as THREE from '../vendor/three/three.module.min.js';
-import * as O from './opasnosti.mjs?v=1';
+import * as O from './opasnosti.mjs?v=2';
 /* мягкое круглое пятно — для огней и пыли (без него спрайт и точка — квадрат) */
 let KRUG=null;const krug=()=>KRUG??=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
 const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
@@ -54,7 +54,7 @@ export function opasnostiVid(view,city){const sc=view.scene,potoki=O.potoki(city
     ten.position.set(e.p1[0],e.p1[1]+1.2,e.p1[2]);krug.position.copy(ten.position);krug.position.y+=.3;
     /* ось падения — красный луч от земли до неба и круг на высоте боя: угроза видна там, где мухи (приёмка 08.12) */
     const luch=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,1,6,1,true),luchM);luch.position.set((e.p0[0]+e.p1[0])/2,(e.p0[1]+e.p1[1])/2,(e.p0[2]+e.p1[2])/2);luch.scale.y=Math.hypot(e.p0[0]-e.p1[0],e.p0[1]-e.p1[1],e.p0[2]-e.p1[2]);luch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(e.p0[0]-e.p1[0],e.p0[1]-e.p1[1],e.p0[2]-e.p1[2]).normalize());
-    const vk=krug.clone();vk.scale.setScalar(1.6);if(e.vys!=null){const kk=(O.METEOR.vysota-e.vys)/(O.METEOR.vysota-e.p1[1]);vk.position.set(e.p0[0]+(e.p1[0]-e.p0[0])*kk,e.vys,e.p0[2]+(e.p1[2]-e.p0[2])*kk)}else vk.visible=false;
+    const vk=krug.clone();vk.scale.setScalar(O.METEOR.Rvys/O.METEOR.Rudar);if(e.vys!=null){const kk=(O.METEOR.vysota-e.vys)/(O.METEOR.vysota-e.p1[1]);vk.position.set(e.p0[0]+(e.p1[0]-e.p0[0])*kk,e.vys,e.p0[2]+(e.p1[2]-e.p0[2])*kk)}else vk.visible=false;
     sc.add(k,ten,krug,luch,vk);kamni.set(e.id,{e,k,ten,krug,luch,vk})}
    if(e.type==='meteorUdar'){const x=kamni.get(e.id);if(x){sc.remove(x.k,x.ten,x.krug,x.luch,x.vk);kamni.delete(e.id)}}
    if(e.type==='pautina'){const s=seti[e.w];if(s){s.do=e.t+O.PAUTINA.narost;s.l.visible=false;for(let j=0;j<10;j++)view.smoke.add(e.p,[(Math.random()-.5)*40,(Math.random()-.5)*20,(Math.random()-.5)*40],1.2,3,8,[.95,.95,1],.7,.6,0)}}}

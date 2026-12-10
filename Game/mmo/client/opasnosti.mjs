@@ -7,7 +7,7 @@
 //    нарастает через 25 с.
 //  - МЕТЕОРИТ — каждые 10–16 с камень падает туда, где дерутся; за 3,5 с до удара — тень и красный круг на земле/крыше.
 export const POTOK={r:55,top:520,v:45,razgon:90},PAUTINA={vys:90,zalip:1.4,skorost:55,narost:25},
- METEOR={chasto:[10,16],preduprezhdenie:3.5,vysota:1300,R:30,Rudar:45};
+ METEOR={chasto:[10,16],preduprezhdenie:3.5,vysota:1300,R:30,Rudar:45,Rvys:90,Hvys:50};
 const svobodno=(city,x,z,r)=>!city.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r);
 // потоки — на свободных перекрёстках ближе к центру, не ближе 600 м друг к другу
 export function potoki(city){const out=[],S=230,c=[];

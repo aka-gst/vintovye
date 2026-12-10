@@ -3,7 +3,7 @@
 import {Air3DView} from './modules/air3d-view.js?v=37';
 import * as sait from './sait.mjs?v=5';
 import * as zvukB from './zvuk-boy.mjs?v=2';
-import {ukrasit} from './mir-areny.mjs?v=15';
+import {ukrasit} from './mir-areny.mjs?v=16';
 import {metki} from './metki.mjs?v=7';
 import {ozhivit,portret,forma} from './oblik.mjs?v=4';
 import {tablo as tabloM} from './tablo.mjs?v=4';

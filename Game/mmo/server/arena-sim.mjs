@@ -117,12 +117,14 @@ export class ArenaSim extends Air3D{
    this.events.push({type:'pautina',t:this.t,plane:pl.id,w:i,p:pl.p.slice()});break}}}
  /* камень — туда, где дерутся: середина ближайшей пары врагов (ближе 700 м), иначе случайно в городе */
  meteorShag(dt){this.meteorT-=dt;
-  if(this.meteorT<=0){const [a,b]=O.METEOR.chasto;this.meteorT=a+this.rng()*(b-a);let c=null,bd=700;
-   const L=this.planes.filter(p=>p.alive);for(const p of L)for(const q of L)if(p.team!==q.team){const d=len(sub(p.p,q.p));if(d<bd){bd=d;c=[(p.p[0]+q.p[0])/2,(p.p[2]+q.p[2])/2,(p.p[1]+q.p[1])/2]}}
-   if(!c)c=[(this.rng()-.5)*1800,(this.rng()-.5)*1400];const x=c[0]+(this.rng()-.5)*60,z=c[1]+(this.rng()-.5)*60,y=Math.max(SIM.terrainHeight(x,z),this.cityHeightAt(x,z)*.0+this.kryshaV(x,z));
+  if(this.meteorT<=0){const [a,b]=O.METEOR.chasto;this.meteorT=a+this.rng()*(b-a);let c=null,bd=700,vv=[0,0];
+   const L=this.planes.filter(p=>p.alive);for(const p of L)for(const q of L)if(p.team!==q.team){const d=len(sub(p.p,q.p));if(d<bd){bd=d;c=[(p.p[0]+q.p[0])/2,(p.p[2]+q.p[2])/2,(p.p[1]+q.p[1])/2];const vp=this.vel(p),vq=this.vel(q);vv=[(vp[0]+vq[0])/2,(vp[2]+vq[2])/2]}}
+   if(!c)c=[(this.rng()-.5)*1800,(this.rng()-.5)*1400];/* упреждение: камень целит туда, где пара будет, когда он пройдёт высоту боя (было: туда, где пара была — 18 падений, 0–1 сбитый за 4 мин) */const tc=c[2]!=null?O.METEOR.preduprezhdenie*(O.METEOR.vysota-c[2])/O.METEOR.vysota*.8:0;
+   const x=c[0]+vv[0]*tc+(this.rng()-.5)*60,z=c[1]+vv[1]*tc+(this.rng()-.5)*60,y=Math.max(SIM.terrainHeight(x,z),this.cityHeightAt(x,z)*.0+this.kryshaV(x,z));
    /* почти отвесно (снос ≤120 м): камень проходит сквозь высоту боя над точкой удара (приёмка 08.12: падал в 400 м под боем, мимо кадра) */const m={id:this.meteorN++,p0:[x+(this.rng()-.5)*240,O.METEOR.vysota,z+(this.rng()-.5)*240],p1:[x,y,z],vys:c[2]??null,tUdar:this.t+O.METEOR.preduprezhdenie};this.meteory.push(m);
    this.events.push({type:'meteor',t:this.t,id:m.id,p0:m.p0,p1:m.p1,vys:m.vys,tUdar:m.tUdar})}
   for(let i=this.meteory.length-1;i>=0;i--){const m=this.meteory[i],k=O.kamenSeychas(m,this.t),udar=this.t>=m.tUdar,R=udar?O.METEOR.Rudar:O.METEOR.R;
+   /* разрыв на высоте боя: круг у пары — настоящая зона смерти, а не рисунок */if(m.vys!=null&&!m.vzorvan&&k[1]<=m.vys){m.vzorvan=1;for(const p of this.planes)if(p.alive&&Math.hypot(p.p[0]-k[0],p.p[2]-k[2])<O.METEOR.Rvys&&Math.abs(p.p[1]-k[1])<O.METEOR.Hvys){this.killPlane(p,null,'meteor');this.events.push({type:'meteorSbil',t:this.t,plane:p.id,id:m.id})}this.events.push({type:'explosion',t:this.t,p:k.slice(),size:3});this.events.push({type:'meteorVzryv',t:this.t,id:m.id,p:k.slice()})}
    for(const p of this.planes)if(p.alive&&len(sub(p.p,k))<R){this.killPlane(p,null,'meteor');this.events.push({type:'meteorSbil',t:this.t,plane:p.id,id:m.id})}
    if(udar){this.events.push({type:'explosion',t:this.t,p:m.p1.slice(),size:3});this.events.push({type:'meteorUdar',t:this.t,id:m.id,p:m.p1.slice()});this.meteory.splice(i,1)}}}
  /* крыша в точке (мосты не в счёт: камень падает на башню или землю) */
