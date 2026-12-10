@@ -69,10 +69,17 @@ export class ArenaSim extends Air3D{
   Object.assign(pl,{p:pos,q:qLook([-side,0,(this.rng()-.5)*.3]),speed:P.cruise,av:[0,0,0],hp:P.hp,alive:true,crashed:false,wreckT:0,
    gunCool:0,missileCool:0,flareCool:0,missiles:LOAD.missiles,flares:LOAD.flares,lockId:null,lockKind:null,lockT:0,locked:false,targetId:null,targetKind:null,targetHold:0,pullStart:null,lastHitBy:null,lastHitT:-99,firing:false});
   pl.ai={think:0,cmd:{pitch:0,roll:0,yaw:0,throttle:null,fire:false},noise:[0,0,0],noiseT:0,lastMissile:-99,evading:0};
+  if(pl.kind==='human'&&this.t===pl.joinT&&process.env.HVOST!=='0')this.naHvost(pl);/* MAGNIT=0, HVOST=0 — замер «до» */
   pl.spawnT=this.t;if(pl.pilot&&pl.kind!=='human')pl.pilot.spawn(this,pl);
   if(this.as?.id===pl.id)this.as.usilit(pl);
   this.events.push({type:'spawn',t:this.t,plane:pl.id})}
 
+ /* новичок при входе (первый вылет) рождается в 650 м за хвостом своей цели, носом на неё — первое попадание в первые секунды, как цель перед носом в учебной миссии Ace Combat.
+    Замер pervoe.mjs: из точки входа на краю (1700 м от центра) до мухи ближе 1000 м — медиана 13 с */
+ naHvost(pl){this.autoTarget(pl);const t=this.findTarget(pl.targetId,pl.targetKind);if(!t||t.kind!=='plane'||!t.ref.alive)return;
+  const f=this.fwd(t.ref),h=Math.hypot(f[0],f[2])||1,fh=[f[0]/h,0,f[2]/h],p=add(t.p,mul(fh,-650));if(Math.hypot(p[0],p[2])>SIM.WORLD.radius-700)return;
+  const zem=Math.max(SIM.terrainHeight(p[0],p[2]),this.cityHeightAt(p[0],p[2]));p[1]=Math.max(t.p[1],zem+120);
+  if(this.cityHeightAt(p[0],p[2],p[1])>p[1]-30)return;pl.p=p;pl.q=qLook(norm(sub(t.p,p)));pl.lockT=0}
  // человек занимает место зелёной мухи; её мозг на это время не учится (чужое управление — не её опыт)
  join(name,trofei=[]){const pl=this.planes.find(p=>p.team===0&&p.kind==='fly');if(!pl)return null;
   if(pl.pilot){pl.pilot.head.feedback(0,true);pl.pilot.sortie=null}
@@ -173,7 +180,14 @@ export class ArenaSim extends Air3D{
   const flies=this.planes.filter(o=>o.alive&&o.team!==pl.team&&o.pilot);if(!flies.length)return super.autoTarget(pl);
   const w=o=>o.pilot.stats.smooth??o.pilot.stats.strength??0;flies.sort((a,b)=>w(a)-w(b));pl.targetId=flies[0].id;pl.targetKind='plane';pl.lockT=0}
  // пули новичка цепляют в радиусе 9 м вместо 4,6 (фора пока есть фора); попадания по-прежнему считает сервер
- weapons(pl,cmd,dt){const n=this.bullets.length;this.nagrevOruzhie(pl,cmd,dt);const F=this.fora(pl);if(F)for(let i=n;i<this.bullets.length;i++)this.bullets[i].r=P.hitRadius+(9-P.hitRadius)*F}
+ weapons(pl,cmd,dt){const n=this.bullets.length;this.nagrevOruzhie(pl,cmd,dt);const F=this.fora(pl);if(F)for(let i=n;i<this.bullets.length;i++)this.bullets[i].r=P.hitRadius+(9-P.hitRadius)*F;this.magnit(pl,n,F)}
+ /* магнит пуль, как пушка в Ace Combat: очередь человека доворачивается в упреждение мухи, если та ближе 1000 м и в конусе у носа —
+    с форой новичка конус 6°, без форы 3,5°; на перегреве ≥85% магнит молчит (держать огонь без перерыва по-прежнему мимо); аса не цепляет.
+    Замер pervoe.mjs (новичок клавишами, 10 зёрен): первое попадание медиана 24,2 с, за 10 с — 2 из 10 */
+ magnit(pl,n,F){if(pl.kind!=='human'||process.env.MAGNIT==='0'||n>=this.bullets.length||(pl.nagrev||0)>=.85)return;const A=.06+.05*F,f=this.fwd(pl);let best=null,ba=A;
+  for(const o of this.planes){if(!o.alive||o.team===pl.team||this.as?.id===o.id)continue;const L=sub(this.leadPoint(pl,o.p,this.vel(o)),pl.p),d=len(L);if(d>1000)continue;
+   const u=norm(L),a=Math.acos(clamp(dot(u,f),-1,1));if(a<ba){ba=a;best=u}}
+  if(!best)return;for(let i=n;i<this.bullets.length;i++){const b=this.bullets[i];if(b.owner!==pl.id||b.kind!=='gun')continue;b.v=add(mul(best,P.gunSpeed),mul(f,pl.speed))}}
  stepBullets(dt){const keep=[];
   for(const b of this.bullets){const prev=b.p;b.p=add(b.p,mul(b.v,dt));b.life-=dt;let hit=false;
    /* пушечный бонус (7 м, ×1,5) — только пулям человека: мухи целятся точно, им бонус давал мгновенное убийство (Fable 29.11) */

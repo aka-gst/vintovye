@@ -14,7 +14,7 @@ import {udar} from './udar.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=8';
 const vylet=vyletM.sozdat();let zaklinBylo=false,zaklinT=0,greetsyaBylo=false;let upalV=null,smertV=null;
-const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,mul,norm}=SIM.math;
+const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,sub,mul,norm}=SIM.math;
 SIM.setRelief(SIM.ARENA_STOLBY);// скальные столбы арены — тот же рельеф, что у сервера (до постройки вида)
 SIM.setGorod(SIM.ARENA_GOROD);/* город небоскрёбов — тот же, что у сервера (08.12) */
 const $=id=>document.getElementById(id);
@@ -168,9 +168,11 @@ function interpolate(){if(!snaps.length)return;let a=snaps[0],b=snaps[snaps.leng
 
 // трассеры — косметика клиента: по флагу «стреляет» из снимка, без попаданий (попадания считает сервер)
 const gunT=new Map();
+/* свои трассеры уходят туда же, куда магнит пуль сервера (arena-sim.mjs magnit): в упреждение мухи в конусе 6° ближе 1000 м */
+function magnitK(pl,f){if((pl.nagrev||0)>=.85)return f;let best=f,ba=.11;for(const o of mirror.planes){if(!o.alive||o.team===pl.team||o.id===aceId)continue;const L=sub(mirror.leadPoint(pl,o.p,mirror.vel(o)),pl.p),d=Math.hypot(...L);if(d>1000)continue;const u=mul(L,1/d),a=Math.acos(Math.max(-1,Math.min(1,u[0]*f[0]+u[1]*f[1]+u[2]*f[2])));if(a<ba){ba=a;best=u}}return best}
 function stepBullets(dt){for(const pl of mirror.planes){if(!pl.alive||!pl.firing){gunT.set(pl.id,0);continue}let t=(gunT.get(pl.id)||0)-dt;
-  while(t<=0){t+=P.gunRate;const f=mirror.fwd(pl),r=mirror.right(pl);for(const side of[-1,1]){const muzzle=add(add(pl.p,mul(r,side*2.2)),mul(f,4));
-    mirror.bullets.push({p:muzzle,v:add(mul(f,P.gunSpeed),mul(f,pl.speed)),life:P.gunLife,team:pl.team,kind:'gun'})}}gunT.set(pl.id,t)}
+  while(t<=0){t+=P.gunRate;const f=mirror.fwd(pl),r=mirror.right(pl),d=pl.id===slot?magnitK(pl,f):f;for(const side of[-1,1]){const muzzle=add(add(pl.p,mul(r,side*2.2)),mul(f,4));
+    mirror.bullets.push({p:muzzle,v:add(mul(d,P.gunSpeed),mul(f,pl.speed)),life:P.gunLife,team:pl.team,kind:'gun'})}}gunT.set(pl.id,t)}
  for(const b of mirror.bullets){b.p=add(b.p,mul(b.v,dt));b.life-=dt}mirror.bullets=mirror.bullets.filter(b=>b.life>0&&b.p[1]>SIM.terrainHeight(b.p[0],b.p[2]))}
 
 // ---------- ввод ----------
