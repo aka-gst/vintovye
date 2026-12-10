@@ -8,6 +8,7 @@ import {metki} from './metki.mjs?v=7';
 import {ozhivit,portret,forma} from './oblik.mjs?v=4';
 import {tablo as tabloM} from './tablo.mjs?v=4';
 import * as rez from './rezhisser.mjs?v=5';
+import {sledy} from './sledy.mjs?v=2';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=8';
 const vylet=vyletM.sozdat();let zaklinBylo=false,zaklinT=0,greetsyaBylo=false;let upalV=null,smertV=null;
@@ -21,7 +22,7 @@ const DELAY=.11;// показываем мир на 110 мс в прошлом �
 const mirror=new SIM.Air3D();mirror.start({seed:1,scale:1,control:'watch',timeLimit:1e12});mirror.running=false;mirror.ground=[];mirror.planes=[];
 for(let i=0;i<8;i++){const pl=mirror.makePlane(i,i<4?0:1,[0,-500,0],[1,0,0],'fighter',i);pl.alive=false;pl.crashed=true;pl.kind=i<4?'bot':'fly';mirror.planes.push(pl)}
 mirror.player=null;mirror.events=[];
-const view=new Air3DView($('stage'));ukrasit(view);ozhivit(view);metki(view,{tip:id=>({rank:flyStats[id]?.rank||'МУХА',as:id===aceId,chelovek:mirror.planes[id]?.kind==='human',portret:mirror.planes[id]?.kind==='human'?null:portret(id,mirror.planes[id]?.team??1)})});
+const view=new Air3DView($('stage'));ukrasit(view);ozhivit(view);sledy(view);metki(view,{tip:id=>({rank:flyStats[id]?.rank||'МУХА',as:id===aceId,chelovek:mirror.planes[id]?.kind==='human',portret:mirror.planes[id]?.kind==='human'?null:portret(id,mirror.planes[id]?.team??1)})});
 const kogo=tabloM(view,{portret:(id,t)=>mirror.planes[id]?.kind==='human'?null:portret(id,t),forma:id=>mirror.planes[id]?.kind==='human'?'ПИЛОТ':forma(id),zritel:()=>slot==null});view.show(true);view.addRings(SIM.SKLADY);view.addStolby(SIM.ARENA_STOLBY);
 // мухи — мухами (процедурная модель modules/muha-3d.js), люди — самолётами; ?vid=samolet — прежний вид для сравнения
 const VID_MUHI=new URLSearchParams(location.search).get('vid')!=='samolet';view.vidMuhi=id=>VID_MUHI&&mirror.planes[id]?.kind!=='human';maskot.emblema(view);maskot.vKartochku($('maskot'));
