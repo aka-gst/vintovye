@@ -7,7 +7,7 @@ import {ukrasit} from './mir-areny.mjs?v=16';
 import {metki} from './metki.mjs?v=7';
 import {ozhivit,portret,forma} from './oblik.mjs?v=4';
 import {tablo as tabloM} from './tablo.mjs?v=4';
-import * as rez from './rezhisser.mjs?v=4';
+import * as rez from './rezhisser.mjs?v=5';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=8';
 const vylet=vyletM.sozdat();let zaklinBylo=false,zaklinT=0,greetsyaBylo=false;let upalV=null,smertV=null;

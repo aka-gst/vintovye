@@ -1,9 +1,9 @@
 {
  "name": "mozg-muhi",
- "version": "1.0.0",
+ "version": "1.1.0",
  "source": "muha web/muha/mb-fly.mjs@f52dea6 + vintovye mmo/server/pilots.mjs; схема MaleCNS v1.0",
  "files": {
   "mb-circuit.json": "6abd354d9f687ef7ce394ddca244b2503c627f8986e9a33437bb679665ee8da3",
-  "mozg-muhi.js": "f84924fdcda23e36124e188423e2c54e99381a1872d2ae19980946f188df13e1"
+  "mozg-muhi.js": "f564608bf6dfe1144596c33631602ce0f2f49af9bcf77fe99fdfcad967ace891"
  }
 }

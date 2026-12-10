@@ -9,7 +9,7 @@
 //    берётся лучшая валентность, учится только KC→MBON дофаминовым TD(0) на наградах боя.
 import {createRequire} from 'node:module';
 // мозг — общий модуль _obshchee/mozg-muhi (vendor в Game/vendor, тег и sha в MANIFEST.json рядом)
-const MozgMuhi=createRequire(import.meta.url)('../../vendor/mozg-muhi@v1.0.0/mozg-muhi.js');
+const MozgMuhi=createRequire(import.meta.url)('../../vendor/mozg-muhi@v1.1.0/mozg-muhi.js');
 import {SIM,add,sub,mul,len,norm,dot,clamp,P} from './arena-sim.mjs';
 const {qrot,FWD}=SIM;
 

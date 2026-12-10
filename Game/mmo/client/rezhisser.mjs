@@ -51,7 +51,7 @@ export function sobytie(e,{m,view,lenta,vKadre,zritel}){
  const kto=k?k.callsign.replace(' ★',''):'',kogo=v.callsign.replace(' ★','').replace('МУХА','МУХУ').replace(/^ПИЛОТ/,'ПИЛОТА');
  const text=k?`${kto} СБИЛА ${kogo}`:e.reason==='meteor'?`${kogo} — ПОД МЕТЕОРИТ`:`${v.callsign.replace(' ★','')} ${/^ПИЛОТ/.test(v.callsign)?'РАЗБИЛСЯ':'РАЗБИЛАСЬ'}${e.reason==='building'?' О БАШНЮ':''}`;
  const p=e.p||v.p,svoe=e.by===hero||e.plane===hero;
- if(!(zritel&&(svoe||vKadre(p)))){lenta(text,k?.team);return}
+ /* вне кадра — только лента сбитий с портретами (tablo.mjs); текстом не дублируем: на 390 строка «X СБИЛА Y» налезала на ленту */if(!(zritel&&(svoe||vKadre(p))))return
  // в кадре или у героя: замедление, камера режется на жертву, подпись по центру (в ленту не дублируем)
  if(k)view.say(text,k.team?'#ff8a7a':'#8dffb0',2);slowUntil=clock+KILLCAM;sostoyanie.killcam++;sostoyanie.perekhodov++;kadrNa=v.id;kadrDo=clock+3.1;posle=k?.id??null;{
   for(let i=0;i<16;i++)view.smoke.add(p,[(Math.random()-.5)*90,Math.random()*40,(Math.random()-.5)*90],2.4,2.2,1.4,[.16,.14,.12],.95,.25,-28)}}
