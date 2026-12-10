@@ -10,6 +10,7 @@ import {tablo as tabloM} from './tablo.mjs?v=4';
 import * as rez from './rezhisser.mjs?v=5';
 import {sledy} from './sledy.mjs?v=2';
 import {rakursy} from './rakursy.mjs?v=1';
+import {udar} from './udar.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=8';
 const vylet=vyletM.sozdat();let zaklinBylo=false,zaklinT=0,greetsyaBylo=false;let upalV=null,smertV=null;
@@ -23,7 +24,7 @@ const DELAY=.11;// показываем мир на 110 мс в прошлом �
 const mirror=new SIM.Air3D();mirror.start({seed:1,scale:1,control:'watch',timeLimit:1e12});mirror.running=false;mirror.ground=[];mirror.planes=[];
 for(let i=0;i<8;i++){const pl=mirror.makePlane(i,i<4?0:1,[0,-500,0],[1,0,0],'fighter',i);pl.alive=false;pl.crashed=true;pl.kind=i<4?'bot':'fly';mirror.planes.push(pl)}
 mirror.player=null;mirror.events=[];
-const view=new Air3DView($('stage'));ukrasit(view);ozhivit(view);sledy(view);const rakurs=rakursy(view);metki(view,{tip:id=>({rank:flyStats[id]?.rank||'МУХА',as:id===aceId,chelovek:mirror.planes[id]?.kind==='human',portret:mirror.planes[id]?.kind==='human'?null:portret(id,mirror.planes[id]?.team??1)})});
+const view=new Air3DView($('stage'));ukrasit(view);ozhivit(view);sledy(view);const rakurs=rakursy(view);const udarM=udar(view);metki(view,{tip:id=>({rank:flyStats[id]?.rank||'МУХА',as:id===aceId,chelovek:mirror.planes[id]?.kind==='human',portret:mirror.planes[id]?.kind==='human'?null:portret(id,mirror.planes[id]?.team??1)})});
 const kogo=tabloM(view,{portret:(id,t)=>mirror.planes[id]?.kind==='human'?null:portret(id,t),forma:id=>mirror.planes[id]?.kind==='human'?'ПИЛОТ':forma(id),zritel:()=>slot==null});view.show(true);view.addRings(SIM.SKLADY);view.addStolby(SIM.ARENA_STOLBY);
 // мухи — мухами (процедурная модель modules/muha-3d.js), люди — самолётами; ?vid=samolet — прежний вид для сравнения
 const VID_MUHI=new URLSearchParams(location.search).get('vid')!=='samolet';view.vidMuhi=id=>VID_MUHI&&mirror.planes[id]?.kind!=='human';maskot.emblema(view);maskot.vKartochku($('maskot'));
@@ -249,4 +250,4 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  if(razb)$('dead').innerHTML=vylet.razbor(upalV==null?null:Math.max(1,Math.ceil(Math.max(3-(tv-upalV)/1000,5-(tv-smertV)/1000))));else if(pogib&&me.crashed)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__arena={rakurs,rez:rez.sostoyanie,vKadre,mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},get roster(){return roster},get posled(){return posled},vylet,get asInfo(){return asInfo},keys,touch};
+window.__arena={rakurs,udarM,rez:rez.sostoyanie,vKadre,mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},get roster(){return roster},get posled(){return posled},vylet,get asInfo(){return asInfo},keys,touch};
