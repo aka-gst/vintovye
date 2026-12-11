@@ -223,7 +223,7 @@ function drawBoard(){for(const x of roster)if(x.kind==='human'||view.planeObjs?.
 function napryazhenie(){const me=mirror.player;if(slot==null)return .5;if(!me||!me.alive)return .2;if(me.warn?.missile||me.firing)return 1;
  let d=1e9;for(const p of mirror.planes)if(p.alive&&p.team!==me.team)d=Math.min(d,Math.hypot(p.p[0]-me.p[0],p.p[1]-me.p[1],p.p[2]-me.p[2]));return d<700?1:d<1500?.7:.15}
 /* ответ вылета: новое задание, +очки за сбитие, задание выполнено */
-function zadanieSay(pl){if(!pl)return;if(pl.zadanie==='novoe'){view.say(`ЗАДАНИЕ: ${pl.zad.kratko}`,'#ffd25a',3);lenta(`Задание вылета — ${pl.zad.tekst}. Выполнишь — +150 к рангу`);return}
+function zadanieSay(pl){if(!pl)return;if(pl.zadanie==='novoe'){/* без крупной надписи под прицелом: задание уже в ленте сверху и в строке слева; на старте за хвостом цель как раз под прицелом (оба свежих игрока 11.12: «ЗАДАНИЕ поверх кадра») */lenta(`Задание вылета — ${pl.zad.tekst}. Выполнишь — +150 к рангу`);return}
  if(pl.r)view.say(`+${pl.plus} ${pl.r}${pl.zv?' ★':''}`,'#ffd25a',1.8);if(pl.zadanie==='proval'){view.say(`ЗАДАНИЕ «${pl.zad.kratko}» ПРОВАЛЕНО`,'#ffb36b',2.2);return}
  const z=pl.zadanie==='ok'?pl:pl.zadOk;if(z){view.say(`ЗАДАНИЕ «${z.zad.kratko}» ✓ +${z.plus}`,'#8dffb0',2.6);sait.zvuk('zadanie')}}
 // ---------- цикл ----------
