@@ -69,15 +69,17 @@ export class ArenaSim extends Air3D{
   Object.assign(pl,{p:pos,q:qLook([-side,0,(this.rng()-.5)*.3]),speed:P.cruise,av:[0,0,0],hp:P.hp,alive:true,crashed:false,wreckT:0,
    gunCool:0,missileCool:0,flareCool:0,missiles:LOAD.missiles,flares:LOAD.flares,lockId:null,lockKind:null,lockT:0,locked:false,targetId:null,targetKind:null,targetHold:0,pullStart:null,lastHitBy:null,lastHitT:-99,firing:false});
   pl.ai={think:0,cmd:{pitch:0,roll:0,yaw:0,throttle:null,fire:false},noise:[0,0,0],noiseT:0,lastMissile:-99,evading:0};
-  if(pl.kind==='human'&&this.t===pl.joinT&&process.env.HVOST!=='0')this.naHvost(pl);/* MAGNIT=0, HVOST=0 — замер «до» */
+  if(pl.kind==='human'&&this.t===pl.joinT&&process.env.HVOST!=='0')this.naHvost(pl);else if(pl.kind==='human'&&process.env.KBOYU!=='0')this.naHvost(pl,1200,true);/* MAGNIT=0, HVOST=0 — замер «до» */
   pl.spawnT=this.t;if(pl.pilot&&pl.kind!=='human')pl.pilot.spawn(this,pl);
   if(this.as?.id===pl.id)this.as.usilit(pl);
   this.events.push({type:'spawn',t:this.t,plane:pl.id})}
 
  /* новичок при входе (первый вылет) рождается в 650 м за хвостом своей цели, носом на неё — первое попадание в первые секунды, как цель перед носом в учебной миссии Ace Combat.
     Замер pervoe.mjs: из точки входа на краю (1700 м от центра) до мухи ближе 1000 м — медиана 13 с */
- naHvost(pl){this.autoTarget(pl);const t=this.findTarget(pl.targetId,pl.targetKind);if(!t||t.kind!=='plane'||!t.ref.alive)return;
-  const f=this.fwd(t.ref),h=Math.hypot(f[0],f[2])||1,fh=[f[0]/h,0,f[2]/h],p=add(t.p,mul(fh,-650));if(Math.hypot(p[0],p[2])>SIM.WORLD.radius-700)return;
+/* после гибели (не первый вход) — в 1200 м сбоку от цели, носом на неё: не на хвост (без даровой очереди), но бой рядом.
+    Свежий игрок 11.12: «после сбития кидает за 3–7 км, минута на перелёт без боя»; kontakt.mjs, 8 зёрен × 4 мин: до мухи ближе 1000 м медиана 11 → 1,7 с, 90% 21,1 → 2,3 с; сбил 35 → 27, сбит 20 → 23 (в гуще боя опаснее). KBOYU=0 — замер «до» */
+ naHvost(pl,R=650,sboku=false){this.autoTarget(pl);const t=this.findTarget(pl.targetId,pl.targetKind);if(!t||t.kind!=='plane'||!t.ref.alive)return;
+  const f=this.fwd(t.ref),h=Math.hypot(f[0],f[2])||1,sg=this.rng()<.5?1:-1,fh=sboku?[-f[2]/h*sg,0,f[0]/h*sg]:[f[0]/h,0,f[2]/h],p=add(t.p,mul(fh,-R));if(Math.hypot(p[0],p[2])>SIM.WORLD.radius-700)return;
   const zem=Math.max(SIM.terrainHeight(p[0],p[2]),this.cityHeightAt(p[0],p[2]));p[1]=Math.max(t.p[1],zem+120);
   if(this.cityHeightAt(p[0],p[2],p[1])>p[1]-30)return;pl.p=p;pl.q=qLook(norm(sub(t.p,p)));pl.lockT=0}
  // человек занимает место зелёной мухи; её мозг на это время не учится (чужое управление — не её опыт)

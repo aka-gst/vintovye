@@ -36,7 +36,7 @@ export function sozdat(){
     tek.o+=o;tek.sbil.push({r,zv,o});sberech();return{plus:o,r,zv,zadOk}}
    if(e.type==='kill'&&e.plane===slot){const sek=t-tek.t0,byl=tek.byl,novyi=tek.o>0&&(!byl||tek.o>byl.o);
     /* почему погиб — главный урок новичку (приёмка 07.12: оба раза «о землю», а разбор молчал) */
-    const prichina=e.reason==='ground'?'разбился о землю — держи высоту, следи за полоской ВЫСОТА':e.reason==='building'?'врезался в дом':e.reason==='collision'?'столкновение в воздухе':e.by!=null?`сбит: ${imya(e.by)||'противник'}${e.reason==='missile'?' ракетой — сыпь ловушки (C), когда «РАКЕТА!»':e.reason==='gun'?' из пушки — не лети прямо у него на носу':''}`:'';
+    const prichina=e.reason==='meteor'?'накрыл метеорит — когда на земле красный круг, за 3 с уйди из него в сторону':e.reason==='ground'?'разбился о землю — держи высоту, следи за полоской ВЫСОТА':e.reason==='building'?'врезался в дом':e.reason==='collision'?'столкновение в воздухе':e.by!=null?`сбит: ${imya(e.by)||'противник'}${e.reason==='missile'?' ракетой — сыпь ловушки (C), когда «РАКЕТА!»':e.reason==='gun'?' из пушки — не лети прямо у него на носу':''}`:'сбит — смотри ленту справа сверху: там, кто и чем';
     itog={...tek,sek,rang:rang(tek.o),byl,novyi,sled:sledRang(tek.o),prichina};
     if(novyi){rekord={o:tek.o,rang:itog.rang,sbil:tek.sbil.length};pisat(rekord)}tek=null}
    return zadOk},
