@@ -12,7 +12,7 @@ import {sledy} from './sledy.mjs?v=2';
 import {rakursy} from './rakursy.mjs?v=1';
 import {udar} from './udar.mjs?v=1';
 import * as maskot from './maskot.mjs?v=1';
-import * as vyletM from './vylet.mjs?v=8';
+import * as vyletM from './vylet.mjs?v=9';
 const vylet=vyletM.sozdat();let zaklinBylo=false,zaklinT=0,greetsyaBylo=false;let upalV=null,smertV=null;
 const SIM=globalThis.VintovyeAir3D,{P}=SIM,{add,sub,mul,norm}=SIM.math;
 SIM.setRelief(SIM.ARENA_STOLBY);// скальные столбы арены — тот же рельеф, что у сервера (до постройки вида)

@@ -13,13 +13,15 @@ const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
 export function sozdat(){
  let nomer=0,tek=null,itog=null,rekord=chitat(),proshloe=null;
+ /* рекорд пишется в миг каждого начисления, а не при гибели: перезагрузка или закрытая вкладка посреди вылета не теряют очки (свод п.29; было — терялся весь вылет) */
+ const sberech=()=>{if(tek.o>0&&(!rekord||tek.o>rekord.o)){rekord={o:tek.o,rang:rang(tek.o),sbil:tek.sbil.length};pisat(rekord)}};
  return{
   get tek(){return tek},get nomer(){return nomer},get itog(){return itog},get rekord(){return rekord},
   // e — событие сервера; slot — моё место; t — время сервера; rankOf(id) — метка мухи; aceId — ★
   sobytie(e,{slot,t,rankOf,aceId,asUroven=1,vysotaNad=()=>999,nagrev=0,asEst=true,imya=()=>''}){if(slot==null)return null;
    /* повторное рождение того же вылета (событие пришло после начала по живому самолёту) — не новый вылет */
    if(e.type==='spawn'&&e.plane===slot&&tek&&!tek.sbil.length&&!tek.popal&&t-tek.t0<3){tek.t0=t;return null}
-   if(e.type==='spawn'&&e.plane===slot){nomer++;const zad=Z.vybrat(proshloe,undefined,Math.random,asEst);proshloe=zad.id;tek={n:nomer,t0:t,o:0,sbil:[],popal:0,zad};itog=null;return{zadanie:'novoe',zad}}
+   if(e.type==='spawn'&&e.plane===slot){nomer++;const zad=Z.vybrat(proshloe,undefined,Math.random,asEst);proshloe=zad.id;tek={n:nomer,t0:t,o:0,sbil:[],popal:0,zad,byl:rekord};itog=null;return{zadanie:'novoe',zad}}
    /* ракета, пущенная до гибели, сбила уже после неё — засчитать в только что закончившийся вылет (ранг и рекорд пересчитать) */
    /* сбил аса — трофей вылета (золотая раскраска) */
    if(e.type==='as'&&e.chto==='sbit'&&e.by===slot){const v=tek||itog;if(v)v.trofei=e.imya;return null}
@@ -28,11 +30,11 @@ export function sozdat(){
      if(!rekord||itog.o>rekord.o){itog.novyi=true;rekord={o:itog.o,rang:itog.rang,sbil:itog.sbil.length};pisat(rekord)}return{plus:o,r,zv}}return null}
    if(e.type==='hit'&&e.by===slot)tek.popal++;
    /* задание вылета: выполнено этим событием — бонус в очки ранга (сбитие, если оно же, засчитается ниже) */
-   let zadOk=null;if(Z.proverit(tek.zad,e,{slot,t,aceId,vysotaNad,nagrev})){tek.o+=Z.BONUS;zadOk={plus:Z.BONUS,zadanie:'ok',zad:tek.zad}}
+   let zadOk=null;if(Z.proverit(tek.zad,e,{slot,t,aceId,vysotaNad,nagrev})){tek.o+=Z.BONUS;sberech();zadOk={plus:Z.BONUS,zadanie:'ok',zad:tek.zad}}
    if(tek.zad.novyiProval){tek.zad.novyiProval=false;zadOk={zadanie:'proval',zad:tek.zad}}
    if(e.type==='kill'&&e.by===slot&&e.plane>=4){const r=rankOf(e.plane),zv=e.plane===aceId,o=(OCHKI[r]??100)+(zv?ZVEZDA*asUroven:0);
-    tek.o+=o;tek.sbil.push({r,zv,o});return{plus:o,r,zv,zadOk}}
-   if(e.type==='kill'&&e.plane===slot){const sek=t-tek.t0,byl=rekord,novyi=tek.o>0&&(!byl||tek.o>byl.o);
+    tek.o+=o;tek.sbil.push({r,zv,o});sberech();return{plus:o,r,zv,zadOk}}
+   if(e.type==='kill'&&e.plane===slot){const sek=t-tek.t0,byl=tek.byl,novyi=tek.o>0&&(!byl||tek.o>byl.o);
     /* почему погиб — главный урок новичку (приёмка 07.12: оба раза «о землю», а разбор молчал) */
     const prichina=e.reason==='ground'?'разбился о землю — держи высоту, следи за полоской ВЫСОТА':e.reason==='building'?'врезался в дом':e.reason==='collision'?'столкновение в воздухе':e.by!=null?`сбит: ${imya(e.by)||'противник'}${e.reason==='missile'?' ракетой — сыпь ловушки (C), когда «РАКЕТА!»':e.reason==='gun'?' из пушки — не лети прямо у него на носу':''}`:'';
     itog={...tek,sek,rang:rang(tek.o),byl,novyi,sled:sledRang(tek.o),prichina};
