@@ -126,7 +126,10 @@ function paraVKadr(view,sim,h,H,cam){let e=null,bd=900;for(const p of sim.planes
   if(ok(E.clone().project(view.camera),.9)&&ok(H.clone().project(view.camera),.85)){view.dovorotVrag=(view.dovorotVrag||0)+1;return}}
  view.camera.quaternion.copy(q0)}
 // одинаковая надпись подряд (две ракеты — два «ПРОМАХ») — не дублировать строку, а продлить
-function nadpisi(view){const sy=view.say.bind(view);view.say=(text,color,life=1.6)=>{const m=view.messages.find(x=>x.text===text&&x.max-x.life<1.2);if(m){m.life=m.max=Math.max(m.life,life);return}sy(text,color,life)}}
+/* надпись шире экрана (390: «СТВОЛ ГРЕЕТСЯ — КОРОЧЕ ОЧЕРЕДЬ, ТОЧНЕЕ» резалась с обоих краёв) — делится на две строки по « — » или по середине */
+function nadpisi(view){const sy0=view.say.bind(view),shir=t=>{const c=view.hctx;if(!c||!view.w)return 0;c.save();c.font='900 20px system-ui';const w=c.measureText(t).width;c.restore();return w};
+ const sy=(text,color,life)=>{if(shir(text)<=view.w-16)return sy0(text,color,life);let i=text.indexOf(' — ');let a,b;if(i>0){a=text.slice(0,i);b=text.slice(i+3)}else{const sp=[...text.matchAll(/ /g)].map(m=>m.index);if(!sp.length)return sy0(text,color,life);i=sp.reduce((x,y)=>Math.abs(y-text.length/2)<Math.abs(x-text.length/2)?y:x);a=text.slice(0,i);b=text.slice(i+1)}sy0(a,color,life);sy0(b,color,life)};
+ view.say=(text,color,life=1.6)=>{const m=view.messages.find(x=>(x.text===text||x.text===text.split(' — ')[0])&&x.max-x.life<1.2);if(m){m.life=m.max=Math.max(m.life,life);return}sy(text,color,life)}}
 
 // вес и масштаб (07.12, Сергей: «мухи мелко и игрушечно»): муха в кадре крупнее в 1,7 раза (хитбокс прежний — только вид);
 // попадание героя — вспышка-искра на цели и толчок камеры, попадание по герою — толчок сильнее (Swink «Game Feel»:

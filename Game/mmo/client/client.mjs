@@ -195,6 +195,8 @@ function sendInput(dt){sendT-=dt;if(!room||sendT>0)return;sendT=1/30;const k=c=>
  const m={pitch:(k('KeyS')||k('ArrowDown')?1:0)-(k('KeyW')||k('ArrowUp')?1:0)+touch.y,roll:(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0)+touch.x,yaw:(k('KeyE')?1:0)-(k('KeyQ')?1:0),
   throttle:k('ShiftLeft')||k('ShiftRight')||touch.boost?'boost':k('KeyZ')?'brake':null,fire:k('Space')||touch.fire,
   missile:edges.has('KeyF')||edges.has('KeyX')||touch.missile,flare:edges.has('KeyC')||touch.flare,cycleTarget:edges.has('Tab')};
+ /* ракета без захвата не уходит «в никуда» (свежий игрок 11.12: «захват не увидел, ракета ушла в никуда, РАК 08→07»): подсказка вместо пуска */
+ const me=mirror.player;if(m.missile&&me?.alive&&!me.locked){m.missile=false;view.say('НЕТ ЗАХВАТА — ДЕРЖИ ЦЕЛЬ В РАМКЕ','#ffb36b',1.6)}
  edges.clear();touch.missile=touch.flare=false;room.send('in',m)}
 
 // лента сбитий и проверка «точка в кадре»
