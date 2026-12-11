@@ -44,7 +44,7 @@ export class ArenaSim extends Air3D{
  /* вызывается из weapons() ниже (там же фора новичка) */
  nagrevOruzhie(pl,cmd,dt){if(pl.kind!=='human'||process.env.NAGREV==='0')return super.weapons(pl,cmd,dt);/* NAGREV=0 — замер «до» */
   pl.nagrev=pl.nagrev||0;const strelyaet=cmd.fire&&!pl.zaklin;
-  if(strelyaet)pl.nagrev=Math.min(1,pl.nagrev+dt/NAGREV_ZA);else pl.nagrev=Math.max(0,pl.nagrev-dt*(pl.zaklin?.5:OSTYV));
+  if(strelyaet)pl.nagrev=Math.min(this.fora(pl)>0&&process.env.KLIN_FORA!=='1'?.8:1,pl.nagrev+dt/NAGREV_ZA);/* пока фора новичка — ствол не клинит (потолок 80%: разброс растёт, магнит ещё цепляет); свежий игрок 11.12: «зажал Пробел 1,5 с — ЗАКЛИНИЛО, подсказка пришла уже после». KLIN_FORA=1 — замер «до» */else pl.nagrev=Math.max(0,pl.nagrev-dt*(pl.zaklin?.5:OSTYV));
   if(pl.nagrev>=1&&!pl.zaklin){pl.zaklin=true;this.events.push({type:'zaklin',t:this.t,plane:pl.id})}else if(pl.zaklin&&pl.nagrev<=0)pl.zaklin=false;/* клин — до полного остывания, 2 с без пушки (приёмка: клин 1,4 с почти ничего не стоил) */
   const n0=this.bullets.length;super.weapons(pl,strelyaet?cmd:{...cmd,fire:false},dt);
   const s=.08*pl.nagrev**1.5;/* 30% — 0,009 рад (точно), 60% — 0,026 (мимо на 400 м), 90% — 0,047 (веер) */if(s>0)for(let i=n0;i<this.bullets.length;i++){const b=this.bullets[i];if(b.owner!==pl.id||b.kind!=='gun')continue;const v=len(b.v);
