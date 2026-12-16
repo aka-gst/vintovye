@@ -1,2 +1,0 @@
-ВИНТОВЫЕ v32 — JavaScript syntax check
-16/16 JavaScript source files: PASS (node --check)

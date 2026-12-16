@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c1a12;color:#8dffb0;
 #maskot[hidden]{display:none}#maskot{display:block;margin:-6px auto 2px;width:96px;height:96px}@media (max-height:500px){#maskot{width:56px;height:56px;margin:-4px auto 0}}
 #card h1{margin:0 0 8px;font:900 26px ui-monospace,Menlo,monospace;color:#8dffb0}#card p{margin:0 0 10px}#card .goal{color:#ffd25a;font-weight:800}#card .keys{font:700 11px ui-monospace,Menlo,monospace;opacity:.8}
 #go{display:block;width:100%;min-height:52px;margin:6px 0 12px;border:0;border-radius:10px;background:#8dffb0;color:#06210f;font:900 20px ui-monospace,Menlo,monospace;cursor:pointer}
-#more,#smotret{color:#8dffb0;font:700 12px ui-monospace,Menlo,monospace;display:inline-block;padding:10px 6px;min-height:44px;box-sizing:border-box;line-height:24px}
+#smotret{color:#8dffb0;font:700 12px ui-monospace,Menlo,monospace;display:inline-block;padding:10px 6px;min-height:44px;box-sizing:border-box;line-height:24px}
 #me{position:fixed;left:12px;top:60px;font:800 12px ui-monospace,Menlo,monospace;color:#fff;text-shadow:0 1px 2px #000}#me b{color:#ffd25a}
 #lenta{position:fixed;left:50%;top:96px;transform:translateX(-50%);text-align:center;font:900 13px ui-monospace,Menlo,monospace;text-shadow:0 1px 3px #000;pointer-events:none}#lenta div{margin:2px 0}#lenta .krasn{color:#ff8a7a}#lenta .zel{color:#8dffb0}
 #dead{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);font:900 18px system-ui;color:#ff4b3e;text-shadow:0 2px 4px #000}

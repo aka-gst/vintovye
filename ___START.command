@@ -1,5 +1,5 @@
 #!/bin/bash
-# Жми дважды — «Арена мух»: сетевой 3D-бой против мух-пилотов (главный режим Винтовых).
-# Одиночные режимы v34 (вид сверху, Classic, 3D-бой с ботами, Bullet Hell) — кнопка «ЕЩЁ РЕЖИМЫ» или Game/___START_VINTOVYE.command.
+# Жми дважды — Винтовые: 3D-бой в духе Ace Combat, самолёты ведут мозги мух.
+# Других режимов нет (16.12: вид сверху, Classic, Bullet Hell — в trash/odinochnye-rezhimy-v34-2026-12-16).
 HERE="$(cd "$(dirname "$0")" && pwd)"
 exec "$HERE/Game/mmo/___START.command"

@@ -3,7 +3,6 @@
 //  BASE/            → mmo/client (страница арены)
 //  BASE/lib/colyseus.js
 //  BASE/modules|vendor|assets → Game/ (симуляция и Three.js-вид Винтовых v34 — общие с игрой)
-//  BASE/igra/       → одиночная игра v34, только белый список (тесты, инструменты, заметки — 404)
 //  BASE/health
 //  BASE/vkhod      → вход матчмейкера отдельным веб-сокетом (см. ниже)
 import http from 'node:http';
@@ -23,9 +22,8 @@ app.use((q,r,next)=>q.bezSlesha!=null?r.redirect(301,BASE+'/'+q.bezSlesha):next(
 app.get(['/mmo','/mmo/'],(q,r)=>r.redirect(BASE+'/'));// старый адрес
 app.use('/lib/colyseus.js',express.static(here('../node_modules/colyseus.js/dist/colyseus.js')));
 for(const d of['modules','vendor','assets'])app.use('/'+d,express.static(here('../../'+d)));
-// «ЕЩЁ РЕЖИМЫ» (одиночная игра v34) — только локально: на сайте у неё нет своего счётчика и «НА САЙТ» (IGRA=0 в Dockerfile)
-const IGRA_VKL=process.env.IGRA!=='0',IGRA=new Set(['/','/index.html','/app.js','/core.js','/style.css','/renderer3d.js']);
-app.use('/igra',(q,r,next)=>{const p=q.path;if(IGRA_VKL&&(IGRA.has(p)||/^\/(modules|vendor|assets)\//.test(p)))return next();r.status(404).end()},express.static(here('../..')));
+// одиночные режимы v34 убраны в trash (16.12, слово Сергея: Винтовые — только 3D-бой с мухами); IGRA=0 (сайт) закрывает инструменты приёмки
+const IGRA_VKL=process.env.IGRA!=='0';
 // маскот Мухи локально (на сайте он у Мухи по /muha/art/): web/art проекта Муха только на чтение, только картинки
 // Муха переехала в ___START + Game/ (28.11): сначала новый путь, потом старый
 const MUHA_WEB=process.env.MUHA_WEB??(['/dev/_games/muha/Game/web','/dev/_games/muha/web'].map(p=>homedir()+p).find(p=>existsSync(p+'/art'))||'');

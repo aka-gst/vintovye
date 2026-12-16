@@ -1,4 +1,0 @@
-ВИНТОВЫЕ v30 — automated test report
-Command: node --test test/*.test.cjs
-Result: 125 tests, 125 passed, 0 failed.
-Coverage includes legacy core/UI/v26-v29 regression tests plus v30 Bullet Hell, edge-wrap UI, display upscaling, city GLB assets, 3D projectile/altitude changes, director priorities, HUD layout, maneuver animation, and heading correction.

@@ -1,9 +1,0 @@
-ВИНТОВЫЕ v30 — deterministic 18x 3v3 benchmark
-Average battle: 60.98 s
-Minimum: 44.78 s
-Maximum: 65.00 s
-Shots: 2319
-Hits: 418
-Accuracy: 18.03%
-Average collisions: 0.111 per match
-Collision matches: 2/18

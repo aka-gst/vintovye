@@ -88,10 +88,6 @@ async function connect(){try{navesit(await client.joinOrCreate('arena',{name:par
   $('net').textContent=watchOnly?'в сети · зритель':'в сети';pokazatVkhod()}
  catch(e){$('net').textContent='сервер недоступен — повторяю…';perepodkluchit()}}
 connect();
-// «ЕЩЁ РЕЖИМЫ» — только локально (на сайте у одиночной игры нет своей обвязки)
-// и только если одиночная игра открыта (при IGRA=0 сервер её не отдаёт — ссылка вела бы на 404)
-if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))$('more').remove();
-else fetch('igra/index.html',{method:'HEAD'}).then(r=>{if(!r.ok)$('more')?.remove()},()=>$('more')?.remove());
 // намерение «в бой» помнится до ответа сервера (hello с местом или full): ушло в мёртвый сокет — уйдёт снова после переподключения
 $('go').addEventListener('click',()=>{sait.vBoy();bylPilot=true;if(room)room.send('pilot',{name:params.get('name')||'',trofei:mojiTrofei()})});
 sait.knopkaNaSait($('toSite'),()=>slot!=null);
