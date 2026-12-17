@@ -17,6 +17,10 @@ export const ACTIONS=['погоня','погоня с тормозом','вир�
 const LEVELS=5,FEATURES=7;
 export const CHANNELS=FEATURES*LEVELS+ACTIONS.length;// 41 канал «носа»
 const T=.6,DECIDE=.25;
+/* ракета на хвосте (18.12): skript — тело само уводит за скалу (как было); mozg — «за скалу» стал манёвром «отрыв», выбирает голова по каналу угрозы;
+   slepaya — то же, но канал угрозы у мозга заглушён (контроль: видит ли муха ракету). Замер — tools/rakety.mjs */
+/* замер 18.12 (10 мин × 5 зёрен, доля ракет, попавших в мух): skript 0,408 · mozg 0,457–0,478 · slepaya 0,456 — голова под ракетой пока хуже тела, по умолчанию skript */
+const RAKETA=process.env.MUHI_RAKETA||'skript';
 const bin=(x,edges)=>{let i=0;while(i<edges.length&&x>=edges[i])i++;return i};
 const ang=(a,b)=>Math.acos(clamp(dot(a,b),-1,1));
 
@@ -38,7 +42,7 @@ function maneuver(sim,pl,obs,a){const f=obs.f,t=obs.tgt;
   case 2:return{dir:norm(add(mul(f,.25),side)),thr:null};
   case 3:return{dir:norm(add(mul(f,.25),mul(side,-1))),thr:null};
   case 4:return{dir:norm([f[0],.85,f[2]]),thr:'boost'};
-  default:return{dir:norm([from[0],Math.min(.05,from[1]),from[2]]),thr:'boost'}}}
+  default:return obs.ukryt&&RAKETA!=='skript'?{dir:obs.ukryt,thr:'boost'}:{dir:norm([from[0],Math.min(.05,from[1]),from[2]]),thr:'boost'}}}
 
 // предсказание через T секунд: нос повернулся к dir с предельной угловой скоростью, скорость сменилась по газу
 function predict(sim,pl,obs,m){const f=obs.f,eff=clamp(Math.max(pl.speed,m.thr==='brake'?95:0)/110,.45,1.15)*(m.thr==='brake'?P.brakeTurn:1);
@@ -57,7 +61,8 @@ export function channelsAfter(sim,pl,obs,a){const m=maneuver(sim,pl,obs,a),s=pre
   put(2,bin(dot(obs.tgt.f,norm(sub(s.p,tp))),[-.7,-.2,.2,.7]))}
  else{put(0,4);put(1,4);put(2,2)}
  let aim=0;for(const e of obs.enemies){const a2=ang(e.f,norm(sub(s.p,e.p)));aim=Math.max(aim,a2<.12?4:a2<.3?3:a2<.6?2:1)}put(3,aim);
- put(4,obs.threat?1+bin(Math.abs(dot(s.f,norm(sub(s.p,obs.threat.p)))),[.3,.6,.85]):0);
+ /* угроза (18.12): 1 — после манёвра скала или дом встанет между мной и ракетой (головка теряет цель, vidno), 2–4 — открыт, по углу к ракете */
+ put(4,RAKETA==='skript'?(obs.threat?1+bin(Math.abs(dot(s.f,norm(sub(s.p,obs.threat.p)))),[.3,.6,.85]):0):obs.threat&&RAKETA!=='slepaya'?(sim.ukrytie&&!SIM.Air3D.prototype.vidno.call(sim,obs.threat.p,s.p)?1:2+bin(Math.abs(dot(s.f,norm(sub(s.p,obs.threat.p)))),[.45,.8])):0);
  const gh=SIM.terrainHeight(s.p[0],s.p[2]);put(5,bin(s.p[1]-gh,[150,350,700,1400]));
  put(6,bin(s.speed,[80,110,140,170]));
  ch.push(FEATURES*LEVELS+a);return{ch,m}}
@@ -90,7 +95,7 @@ export class BrainHead{
 // +0,03 за каждый шаг решения с целью в прицеле ближе 1100 м (подсказка, без неё учёба почти не сдвигается).
 export class Pilot{
  constructor(head){this.head=head;this.stats={sorties:0,kills:0,deaths:0,dmg:0,taken:0,aliveSec:0,strength:0,history:[]};this.think=0;this.cmd={}}
- spawn(sim,pl){this.think=0;this.lastDmg=pl.damageDone;this.lastKills=pl.kills;this.lastHp=pl.hp;this.sortie={dmg:0,taken:0,kills:0,t0:sim.t};this.stats.sorties++}
+ spawn(sim,pl){this.think=0;this.ugrozaHp=null;this.ushyolNakop=0;this.lastDmg=pl.damageDone;this.lastKills=pl.kills;this.lastHp=pl.hp;this.sortie={dmg:0,taken:0,kills:0,t0:sim.t};this.stats.sorties++}
  reward(pl){const dd=pl.damageDone-this.lastDmg,dk=pl.kills-this.lastKills,dh=Math.max(0,this.lastHp-pl.hp);
   this.lastDmg=pl.damageDone;this.lastKills=pl.kills;this.lastHp=pl.hp;
   this.sortie.dmg+=dd;this.sortie.taken+=dh;this.sortie.kills+=dk;return dd*.5+dk*5-dh*.5}
@@ -136,8 +141,13 @@ export class Pilot{
     const sgn=(pl.p[0]-st.x)*nx+(pl.p[2]-st.z)*nz>=0?1:-1,y=Math.max(80,Math.min(pl.p[1],st.h*.6));
     nyrok=norm(sub([st.x+sgn*nx*R+ox/ol*st.r*.5,y,st.z+sgn*nz*R+oz/ol*st.r*.5],pl.p))}
    else if(alt>75)nyrok=norm([f[0],-Math.min(.55,(alt-70)/400+.15),f[2]])}
-  if(this.think<=0){this.think=DECIDE;const r=this.reward(pl)+(this.aimed?.03:0);this.head.feedback(r,false);
-   const list=ACTIONS.map((_,a)=>channelsAfter(sim,pl,obs,a));this.action=this.head.decide({list,pl},obs);this.man=list[this.action].m}
+  if(RAKETA!=='skript'){obs.ukryt=nyrok;nyrok=null}/* руль под ракетой — у головы: «за скалу» = её манёвр «отрыв» */
+  /* ушёл от ракеты: угроза была, пропала, а урона за это время нет — +2 (прямой сигнал голове; без него «за скалу» она выбирала в ~11 % решений, доля попаданий 0,443 против 0,406 у скрипта) */
+  let ushyol=0;if(obs.threat){if(this.ugrozaHp==null)this.ugrozaHp=pl.hp}else if(this.ugrozaHp!=null){if(pl.hp>=this.ugrozaHp&&RAKETA!=='skript')ushyol=+(process.env.USHYOL??2);this.ugrozaHp=null}
+  this.ushyolNakop=(this.ushyolNakop||0)+ushyol;
+  if(this.think<=0){this.think=DECIDE;const r=this.reward(pl)+(this.aimed?.03:0)+this.ushyolNakop;this.ushyolNakop=0;this.head.feedback(r,false);
+   const list=ACTIONS.map((_,a)=>channelsAfter(sim,pl,obs,a));this.action=this.head.decide({list,pl},obs);this.man=list[this.action].m;
+   if(obs.threat){const u=this.podRaketoy||(this.podRaketoy={resheniy:0,zaSkalu:0});u.resheniy++;if(this.action===5)u.zaSkalu++}}
   // без карусели (USER_PREFERENCES: «разрыв дистанции, reposition, повторная атака»): 7 с в паре <900 м без стрельбы —
   // 3 с разрыв на форсаже под 60° от цели с набором, потом снова атака с разгона
   /* 11.12: 3 с тишины → 5 с разрыва (было 7 → 3: разрыв кончался ещё в паре, и пара кружила; tools/vysota.mjs, 2 зерна × 4 мин: время карусели 35/29% → 7/12%, смертей 23/24 → 26/23). TISHE, RAZRYV — замер «до» */
@@ -152,7 +162,7 @@ export class Pilot{
   /* город небоскрёбов (08.12): над крышами в городе — тянуть вниз и при цели рядом (гоняться в улицах, а не над городом); погоня по горизонтали сохраняется */
   if(!nyrok&&sim.city?.length>40&&!obs.threat&&alt>360&&Math.abs(pl.p[0])<sim.cityX&&Math.abs(pl.p[2])<sim.cityZ){const md=maneuver(sim,pl,obs,this.action??0).dir;nyrok=norm([md[0],Math.min(md[1],-.16),md[2]])}
   if(!nyrok&&sim.ukrytie&&alt>420&&!obs.threat&&!(obs.tgt&&len(sub(obs.tgt.p,pl.p))<700)){const md=maneuver(sim,pl,obs,this.action??0).dir;nyrok=norm([md[0],Math.min(md[1],-.18),md[2]])}
-  const m=maneuver(sim,pl,obs,this.action??0),cmd={...sim.steer(pl,nyrok||m.dir,1.2),throttle:nyrok&&(obs.threat||this.razryv>0)?'boost':m.thr,fire:false,missile:false,flare:false};
+  const m=maneuver(sim,pl,obs,this.action??0),cmd={...sim.steer(pl,nyrok||m.dir,obs.threat&&RAKETA!=='skript'?1.5:1.2),throttle:nyrok&&(obs.threat||this.razryv>0)?'boost':m.thr,fire:false,missile:false,flare:false};
   // оружие — рефлекс: стрелять по упреждению, ракета при захвате, ловушки под ракетой
   this.aimed=false;
   if(obs.tgt){const lead=sim.leadPoint(pl,obs.tgt.p,obs.tgt.v),d=len(sub(obs.tgt.p,pl.p)),a=ang(f,norm(sub(lead,pl.p)));
