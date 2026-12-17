@@ -11,10 +11,15 @@ export function udar(view){
  const uc=view.updateCamera.bind(view);
  view.updateCamera=(sim,opts,dt=1/60)=>{if(sdvig){view.camera.fov+=sdvig;sdvig=0}uc(sim,opts,dt);
   if(tolchok>0&&!opts?.zritel){tolchok=Math.max(0,tolchok-dt);sdvig=7*Math.sin(tolchok/.25*Math.PI);view.camera.fov-=sdvig}view.camera.updateProjectionMatrix()};
+ /* 18.12: искры и клочья моего попадания держат размер на экране (~24 px пуля, ~44 px ракета), а не в мире: на 600 м прежняя вспышка 7 м — 2–3 px, попадание не отличить от промаха.
+    Ace Combat — у попадания на дальней цели крупная вспышка и обломки; размер частицы на экране = size·0,9·h/дальность (шейдер искр air3d-view) */
+ const iskry=(p,big)=>{if(!p||!view.fire)return;const d=Math.max(30,view.camera.position.distanceTo(V.set(p[0],p[1],p[2]))),m=px=>px*d/(.9*(view.h||600));
+  view.fire.add(p,null,.16,m(big?44:24),m(big?60:30),[1,.95,.8],1);view.fire.add(p,null,.3,m(big?26:14),m(big?36:18),[1,.6,.25],.9);
+  for(let k=0;k<(big?9:5);k++){const sp=m(big?260:160);view.smoke.add(p,[(Math.random()-.5)*sp,(Math.random()-.3)*sp,(Math.random()-.5)*sp],.7+Math.random()*.4,m(5),m(3),[.12,.1,.09],1,1.5,-9)}};
  const ce=view.consumeEvents.bind(view);
  view.consumeEvents=sim=>{const ev=sim.events,me=view.ro?.zritel?null:view.hero?.id;
   if(me!=null)for(let i=view.eventIndex;i<ev.length;i++){const e=ev[i];
-   if(e.type==='hit'&&e.by===me&&e.plane!=null&&e.plane!==me){metki.push({id:e.plane,t:view.clock,big:e.kind==='missile'});vsego.popal++;if(metki.length>6)metki.shift()}
+   if(e.type==='hit'&&e.by===me&&e.plane!=null&&e.plane!==me){metki.push({id:e.plane,t:view.clock,big:e.kind==='missile'});vsego.popal++;if(metki.length>6)metki.shift();iskry(sim.planes[e.plane]?.p,e.kind==='missile')}
    if(e.type==='kill'&&e.by===me&&e.plane!==me){const p=sim.planes[e.plane]?.p;if(p){kolca.push({p:[...p],t:view.clock});tolchok=.25;vsego.sbil++}}}
   return ce(sim)};
  const rn=view.render.bind(view);
