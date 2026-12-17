@@ -19,8 +19,16 @@ export const CHANNELS=FEATURES*LEVELS+ACTIONS.length;// 41 канал «носа
 const T=.6,DECIDE=.25;
 /* ракета на хвосте (18.12): skript — тело само уводит за скалу (как было); mozg — «за скалу» стал манёвром «отрыв», выбирает голова по каналу угрозы;
    slepaya — то же, но канал угрозы у мозга заглушён (контроль: видит ли муха ракету). Замер — tools/rakety.mjs */
-/* замер 18.12 (10 мин × 5 зёрен, доля ракет, попавших в мух): skript 0,408 · mozg 0,457–0,478 · slepaya 0,456 — голова под ракетой пока хуже тела, по умолчанию skript */
+/* замер 18.12 (tools/rakety.mjs, 10 мин × 5 зёрен, доля ракет, попавших в мух): skript 0,416 · mozg 0,457–0,478 · slepaya 0,456 · lovushki 0,424 · lovushki-slepaya 0,447 —
+   голова видит ракету (зрячая лучше слепой), но тело не обгоняет; по умолчанию skript */
 const RAKETA=process.env.MUHI_RAKETA||'skript';
+/* lovushki | lovushki-slepaya (18.12): руль под ракетой у тела, голове — только момент ловушек: отдельная малая голова «сейчас / держать»;
+   каналы: дальность ракеты, сколько ловушек осталось, откуда идёт (хвост/бок/лоб) × 5 уровней + копия выбора; у слепой каналы ракеты заглушены */
+const LOV=RAKETA.startsWith('lovushki'),LOV_SLEP=RAKETA==='lovushki-slepaya',LOV_KAN=3*LEVELS+2;
+function lovKanaly(pl,obs,a){const ch=[];if(!LOV_SLEP){const t=obs.threat;
+  ch.push(0*LEVELS+bin(t.d,[250,450,700,1100]));ch.push(1*LEVELS+bin(pl.flares,[1,2,3,5]));
+  ch.push(2*LEVELS+bin(dot(obs.f,norm(sub(t.p,pl.p))),[-.7,-.2,.2,.7]))}
+ ch.push(3*LEVELS+a);return ch}
 const bin=(x,edges)=>{let i=0;while(i<edges.length&&x>=edges[i])i++;return i};
 const ang=(a,b)=>Math.acos(clamp(dot(a,b),-1,1));
 
@@ -95,7 +103,7 @@ export class BrainHead{
 // +0,03 за каждый шаг решения с целью в прицеле ближе 1100 м (подсказка, без неё учёба почти не сдвигается).
 export class Pilot{
  constructor(head){this.head=head;this.stats={sorties:0,kills:0,deaths:0,dmg:0,taken:0,aliveSec:0,strength:0,history:[]};this.think=0;this.cmd={}}
- spawn(sim,pl){this.think=0;this.ugrozaHp=null;this.ushyolNakop=0;this.lastDmg=pl.damageDone;this.lastKills=pl.kills;this.lastHp=pl.hp;this.sortie={dmg:0,taken:0,kills:0,t0:sim.t};this.stats.sorties++}
+ spawn(sim,pl){if(this.lovBylo){this.lov.nagrada(-5,true);this.lovBylo=false}this.think=0;this.ugrozaHp=null;this.ushyolNakop=0;this.lastDmg=pl.damageDone;this.lastKills=pl.kills;this.lastHp=pl.hp;this.sortie={dmg:0,taken:0,kills:0,t0:sim.t};this.stats.sorties++}
  reward(pl){const dd=pl.damageDone-this.lastDmg,dk=pl.kills-this.lastKills,dh=Math.max(0,this.lastHp-pl.hp);
   this.lastDmg=pl.damageDone;this.lastKills=pl.kills;this.lastHp=pl.hp;
   this.sortie.dmg+=dd;this.sortie.taken+=dh;this.sortie.kills+=dk;return dd*.5+dk*5-dh*.5}
@@ -141,7 +149,7 @@ export class Pilot{
     const sgn=(pl.p[0]-st.x)*nx+(pl.p[2]-st.z)*nz>=0?1:-1,y=Math.max(80,Math.min(pl.p[1],st.h*.6));
     nyrok=norm(sub([st.x+sgn*nx*R+ox/ol*st.r*.5,y,st.z+sgn*nz*R+oz/ol*st.r*.5],pl.p))}
    else if(alt>75)nyrok=norm([f[0],-Math.min(.55,(alt-70)/400+.15),f[2]])}
-  if(RAKETA!=='skript'){obs.ukryt=nyrok;nyrok=null}/* руль под ракетой — у головы: «за скалу» = её манёвр «отрыв» */
+  if(RAKETA!=='skript'&&!LOV){obs.ukryt=nyrok;nyrok=null}/* руль под ракетой — у головы: «за скалу» = её манёвр «отрыв» */
   /* ушёл от ракеты: угроза была, пропала, а урона за это время нет — +2 (прямой сигнал голове; без него «за скалу» она выбирала в ~11 % решений, доля попаданий 0,443 против 0,406 у скрипта) */
   let ushyol=0;if(obs.threat){if(this.ugrozaHp==null)this.ugrozaHp=pl.hp}else if(this.ugrozaHp!=null){if(pl.hp>=this.ugrozaHp&&RAKETA!=='skript')ushyol=+(process.env.USHYOL??2);this.ugrozaHp=null}
   this.ushyolNakop=(this.ushyolNakop||0)+ushyol;
@@ -168,7 +176,14 @@ export class Pilot{
   if(obs.tgt){const lead=sim.leadPoint(pl,obs.tgt.p,obs.tgt.v),d=len(sub(obs.tgt.p,pl.p)),a=ang(f,norm(sub(lead,pl.p)));
    this.aimed=a<.3&&d<1100;if(d<800&&a<.05)cmd.fire=true;
    if(pl.locked&&d>300&&d<1900&&sim.t-(pl.ai.lastMissile??-99)>5&&pl.missiles>0){cmd.missile=true;pl.ai.lastMissile=sim.t}}
-  if(obs.threat&&obs.threat.d<700&&pl.flares>0)cmd.flare=true;
+  if(!LOV){if(obs.threat&&obs.threat.d<700&&pl.flares>0)cmd.flare=true}
+  else if(obs.threat&&pl.flares>0){this.lovT=(this.lovT||0)-dt;
+   if(this.lovT<=0){this.lovT=DECIDE;if(!this.lov)this.lov=new MozgMuhi.Golova(MozgMuhi.skhema(),{kanaly:LOV_KAN,zerno:pl.id*7+3});
+    if(this.lovBylo){this.lov.nagrada(-Math.max(0,this.lovHp-pl.hp)*.5-(this.lovVybor===1?.3:0),false)}
+    this.lovHp=pl.hp;this.lovVybor=this.lov.vybrat([lovKanaly(pl,obs,0),lovKanaly(pl,obs,1)]);this.lovBylo=true;
+    const u=this.podRaketoy||(this.podRaketoy={resheniy:0,zaSkalu:0});u.resheniy++;if(this.lovVybor===1)u.zaSkalu++}
+   cmd.flare=this.lovVybor===1}
+  else if(this.lovBylo){this.lov.nagrada(pl.hp>=this.lovHp?2:-Math.max(0,this.lovHp-pl.hp)*.5,true);this.lovBylo=false}/* ракета ушла: цел — +2, задет — минус урон */
   return cmd}
  summary(){const s=this.stats,o=this.sortie;return{head:this.head.kind,sorties:s.sorties,kills:s.kills+(o?o.kills:0),deaths:s.deaths,minutes:Math.round(s.aliveSec/60),strength:+(s.smooth??s.strength).toFixed(1),was:(s.smoothHist||[])[0]??null,rank:s.rank||rankOf(s),updates:this.head.updates||0,last:s.history.slice(-12)}}
 }
