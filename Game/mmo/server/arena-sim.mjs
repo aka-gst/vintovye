@@ -111,7 +111,8 @@ export class ArenaSim extends Air3D{
     камень над головой — отскок вбок (рефлекс, как от земли; не все успевают: решает 1,2 с до удара) */
  opasnoKomanda(pl,cmd,muha){/* в паутине: тормоз, без оружия, рули вполсилы с дрожью — барахтается, но от стены отвернуть может */
   if(this.t<(pl.zalip||0))return{pitch:(cmd.pitch||0)*.5+Math.sin(this.t*9)*.15,roll:(cmd.roll||0)*.5+Math.sin(this.t*7)*.2,yaw:(cmd.yaw||0)*.5,throttle:'brake',fire:false,missile:false,flare:false};
-  if(!muha)return cmd;
+  /* бот v34 не видит домов (рулит только по рельефу): 10 мин боя — 1–9 бортов в стену; стена впереди за 2 с — нос вверх (18.12) */
+  if(!muha){const f=this.fwd(pl);for(const tt of[.4,.8,1.3,2]){const q=add(pl.p,mul(f,pl.speed*tt)),dom=this.cityHeightAt(q[0],q[2],q[1]);if(dom>0&&q[1]-dom<40)return{...cmd,...this.steer(pl,norm([f[0],.9,f[2]]),1.6),throttle:'boost'}}return cmd}
   /* стена впереди — решает рефлекс мухи (pilots.mjs, «усы»), опасные места не перебивают (разбор 08.12: 6 лобовых в башню по пути к потоку) */
   {const f=this.fwd(pl);for(const tt of[.3,.6,1,1.5,2.1]){const q=add(pl.p,mul(f,pl.speed*tt));if(q[1]-Math.max(SIM.terrainHeight(q[0],q[2]),this.cityHeightAt(q[0],q[2],q[1]))<45)return cmd}}
   for(const m of this.meteory){const k=O.kamenSeychas(m,this.t),nad=k[1]-pl.p[1];if(nad<0||nad>260)continue;if(Math.hypot(pl.p[0]-k[0],pl.p[2]-k[2])<O.METEOR.R+45){const a=norm([pl.p[0]-k[0],0,pl.p[2]-k[2]]);return{...this.steer(pl,norm([a[0],.1,a[2]]),1.5),throttle:'boost',fire:false,missile:false,flare:cmd.flare}}}
