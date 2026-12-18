@@ -235,7 +235,7 @@ export class Air3DView{
 
  // ---------- HUD ----------
  project(p){const v=new THREE.Vector3(p[0],p[1],p[2]).project(this.camera);return{x:(v.x*.5+.5)*this.w,y:(-v.y*.5+.5)*this.h,front:v.z<1&&v.z>-1}}
- drawHud(sim,opts){const c=this.hctx,W=this.w,H=this.h;c.clearRect(0,0,W,H);const me=this.hero;if(!me)return;const player=sim.player&&me===sim.player;
+ drawHud(sim,opts){const c=this.hctx,W=this.w,H=this.h;c.clearRect(0,0,W,H);this._selRect=null;const me=this.hero;if(!me)return;const player=sim.player&&me===sim.player;
   c.lineWidth=1.6;c.font='800 11px ui-monospace,Menlo,monospace';c.textBaseline='middle';
   const txt=(t,x,y,col=HUD_GREEN,align='left',font)=>{if(font)c.font=font;c.textAlign=align;c.lineWidth=3;c.strokeStyle='rgba(0,20,10,.55)';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);c.lineWidth=1.6};
   const f=SIM.qrot(me.q,SIM.FWD);
@@ -266,7 +266,10 @@ export class Air3DView{
   if(me.alive&&me.warn.ground&&player&&blink){txt(me.warn.ground==='skala'?'СКАЛА! ОТВОРАЧИВАЙ':'ВЫСОТА! ТЯНИ ВВЕРХ',W/2,wy,HUD_RED,'center','900 16px system-ui');wy+=24}
   if(me.alive&&me.warn.bounds&&player)txt('ВЕРНИТЕСЬ В ЗОНУ БОЯ',W/2,wy,HUD_AMBER,'center','900 15px system-ui');
   // крупные сообщения: ПОПАДАНИЕ / ПРОМАХ / УНИЧТОЖЕН
-  let my=H*.5+70;for(const m of this.messages){m.life-=1/60;const a=Math.min(1,m.life/.4);c.globalAlpha=a;txt(m.text,W/2,my,m.color,'center','900 20px system-ui');my+=26;c.globalAlpha=1}this.messages=this.messages.filter(m=>m.life>0)}
+  /* баннеры не ложатся на выбранную цель: полоса сообщений уходит ниже её рамки (арена, 18.12) */
+  let my=H*.5+70;const sr=this._selRect;if(sr&&this.messages.length){const bh=this.messages.length*26;if(sr[1]<my+bh&&sr[1]+sr[3]>my-20)my=sr[1]+sr[3]+22;if(my+bh>H-70)my=Math.max(104,sr[1]-bh)}
+  this.zanyato=[];for(const m of this.messages){c.font='900 20px system-ui';const mw=c.measureText(m.text).width;this.zanyato.push([W/2-mw/2-4,my-20,mw+8,28]);my+=26}my-=this.messages.length*26;
+  for(const m of this.messages){m.life-=1/60;const a=Math.min(1,m.life/.4);c.globalAlpha=a;txt(m.text,W/2,my,m.color,'center','900 20px system-ui');my+=26;c.globalAlpha=1}this.messages=this.messages.filter(m=>m.life>0)}
  box(x,y,w,h){const c=this.hctx;c.strokeStyle=HUD_GREEN;c.strokeRect(x,y,w,h)}
 
  drawLadder(me,f,txt){const c=this.hctx,heading=Math.atan2(f[0],f[2]),cp=this.camera.position;
@@ -287,12 +290,12 @@ export class Air3DView{
   /* низ — выше строки подсказки клавиш (≈60 px) */const k=Math.min((W/2-46)/Math.abs(dx||1e-6),(dy>0?H/2-90:H/2-46)/Math.abs(dy||1e-6)),x=W/2+dx*k,y=H/2+dy*k,a=Math.atan2(dy,dx);
   c.save();c.translate(x,y);c.rotate(a);c.fillStyle=Math.floor(this.clock*8)%2?'#ffd25a':'#ff4b3e';c.beginPath();c.moveTo(22,0);c.lineTo(-6,-14);c.lineTo(-6,14);c.closePath();c.fill();c.restore();
   c.fillStyle='#ffd25a';c.font='900 15px system-ui';c.textAlign='center';/* подпись — по ту сторону стрелки, к центру, с отступом в полширины текста: стрелка не наезжает на буквы */const tx=`${p.callsign||'★'} !!`,tw=c.measureText(tx).width;c.fillText(tx,x-dx*(30+tw/2),y-dy*30+5)}
- metkaUdara(c,s,sz,it,isSel){if(String(it.ref.callsign||'').startsWith('★')&&!isSel){c.fillStyle='#ffd25a';c.font='800 11px ui-monospace,Menlo,monospace';c.textAlign='left';c.fillText(it.ref.callsign,s.x+sz+5,s.y-6)}
-  {const u0=this.udary?.get(it.id);if(u0&&this.clock-u0.t<.4){c.fillStyle='#ffffff';c.font='900 12px ui-monospace,Menlo,monospace';c.textAlign='center';c.fillText('ПОПАЛ',s.x,s.y+sz+20)}}
+ metkaUdara(c,s,sz,it,isSel){if(String(it.ref.callsign||'').startsWith('★')&&!isSel&&!window.__metki?.est?.(it.id)){/* имя аса — только если у него нет карточки (иначе две подписи, 18.12) */c.fillStyle='#ffd25a';c.font='800 11px ui-monospace,Menlo,monospace';c.textAlign='left';c.fillText(it.ref.callsign,s.x+sz+5,s.y-6)}
+  {const u0=this.udary?.get(it.id);if(u0&&this.clock-u0.t<.4){c.fillStyle='#ffffff';c.font='900 11px ui-monospace,Menlo,monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('ПОПАЛ',s.x,s.y+sz+11);c.textBaseline='alphabetic'}}
 const tg=this.asTelegraf;if(tg&&tg.id===it.id&&this.clock<tg.do){c.fillStyle=Math.floor(this.clock*8)%2?'#ffd25a':'#ff4b3e';c.font='900 18px system-ui';c.textAlign='center';c.fillText('!!',s.x,s.y-sz-22)}
 const u=this.udary?.get(it.id),age=u?this.clock-u.t:9;
   if(age<.3){const k=1-age/.3,a=sz+4,b=sz+6+12*k;c.strokeStyle='#ffffff';c.lineWidth=2.6;c.beginPath();for(const[sx,sy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){c.moveTo(s.x+sx*a,s.y+sy*a);c.lineTo(s.x+sx*b,s.y+sy*b)}c.stroke();c.lineWidth=1.6}
-  if(isSel||age<2){const w=sz*2,f=Math.max(0,Math.min(1,it.ref.hp/(it.ref.maxHp||1)));c.fillStyle='rgba(0,0,0,.6)';c.fillRect(s.x-sz,s.y+sz+3,w,5);c.fillStyle=f>.5?HUD_GREEN:f>.25?HUD_AMBER:HUD_RED;c.fillRect(s.x-sz,s.y+sz+3,w*f,5)}}
+  if(age<2){const w=sz*2,f=Math.max(0,Math.min(1,it.ref.hp/(it.ref.maxHp||1))),y=s.y-sz-9;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(s.x-sz,y,w,5);c.fillStyle=f>.5?HUD_GREEN:f>.25?HUD_AMBER:HUD_RED;c.fillRect(s.x-sz,y,w*f,5)}}
  drawTargets(sim,me,player,txt){const c=this.hctx,W=this.w,H=this.h;if(this.ro?.arena)this.strelkaAsa(sim);const sel=sim.findTarget(me.targetId,me.targetKind);
   const items=[];for(const p of sim.planes)if(p.alive&&p!==me)items.push({kind:'plane',id:p.id,p:p.p,enemy:p.team!==me.team,ref:p});
   for(const g of sim.ground)if(g.alive)items.push({kind:'ground',id:g.id,p:[g.x,g.y+6,g.z],enemy:g.team!==me.team,ref:g});
@@ -303,7 +306,11 @@ const u=this.udary?.get(it.id),age=u?this.clock-u.t:9;
    c.strokeStyle=col;c.lineWidth=isSel?2.2:1.4;c.strokeRect(s.x-sz,s.y-sz,sz*2,sz*2);c.lineWidth=1.6;
    if(this.ro?.arena&&it.kind==='plane')this.metkaUdara(c,s,sz,it,isSel);
    if(it.kind==='ground'&&!isSel)txt('ЦЕЛЬ',s.x,s.y+sz+8,col,'center','700 8px ui-monospace,Menlo,monospace');
-   if(isSel){txt(`${it.kind==='plane'?it.ref.callsign:it.ref.label}`,s.x+sz+5,s.y-8,col,'left','800 10px ui-monospace,Menlo,monospace');txt(`${Math.round(d)}`,s.x+sz+5,s.y+6,col,'left','700 9px ui-monospace,Menlo,monospace');
+   if(isSel&&this.ro?.arena){const u0=this.udary?.get(it.id),dt=(String(it.ref.callsign||'').startsWith('★')?'★ ':'')+(d<1000?`${Math.round(d)} м`:`${(d/1000).toFixed(1)} км`);this._selRect=[s.x-sz-2,s.y-sz-12,sz*2+4,sz*2+30];
+    if(!(u0&&this.clock-u0.t<.4)){c.textBaseline='middle';txt(dt,s.x,s.y+sz+11,col,'center','800 10px ui-monospace,Menlo,monospace');c.textBaseline='alphabetic'}
+    if(!locked&&me.lockT>0){const k=Math.min(1,me.lockT/SIM.P.lockTime),R=sz+42*(1-k);c.strokeStyle=HUD_GREEN;c.beginPath();c.arc(s.x,s.y,R,0,Math.PI*2);c.stroke()}
+    if(it.kind==='plane'&&d<1300){const lp=sim.leadPoint(me,it.ref.p,sim.vel(it.ref)),L=this.project(lp);if(L.front){c.strokeStyle=HUD_GREEN;c.beginPath();c.arc(L.x,L.y,9,0,Math.PI*2);c.moveTo(L.x,L.y-3);c.lineTo(L.x,L.y+3);c.stroke();c.setLineDash([3,4]);c.beginPath();c.moveTo(s.x,s.y);c.lineTo(L.x,L.y);c.stroke();c.setLineDash([])}}}
+   else if(isSel){txt(`${it.kind==='plane'?it.ref.callsign:it.ref.label}`,s.x+sz+5,s.y-8,col,'left','800 10px ui-monospace,Menlo,monospace');txt(`${Math.round(d)}`,s.x+sz+5,s.y+6,col,'left','700 9px ui-monospace,Menlo,monospace');
     if(locked)txt('ЗАХВАТ',s.x,s.y-sz-9,HUD_RED,'center','900 10px ui-monospace,Menlo,monospace');
     else if(me.lockT>0){const k=Math.min(1,me.lockT/SIM.P.lockTime),R=sz+42*(1-k);c.strokeStyle=HUD_GREEN;c.beginPath();c.arc(s.x,s.y,R,0,Math.PI*2);c.stroke()}
     // кольцо упреждения для пулемёта: стреляй сюда

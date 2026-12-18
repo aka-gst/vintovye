@@ -20,10 +20,10 @@ export function metki(view,{tip}){const rn=view.render.bind(view);let est=new Se
  view.render=(sim,o={})=>{const r=rn(sim,o);est=new Set();const h=view.hero;if(!view.ready||!h||!h.alive||!o.arena)return r;
   const c=view.hctx,W=view.w,H=view.h,m=Math.min(W,H),k=m<500?.8:1;
   const spisok=[];for(const p of sim.planes){if(!p.alive||p.team===h.team)continue;const s=view.project(p.p);if(!s.front||s.x<0||s.x>W||s.y<0||s.y>H)continue;
-   if(view.vSolnce?.(p.p))continue;spisok.push({p,s,d:Math.hypot(p.p[0]-h.p[0],p.p[1]-h.p[1],p.p[2]-h.p[2])})}
+   if(view.vSolnce?.(p.p))continue;if(h.targetKind==='plane'&&h.targetId===p.id){est.add(p.id);continue}/* выбранная цель — рамка и дистанция у вида (18.12: у цели только рамка + дистанция) */spisok.push({p,s,d:Math.hypot(p.p[0]-h.p[0],p.p[1]-h.p[1],p.p[2]-h.p[2])})}
   spisok.sort((a,b)=>a.d-b.d);
   /* занятое HUD: полоса прицела со скоростью и высотой (приёмка 07.12: карточки закрывали высотомер и прицел) */
-  const sx=Math.min(210,W*.5-34),zanyato=[[W/2-sx-6,H/2-44,sx*2+12,84],...doska()],per=(a,q)=>a[0]<q[0]+q[2]&&q[0]<a[0]+a[2]&&a[1]<q[1]+q[3]&&q[1]<a[1]+a[3];
+  const sx=Math.min(210,W*.5-34),zanyato=[[W/2-sx-6,H/2-44,sx*2+12,84],...doska(),...(view.zanyato||[]),...(view._selRect?[view._selRect]:[]),...(view.tabloRect?[view.tabloRect]:[]),[W*.2,50,W*.6,24]],/* баннеры, выбранная цель, лента сбитий (кадр назад), верхняя строка счёта — 18.12 */per=(a,q)=>a[0]<q[0]+q[2]&&q[0]<a[0]+a[2]&&a[1]<q[1]+q[3]&&q[1]<a[1]+a[3];
   for(const {p,s,d} of spisok.slice(0,m<500?2:MAKS)){const t=tip(p.id),zv=t.as,[kl,nazv]=t.chelovek?['chelovek','ПИЛОТ']:TIP[t.rank]||TIP['МУХА'];
    const col=zv?ZOLOTO:KOMANDA[p.team]||KOMANDA[1],R=Math.round((d<700?22:d<1600?18:16)*k),w=Math.round(108*k),cw=R*2+w,ch=R*2;
    c.save();

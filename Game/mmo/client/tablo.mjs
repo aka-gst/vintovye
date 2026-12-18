@@ -12,12 +12,12 @@ export function tablo(view,{portret,forma,zritel}){
   const imya=id=>(sim.planes[id]?.callsign||'').replace(' ★','');
   /* лента сбитий */
   while(lenta.length&&t-lenta[0].t>9)lenta.shift();
-  const R=mal?10:13,rh=R*2+6,w=mal?190:250;/* узкий экран: под табло счёта (приёмка 08.12: на 390 лента налезала на строку зрителя) */let y=mal?64:86;if(W<600){y=96;const b=document.getElementById('board')?.getBoundingClientRect();if(b?.height)y=Math.round(b.bottom-(document.getElementById('stage')?.getBoundingClientRect().top||0)+6)}const x=W-w-10;c.textBaseline='middle';
+  const R=mal?10:13,rh=R*2+6,w=mal?190:250;/* узкий экран: под табло счёта (приёмка 08.12: на 390 лента налезала на строку зрителя) */let y=mal?64:86;if(W<600){y=96;const b=document.getElementById('board')?.getBoundingClientRect();if(b?.height)y=Math.round(b.bottom-(document.getElementById('stage')?.getBoundingClientRect().top||0)+6)}const x=W-w-10,y0=y;view.tabloRect=null;c.textBaseline='middle';
   for(const e of lenta.slice(-4)){c.fillStyle='rgba(6,14,10,.72)';c.fillRect(x,y,w,rh);let cx=x+4;
    if(e.by!=null){ris(e.by,cx,y+3,R);c.fillStyle=KOM[sim.planes[e.by]?.team??1];c.font=`800 ${mal?10:11}px ui-monospace,Menlo,monospace`;c.textAlign='left';c.fillText(imya(e.by),cx+R*2+4,y+rh/2);cx+=R*2+4+c.measureText(imya(e.by)).width+6;
     c.fillStyle='#e8f5ea';c.fillText('▶',cx,y+rh/2);cx+=14}
    ris(e.plane,cx,y+3,R);c.fillStyle=KOM[sim.planes[e.plane]?.team??1];c.font=`800 ${mal?10:11}px ui-monospace,Menlo,monospace`;c.textAlign='left';c.fillText(imya(e.plane),cx+R*2+4,y+rh/2);
-   c.fillStyle=e.reason==='meteor'?'#ffb347':'#c9d8cf';c.font=`700 ${mal?9:10}px ui-monospace,Menlo,monospace`;c.textAlign='right';c.fillText(CHEM[e.reason]||'',x+w-5,y+rh/2);y+=rh+3}
+   c.fillStyle=e.reason==='meteor'?'#ffb347':'#c9d8cf';c.font=`700 ${mal?9:10}px ui-monospace,Menlo,monospace`;c.textAlign='right';{const pr=CHEM[e.reason]||'',kon=cx+R*2+4+(c.font=`800 ${mal?10:11}px ui-monospace,Menlo,monospace`,c.measureText(imya(e.plane)).width);c.font=`700 ${mal?9:10}px ui-monospace,Menlo,monospace`;if(kon+6<x+w-5-c.measureText(pr).width)c.fillText(pr,x+w-5,y+rh/2)}/* узкая лента: причина не налезает на имя — не влезла, не пишется (18.12) */y+=rh+3;view.tabloRect=[x-4,y0-4,w+8,y-y0+8]}
   /* дуэль кадра — только зрителю */
   if(zritel()){const h=view.hero,tg=h?.alive&&h.targetId!=null?sim.planes[h.targetId]:null;
    if(h&&tg&&tg.alive&&tg.team!==h.team){const d=Math.hypot(tg.p[0]-h.p[0],tg.p[1]-h.p[1],tg.p[2]-h.p[2]);if(d<2500){const R2=mal?13:17,bw=mal?300:380,bx=W/2-bw/2,by=W<600?H-176-(R2*2+8):H-(mal?44:58)-(mal?0:28);/* узкий экран: над радаром (приёмка 08.12: радар налезал) */
