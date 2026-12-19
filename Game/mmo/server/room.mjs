@@ -32,7 +32,7 @@ export class ArenaRoom extends Room{
   console.log(`арена: мухи ${HEAD==='bot'?'на правилах':'на мозге мухи'}, веса: ${saved?.saved==='учёба при запуске'?'учёба при запуске':saved?DATA+' от '+saved.saved:'с нуля'}`);
   this.acc=0;this.tickN=0;this.byClient=new Map();
   this.setSimulationInterval(ms=>this.update(ms),1000/60);
-  this.onMessage('in',(client,m)=>{const pl=this.byClient.get(client.sessionId);if(!pl||typeof m!=='object')return;const n=v=>Math.max(-1,Math.min(1,+v||0)),prev=pl.input;
+  this.onMessage('in',(client,m)=>{const pl=this.byClient.get(client.sessionId);if(!pl||typeof m!=='object')return;pl.ekspert=m.ekspert===true;/* «эксперт» — полёт без помощи (air3d-sim fly) */const n=v=>Math.max(-1,Math.min(1,+v||0)),prev=pl.input;
    pl.input={pitch:n(m.pitch),roll:n(m.roll),yaw:n(m.yaw),throttle:m.throttle==='boost'||m.throttle==='brake'?m.throttle:null,fire:!!m.fire,
     missile:prev.missile||!!m.missile,flare:prev.flare||!!m.flare,cycleTarget:prev.cycleTarget||!!m.cycleTarget}});
   // зритель становится пилотом по кнопке «В БОЙ», без переподключения

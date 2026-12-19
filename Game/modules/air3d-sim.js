@@ -170,13 +170,21 @@ class Air3D{
   // лучшая поворотливость около 95 м/с: тормоз ниже неё не отнимает управляемость, а даёт рывок (high-G разворот)
   const eff=clamp(Math.max(pl.speed,cmd.throttle==='brake'?95:0)/110,.45,1.15)*(cmd.throttle==='brake'?P.brakeTurn:1);
   // срыв: ниже скорости сваливания тянуть нос вверх нельзя — иначе на 150 км/ч можно висеть бесконечно
-  const pitchIn=pl.speed<P.stall?Math.min(0,cmd.pitch):cmd.pitch;
+  let pitchIn=pl.speed<P.stall?Math.min(0,cmd.pitch):cmd.pitch;
+  /* помощь новичку (как «Стандарт» Ace Combat), человеку по умолчанию, флаг pl.ekspert — без неё. Сергей 18.12: «как работает физика непонятно»;
+     бот-новичок валился 23–91 % времени: рывок на себя на малой скорости съедает энергию, а он тянет дальше.
+     1) перегрузка по энергии: чем ближе к сваливанию, тем слабее рывок (на сваливании — пятая часть); 2) нос сам опускается ниже 1,3 сваливания;
+     3) не горкой — скорость не ниже 1,08 сваливания. */
+  const pom=pl.kind==='human'&&!pl.ekspert;
+  if(pom){const zapas=clamp((pl.speed-P.stall)/(P.stall*.6),.2,1);pitchIn*=zapas}
   const want=[clamp(pitchIn,-1,1)*P.pitchRate*eff,clamp(cmd.roll,-1,1)*P.rollRate*Math.min(1,eff+.2),clamp(cmd.yaw,-1,1)*P.yawRate*eff];
   const k=1-Math.exp(-P.response*dt);for(let i=0;i<3;i++)pl.av[i]+=(want[i]-pl.av[i])*k;
   let q=pl.q;
   q=qmul(q,qaxis(RIGHT,pl.av[0]*dt));q=qmul(q,qaxis(FWD,pl.av[1]*dt));q=qmul(q,qaxis(UP,-pl.av[2]*dt));
   // скорость ниже сваливания — нос мягко уходит к земле
   if(pl.speed<P.stall){const nf=qrot(q,FWD),drop=(P.stall-pl.speed)/P.stall*.9*dt;q=this.turnToward(q,norm([nf[0],nf[1]-drop*4,nf[2]]),drop*2)}
+  if(pom&&pl.speed<P.stall*1.3){const nf=qrot(q,FWD);if(nf[1]>-.15){const k=(P.stall*1.3-pl.speed)/(P.stall*.3);q=this.turnToward(q,norm([nf[0],nf[1]-.6,nf[2]]),k*.9*dt)}}
+  if(pom&&qrot(q,FWD)[1]<.35)pl.speed=Math.max(pl.speed,P.stall*1.08)
   // начало резкого рывка на себя — нужно правилу срыва ракеты
   if(Math.abs(pl.av[0])>P.dodgePull){if(pl.pullStart==null)pl.pullStart=this.t}else pl.pullStart=null;
   pl.q=qnorm(q);pl.prevP=pl.p.slice();

@@ -179,7 +179,9 @@ const keys=new Set(),edges=new Set();
 addEventListener('keydown',e=>{if(e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(!e.repeat)edges.add(e.code);keys.add(e.code)});
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyF')edges.add('KeyF-up')});addEventListener('blur',()=>keys.clear());
 const touch={x:0,y:0,fire:false,boost:false,missile:false,flare:false};
-const dey={ogon:-1e9,pusk:-1e9};/* когда игрок сам стрелял и отпускал ракету: обучение засчитывает его действие, а не бота, державшего самолёт до входа */
+const dey={ogon:-1e9,pusk:-1e9};
+/* полёт без помощи новичку: ?ekspert=1 (запоминается), ?ekspert=0 — вернуть помощь */
+const EKSPERT=(()=>{try{const q=new URLSearchParams(location.search).get('ekspert');if(q!=null)localStorage.setItem('vint-ekspert',q==='1'?'1':'');return localStorage.getItem('vint-ekspert')==='1'}catch{return false}})();/* когда игрок сам стрелял и отпускал ракету: обучение засчитывает его действие, а не бота, державшего самолёт до входа */
 const isTouch=matchMedia('(pointer:coarse)').matches;
 $('help').hidden=$('touch').hidden=true;if(isTouch)$('cardKeys').textContent='Слева — ручка: вбок — вираж (отпустил — выровнялась), вверх-вниз — нос. Справа — огонь (короткими: длинная очередь греет ствол и мажет), ракета (держи до красной рамки, отпусти), ловушки, форсаж.';
 if(isTouch){
@@ -194,7 +196,7 @@ let sendT=0;
 function sendInput(dt){sendT-=dt;if(!room||sendT>0)return;sendT=1/30;const k=c=>keys.has(c);
  const m={pitch:(k('KeyS')||k('ArrowDown')?1:0)-(k('KeyW')||k('ArrowUp')?1:0)+touch.y,roll:(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0)+touch.x,yaw:(k('KeyE')?1:0)-(k('KeyQ')?1:0),
   throttle:k('ShiftLeft')||k('ShiftRight')||touch.boost?'boost':k('KeyZ')?'brake':null,fire:k('Space')||touch.fire,
-  missile:edges.has('KeyF-up')||edges.has('KeyX')||touch.missile,/* ракета — на отпускании F после захвата (держишь — идёт захват, zahvat.mjs); X — сразу */flare:edges.has('KeyC')||touch.flare,cycleTarget:edges.has('Tab')};
+  missile:edges.has('KeyF-up')||edges.has('KeyX')||touch.missile,/* ракета — на отпускании F после захвата (держишь — идёт захват, zahvat.mjs); X — сразу */flare:edges.has('KeyC')||touch.flare,cycleTarget:edges.has('Tab'),ekspert:EKSPERT};
  /* ракета без захвата не уходит «в никуда» (свежий игрок 11.12: «захват не увидел, ракета ушла в никуда, РАК 08→07»): подсказка вместо пуска */
  const me=mirror.player;if(m.missile&&me?.alive&&!me.locked){m.missile=false;view.say(isTouch?'НЕТ ЗАХВАТА — ДЕРЖИ РАКЕТУ, ПОКА РАМКА НЕ ПОКРАСНЕЕТ':'НЕТ ЗАХВАТА — ДЕРЖИ F, ПОКА РАМКА НЕ ПОКРАСНЕЕТ','#ffb36b',1.6)}
  if(m.fire)dey.ogon=performance.now();if(m.missile)dey.pusk=performance.now();
