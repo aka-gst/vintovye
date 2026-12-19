@@ -6,7 +6,7 @@ import {sdelatMuhu} from './muha-3d.js?v=4';
 
 const SIM=globalThis.VintovyeAir3D;
 const {terrainHeight,WORLD}=SIM;
-const HUD_GREEN='#8dffb0',HUD_RED='#ff4b3e',HUD_AMBER='#ffd25a',HUD_ALLY='#7fd8ff';
+const HUD_GREEN='#8dffb0',HUD_RED='#ff4b3e',HUD_AMBER='#ffd25a',HUD_ALLY='#7fd8ff',HUD_VRAG='#ff8a3d';
 const PLANE_SPAN=11;// размах крыльев, м
 
 // ---------- частицы: одна точка = один клуб дыма/огня ----------
@@ -296,13 +296,13 @@ const tg=this.asTelegraf;if(tg&&tg.id===it.id&&this.clock<tg.do){c.fillStyle=Mat
 const u=this.udary?.get(it.id),age=u?this.clock-u.t:9;
   if(age<.3){const k=1-age/.3,a=sz+4,b=sz+6+12*k;c.strokeStyle='#ffffff';c.lineWidth=2.6;c.beginPath();for(const[sx,sy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){c.moveTo(s.x+sx*a,s.y+sy*a);c.lineTo(s.x+sx*b,s.y+sy*b)}c.stroke();c.lineWidth=1.6}
   if(age<2){const w=sz*2,f=Math.max(0,Math.min(1,it.ref.hp/(it.ref.maxHp||1))),y=s.y-sz-9;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(s.x-sz,y,w,5);c.fillStyle=f>.5?HUD_GREEN:f>.25?HUD_AMBER:HUD_RED;c.fillRect(s.x-sz,y,w*f,5)}}
- drawTargets(sim,me,player,txt){const c=this.hctx,W=this.w,H=this.h;if(this.ro?.arena)this.strelkaAsa(sim);const sel=sim.findTarget(me.targetId,me.targetKind);
+ drawTargets(sim,me,player,txt){const c=this.hctx,W=this.w,H=this.h;let vNaEkrane=0;if(this.ro?.arena)this.strelkaAsa(sim);const sel=sim.findTarget(me.targetId,me.targetKind);
   const items=[];for(const p of sim.planes)if(p.alive&&p!==me)items.push({kind:'plane',id:p.id,p:p.p,enemy:p.team!==me.team,ref:p});
   for(const g of sim.ground)if(g.alive)items.push({kind:'ground',id:g.id,p:[g.x,g.y+6,g.z],enemy:g.team!==me.team,ref:g});
   for(const it of items){const s=this.project(it.p);if(!s.front)continue;if(this.ro?.arena&&it.kind==='plane'&&it.enemy&&this.vSolnce(it.p))continue;const d=Math.hypot(it.p[0]-me.p[0],it.p[1]-me.p[1],it.p[2]-me.p[2]);if(it.kind==='ground'&&d>5200)continue;
    const isSel=sel&&sel.id===it.id&&sel.kind===it.kind;
    if(!it.enemy){if(it.kind==='plane'){c.strokeStyle=HUD_ALLY;c.beginPath();c.moveTo(s.x,s.y-7);c.lineTo(s.x+7,s.y);c.lineTo(s.x,s.y+7);c.lineTo(s.x-7,s.y);c.closePath();c.stroke();if(d<2500)txt(it.ref.callsign,s.x+10,s.y-8,HUD_ALLY,'left','700 9px ui-monospace,Menlo,monospace')}continue}
-   const locked=isSel&&me.locked,col=locked?HUD_RED:it.kind==='ground'?HUD_AMBER:HUD_GREEN,sz=isSel?15:10;
+   const locked=isSel&&me.locked,ar=this.ro?.arena&&it.kind==='plane',col=locked?HUD_RED:ar?HUD_VRAG:it.kind==='ground'?HUD_AMBER:HUD_GREEN,sz=ar?(isSel?17:14):isSel?15:10;/* арена: враг — оранжевая рамка 28 px, не цвета приборов (Сергей 18.12: «врагов не видно»; было 20 px зелёным по небу) */if(ar&&s.x>0&&s.x<W&&s.y>0&&s.y<H)vNaEkrane++;
    c.strokeStyle=col;c.lineWidth=isSel?2.2:1.4;c.strokeRect(s.x-sz,s.y-sz,sz*2,sz*2);c.lineWidth=1.6;
    if(this.ro?.arena&&it.kind==='plane')this.metkaUdara(c,s,sz,it,isSel);
    if(it.kind==='ground'&&!isSel)txt('ЦЕЛЬ',s.x,s.y+sz+8,col,'center','700 8px ui-monospace,Menlo,monospace');
@@ -315,10 +315,11 @@ const u=this.udary?.get(it.id),age=u?this.clock-u.t:9;
     else if(me.lockT>0){const k=Math.min(1,me.lockT/SIM.P.lockTime),R=sz+42*(1-k);c.strokeStyle=HUD_GREEN;c.beginPath();c.arc(s.x,s.y,R,0,Math.PI*2);c.stroke()}
     // кольцо упреждения для пулемёта: стреляй сюда
     if(it.kind==='plane'&&d<1300){const lp=sim.leadPoint(me,it.ref.p,sim.vel(it.ref)),L=this.project(lp);if(L.front){c.strokeStyle=HUD_GREEN;c.beginPath();c.arc(L.x,L.y,9,0,Math.PI*2);c.moveTo(L.x,L.y-3);c.lineTo(L.x,L.y+3);c.stroke();c.setLineDash([3,4]);c.beginPath();c.moveTo(s.x,s.y);c.lineTo(L.x,L.y);c.stroke();c.setLineDash([])}}}}
-  // цель за краем экрана — стрелка по кругу
-  if(sel){const s=this.project(sel.p),onScreen=s.front&&s.x>0&&s.x<W&&s.y>0&&s.y<H;if(!onScreen){const v=new THREE.Vector3(...sel.p).applyMatrix4(this.camera.matrixWorldInverse);let ang=Math.atan2(-v.y,v.x);const R=Math.min(W,H)*.36,x=W/2+Math.cos(ang)*R,y=H/2+Math.sin(ang)*R;
-   c.save();c.translate(x,y);c.rotate(ang);c.fillStyle=me.locked?HUD_RED:HUD_AMBER;c.beginPath();c.moveTo(14,0);c.lineTo(-6,-9);c.lineTo(-6,9);c.closePath();c.fill();c.restore();
-   const d=Math.hypot(sel.p[0]-me.p[0],sel.p[1]-me.p[1],sel.p[2]-me.p[2]);txt(`${Math.round(d)}`,x,y+18,HUD_AMBER,'center','700 9px ui-monospace,Menlo,monospace')}}}
+  // цель за краем экрана — стрелка по кругу; арена: и без выбранной цели — к ближайшему врагу, если в кадре ни одного (Ace Combat: стрелка всегда ведёт к бою)
+  let cel=sel;if(this.ro?.arena&&(!sel||!vNaEkrane)){const sS=sel&&this.project(sel.p);if(!sel||!(sS.front&&sS.x>0&&sS.x<W&&sS.y>0&&sS.y<H)){let best=null,bd=1e9;for(const p of sim.planes){if(!p.alive||p===me||p.team===me.team)continue;const d=Math.hypot(p.p[0]-me.p[0],p.p[1]-me.p[1],p.p[2]-me.p[2]);if(d<bd){bd=d;best=p}}cel=sel&&sel.kind==='plane'?sel:best}}
+  if(cel){const s=this.project(cel.p),onScreen=s.front&&s.x>0&&s.x<W&&s.y>0&&s.y<H;if(!onScreen){const v=new THREE.Vector3(...cel.p).applyMatrix4(this.camera.matrixWorldInverse);let ang=Math.atan2(-v.y,v.x);const R=Math.min(W,H)*.36,x=W/2+Math.cos(ang)*R,y=H/2+Math.sin(ang)*R,ar=this.ro?.arena,L=ar?34:14;
+   c.save();c.translate(x,y);c.rotate(ang);c.fillStyle=me.locked?HUD_RED:ar?(Math.floor(this.clock*3)%2?HUD_VRAG:'#ffb36b'):HUD_AMBER;c.beginPath();c.moveTo(L,0);c.lineTo(-L*.45,-L*.62);c.lineTo(-L*.2,0);c.lineTo(-L*.45,L*.62);c.closePath();c.fill();c.restore();
+   const d=Math.hypot(cel.p[0]-me.p[0],cel.p[1]-me.p[1],cel.p[2]-me.p[2]);if(ar){c.textBaseline='middle';{const t=`ВРАГ ${d<1000?Math.round(d)+' м':(d/1000).toFixed(1)+' км'}`;c.font='900 13px system-ui';const tw=c.measureText(t).width;/* подпись над стрелкой, в пределах экрана: сбоку она ложилась на приборы (кадр 390, 19.12) */txt(t,Math.max(tw/2+4,Math.min(W-tw/2-4,x)),y+(Math.sin(ang)>.5?-30:-26-(Math.abs(Math.cos(ang))>.7?0:0)),HUD_VRAG,'center','900 13px system-ui')};c.textBaseline='alphabetic'}else txt(`${Math.round(d)}`,x,y+18,HUD_AMBER,'center','700 9px ui-monospace,Menlo,monospace')}}}
 
  drawRadar(sim,me){const c=this.hctx,R=72,cx=16+R,cy=this.h-16-R,range=4500,f=SIM.qrot(me.q,SIM.FWD),hd=Math.atan2(f[0],f[2]);
   c.fillStyle='rgba(5,25,15,.55)';c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.fill();c.strokeStyle='rgba(141,255,176,.6)';c.stroke();c.beginPath();c.arc(cx,cy,R/2,0,Math.PI*2);c.stroke();

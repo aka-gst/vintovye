@@ -1,6 +1,6 @@
 // Клиент арены мух: ничего не считает по правилам боя. Держит «зеркало» Air3D,
 // куда кладёт интерполированные снимки сервера, и отдаёт его штатному виду Винтовых v34.
-import {Air3DView} from './modules/air3d-view.js?v=40';
+import {Air3DView} from './modules/air3d-view.js?v=42';
 import * as sait from './sait.mjs?v=5';
 import * as zvukB from './zvuk-boy.mjs?v=2';
 import {ukrasit} from './mir-areny.mjs?v=17';
@@ -11,7 +11,9 @@ import * as rez from './rezhisser.mjs?v=5';
 import {sledy} from './sledy.mjs?v=2';
 import {rakursy} from './rakursy.mjs?v=1';
 import {udar} from './udar.mjs?v=2';
-import {peregruzka} from './peregruzka.mjs?v=1';
+import {peregruzka} from './peregruzka.mjs?v=3';
+import {zahvat} from './zahvat.mjs?v=2';
+import {obuchenie} from './obuchenie.mjs?v=3';
 import * as maskot from './maskot.mjs?v=1';
 import * as vyletM from './vylet.mjs?v=10';
 const vylet=vyletM.sozdat();let zaklinBylo=false,zaklinT=0,greetsyaBylo=false;let upalV=null,smertV=null;
@@ -25,7 +27,7 @@ const DELAY=.11;// показываем мир на 110 мс в прошлом �
 const mirror=new SIM.Air3D();mirror.start({seed:1,scale:1,control:'watch',timeLimit:1e12});mirror.running=false;mirror.ground=[];mirror.planes=[];
 for(let i=0;i<8;i++){const pl=mirror.makePlane(i,i<4?0:1,[0,-500,0],[1,0,0],'fighter',i);pl.alive=false;pl.crashed=true;pl.kind=i<4?'bot':'fly';mirror.planes.push(pl)}
 mirror.player=null;mirror.events=[];
-const view=new Air3DView($('stage'));ukrasit(view);ozhivit(view);sledy(view);const rakurs=rakursy(view);const udarM=udar(view);const pereg=peregruzka(view);metki(view,{tip:id=>({rank:flyStats[id]?.rank||'МУХА',as:id===aceId,chelovek:mirror.planes[id]?.kind==='human',portret:mirror.planes[id]?.kind==='human'?null:portret(id,mirror.planes[id]?.team??1)})});
+const view=new Air3DView($('stage'));ukrasit(view);ozhivit(view);sledy(view);const rakurs=rakursy(view);const udarM=udar(view);const pereg=peregruzka(view,{audio:()=>zvukB.zvukBoy.kontekst,get touch(){return isTouch}});const derzhuF=()=>keys.has('KeyF')||touch.mHold;zahvat(view,()=>({derzhu:derzhuF(),touch:isTouch,audio:zvukB.zvukBoy.kontekst}));const obuch=obuchenie(view,()=>({touch:isTouch,ogon:dey.ogon,pusk:dey.pusk}));metki(view,{tip:id=>({rank:flyStats[id]?.rank||'МУХА',as:id===aceId,chelovek:mirror.planes[id]?.kind==='human',portret:mirror.planes[id]?.kind==='human'?null:portret(id,mirror.planes[id]?.team??1)})});
 const kogo=tabloM(view,{portret:(id,t)=>mirror.planes[id]?.kind==='human'?null:portret(id,t),forma:id=>mirror.planes[id]?.kind==='human'?'ПИЛОТ':forma(id),zritel:()=>slot==null});view.show(true);view.addRings(SIM.SKLADY);view.addStolby(SIM.ARENA_STOLBY);
 // мухи — мухами (процедурная модель modules/muha-3d.js), люди — самолётами; ?vid=samolet — прежний вид для сравнения
 const VID_MUHI=new URLSearchParams(location.search).get('vid')!=='samolet';view.vidMuhi=id=>VID_MUHI&&mirror.planes[id]?.kind!=='human';maskot.emblema(view);maskot.vKartochku($('maskot'));
@@ -175,25 +177,27 @@ function stepBullets(dt){for(const pl of mirror.planes){if(!pl.alive||!pl.firing
 // ---------- ввод ----------
 const keys=new Set(),edges=new Set();
 addEventListener('keydown',e=>{if(e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(!e.repeat)edges.add(e.code);keys.add(e.code)});
-addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
+addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyF')edges.add('KeyF-up')});addEventListener('blur',()=>keys.clear());
 const touch={x:0,y:0,fire:false,boost:false,missile:false,flare:false};
+const dey={ogon:-1e9,pusk:-1e9};/* когда игрок сам стрелял и отпускал ракету: обучение засчитывает его действие, а не бота, державшего самолёт до входа */
 const isTouch=matchMedia('(pointer:coarse)').matches;
-$('help').hidden=$('touch').hidden=true;if(isTouch)$('cardKeys').textContent='Слева — ручка: вбок — вираж (отпустил — выровнялась), вверх-вниз — нос. Справа — огонь (короткими: длинная очередь греет ствол и мажет), ракета, ловушки, форсаж.';
+$('help').hidden=$('touch').hidden=true;if(isTouch)$('cardKeys').textContent='Слева — ручка: вбок — вираж (отпустил — выровнялась), вверх-вниз — нос. Справа — огонь (короткими: длинная очередь греет ствол и мажет), ракета (держи до красной рамки, отпусти), ловушки, форсаж.';
 if(isTouch){
  const st=$('stick'),kn=$('knob');let id=null;
  const move=e=>{const r=st.getBoundingClientRect(),R=r.width/2,dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R,l=Math.max(1,Math.hypot(dx,dy));touch.x=dx/l;touch.y=dy/l;kn.style.transform=`translate(${touch.x*R*.6}px,${touch.y*R*.6}px)`};
  st.addEventListener('pointerdown',e=>{id=e.pointerId;st.setPointerCapture(id);move(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
  const up=()=>{id=null;touch.x=touch.y=0;kn.style.transform=''};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
  for(const b of document.querySelectorAll('#btns button')){const k=b.dataset.k;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');touch[k]=true});
-  const off=()=>{b.classList.remove('on');if(k==='fire'||k==='boost')touch[k]=false};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)}}
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');if(k==='missile')touch.mHold=true;else touch[k]=true});
+  const off=()=>{b.classList.remove('on');if(k==='fire'||k==='boost')touch[k]=false;if(k==='missile'&&touch.mHold){touch.mHold=false;touch.missile=true}};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)}}
 let sendT=0;
 function sendInput(dt){sendT-=dt;if(!room||sendT>0)return;sendT=1/30;const k=c=>keys.has(c);
  const m={pitch:(k('KeyS')||k('ArrowDown')?1:0)-(k('KeyW')||k('ArrowUp')?1:0)+touch.y,roll:(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0)+touch.x,yaw:(k('KeyE')?1:0)-(k('KeyQ')?1:0),
   throttle:k('ShiftLeft')||k('ShiftRight')||touch.boost?'boost':k('KeyZ')?'brake':null,fire:k('Space')||touch.fire,
-  missile:edges.has('KeyF')||edges.has('KeyX')||touch.missile,flare:edges.has('KeyC')||touch.flare,cycleTarget:edges.has('Tab')};
+  missile:edges.has('KeyF-up')||edges.has('KeyX')||touch.missile,/* ракета — на отпускании F после захвата (держишь — идёт захват, zahvat.mjs); X — сразу */flare:edges.has('KeyC')||touch.flare,cycleTarget:edges.has('Tab')};
  /* ракета без захвата не уходит «в никуда» (свежий игрок 11.12: «захват не увидел, ракета ушла в никуда, РАК 08→07»): подсказка вместо пуска */
- const me=mirror.player;if(m.missile&&me?.alive&&!me.locked){m.missile=false;view.say('НЕТ ЗАХВАТА — ДЕРЖИ ЦЕЛЬ В РАМКЕ','#ffb36b',1.6)}
+ const me=mirror.player;if(m.missile&&me?.alive&&!me.locked){m.missile=false;view.say(isTouch?'НЕТ ЗАХВАТА — ДЕРЖИ РАКЕТУ, ПОКА РАМКА НЕ ПОКРАСНЕЕТ':'НЕТ ЗАХВАТА — ДЕРЖИ F, ПОКА РАМКА НЕ ПОКРАСНЕЕТ','#ffb36b',1.6)}
+ if(m.fire)dey.ogon=performance.now();if(m.missile)dey.pusk=performance.now();
  edges.clear();touch.missile=touch.flare=false;room.send('in',m)}
 
 // лента сбитий и проверка «точка в кадре»
@@ -251,4 +255,4 @@ function frame(now){const dt=Math.min(.1,(now-lastWall)/1000);lastWall=now;
  if(razb)$('dead').innerHTML=vylet.razbor(upalV==null?null:Math.max(1,Math.ceil(Math.max(3-(tv-upalV)/1000,5-(tv-smertV)/1000))));else if(pogib&&me.crashed)$('dead').textContent='ВОЗВРАТ В БОЙ ЧЕРЕЗ 3 С';
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__arena={rakurs,udarM,pereg,rez:rez.sostoyanie,vKadre,mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},get roster(){return roster},get posled(){return posled},vylet,get asInfo(){return asInfo},keys,touch};
+window.__arena={rakurs,udarM,pereg,obuch,dey,rez:rez.sostoyanie,vKadre,mirror,view,get me0(){return me0},get slot(){return slot},get snaps(){return snaps.length},get room(){return room},get roster(){return roster},get posled(){return posled},vylet,get asInfo(){return asInfo},keys,touch};
